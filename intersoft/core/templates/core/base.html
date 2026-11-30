@@ -12,11 +12,11 @@
   <link rel="apple-touch-icon" sizes="192x192" href="{% static 'core/img/icono-app.png' %}">
   {# Menú lateral con nombres visibles por defecto; se recuerda si el usuario lo contrae #}
   <script src="{% static 'core/js/tema-init.js' %}"></script>
-  <script src="{% static 'core/js/dock-init.js' %}"></script>
+  <script src="{% static 'core/js/dock-init.js' %}?v=2"></script>
   <link rel="stylesheet" href="{% static 'core/css/tokens.css' %}?v=1">
   <link rel="stylesheet" href="{% static 'core/css/app.css' %}?v=33">
   <link rel="stylesheet" href="{% static 'core/css/soporte-widget.css' %}?v=5">
-  <link rel="stylesheet" href="{% static 'core/css/figma-panel.css' %}?v=14">
+  <link rel="stylesheet" href="{% static 'core/css/figma-panel.css' %}?v=15">
 </head>
 <body>
 <a class="saltar-contenido" href="#contenido-principal">Saltar al contenido</a>
@@ -252,76 +252,10 @@
 
 {% if user.is_authenticated %}
   </div>
-      {% if user.is_authenticated and request.empresa %}
-        {# Menú de ayuda (☰) en la columna derecha, fuera del contenido; cerrado por defecto #}
-        <details class="soporte-flotante">
-          <summary class="soporte-flotante-boton" aria-label="Ayuda y comentarios">
-            <svg class="icono-abrir" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-            <svg class="icono-cerrar" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
-            {% if soporte_mostrar_nps %}<span class="soporte-flotante-punto" aria-hidden="true"></span>{% endif %}
-          </summary>
-        <section class="tarjeta soporte-pie" aria-label="Soporte y calificación de experiencia">
-          <div class="soporte-fila">
-            <div class="soporte-acciones">
-              <a class="boton secundario" href="{% url 'soporte_reportar_problema' %}?url={{ request.get_full_path|urlencode }}">Reportar un problema</a>
-              <a class="boton secundario" href="{% url 'soporte_ideas' %}">Ideas y votos</a>
-            </div>
-
-            <form method="post" action="{% url 'soporte_comentario' %}" class="soporte-util-form">
-              {% csrf_token %}
-              <input type="hidden" name="pantalla" value="{{ request.get_full_path }}">
-              <span class="nota">¿Te resultó útil esta pantalla?</span>
-              <input type="text" name="comentario" placeholder="Comentario opcional..." aria-label="Comentario opcional sobre esta pantalla">
-              <button type="submit" name="util" value="1" class="boton secundario soporte-btn-voto positivo" aria-label="Sí, me resultó útil">
-                <span aria-hidden="true">👍</span> <span>Sí</span>
-              </button>
-              <button type="submit" name="util" value="0" class="boton secundario soporte-btn-voto negativo" aria-label="No me resultó útil">
-                <span aria-hidden="true">👎</span> <span>No</span>
-              </button>
-            </form>
-          </div>
-
-          {% if soporte_mostrar_nps %}
-            <form method="post" action="{% url 'soporte_nps' %}" class="nps-caja" id="nps-form">
-              {% csrf_token %}
-              <input type="hidden" name="pantalla" value="{{ request.get_full_path }}">
-              <div class="nps-cabecera">
-                <span class="nps-titulo" id="nps-pregunta">¿Qué tanto recomendarías InterSoft a otro negocio?</span>
-                <span class="nps-estado" id="nps-estado" aria-live="polite">Elige un puntaje de 0 a 10</span>
-              </div>
-
-              <div class="nps-escala" role="radiogroup" aria-labelledby="nps-pregunta">
-                <div class="nps-item" data-grupo="detractor"><input class="nps-radio" type="radio" name="puntaje" id="nps-0" value="0" required><label class="nps-opcion" for="nps-0">0</label></div>
-                <div class="nps-item" data-grupo="detractor"><input class="nps-radio" type="radio" name="puntaje" id="nps-1" value="1"><label class="nps-opcion" for="nps-1">1</label></div>
-                <div class="nps-item" data-grupo="detractor"><input class="nps-radio" type="radio" name="puntaje" id="nps-2" value="2"><label class="nps-opcion" for="nps-2">2</label></div>
-                <div class="nps-item" data-grupo="detractor"><input class="nps-radio" type="radio" name="puntaje" id="nps-3" value="3"><label class="nps-opcion" for="nps-3">3</label></div>
-                <div class="nps-item" data-grupo="detractor"><input class="nps-radio" type="radio" name="puntaje" id="nps-4" value="4"><label class="nps-opcion" for="nps-4">4</label></div>
-                <div class="nps-item" data-grupo="detractor"><input class="nps-radio" type="radio" name="puntaje" id="nps-5" value="5"><label class="nps-opcion" for="nps-5">5</label></div>
-                <div class="nps-item" data-grupo="detractor"><input class="nps-radio" type="radio" name="puntaje" id="nps-6" value="6"><label class="nps-opcion" for="nps-6">6</label></div>
-                <div class="nps-item" data-grupo="pasivo"><input class="nps-radio" type="radio" name="puntaje" id="nps-7" value="7"><label class="nps-opcion" for="nps-7">7</label></div>
-                <div class="nps-item" data-grupo="pasivo"><input class="nps-radio" type="radio" name="puntaje" id="nps-8" value="8"><label class="nps-opcion" for="nps-8">8</label></div>
-                <div class="nps-item" data-grupo="promotor"><input class="nps-radio" type="radio" name="puntaje" id="nps-9" value="9"><label class="nps-opcion" for="nps-9">9</label></div>
-                <div class="nps-item" data-grupo="promotor"><input class="nps-radio" type="radio" name="puntaje" id="nps-10" value="10"><label class="nps-opcion" for="nps-10">10</label></div>
-              </div>
-
-              <div class="nps-leyenda" aria-hidden="true">
-                <span>0 · Nada probable</span>
-                <span>10 · Muy probable</span>
-              </div>
-
-              <div class="nps-pie-form">
-                <input type="text" name="comentario" id="nps-comentario" placeholder="¿Por qué elegiste ese puntaje? (opcional)" aria-label="Motivo de tu calificación NPS">
-                <button type="submit" class="boton">Enviar calificación</button>
-              </div>
-            </form>
-          {% endif %}
-        </section>
-        </details>
-      {% endif %}
 </div>
 {% endif %}
 
-<script defer src="{% static 'core/js/app.js' %}?v=4"></script>
+<script defer src="{% static 'core/js/app.js' %}?v=5"></script>
 <script defer src="{% static 'core/js/tema.js' %}?v=1"></script>
 {% if user.is_authenticated and request.empresa %}
   {% include "core/includes/paleta_panel.html" %}
