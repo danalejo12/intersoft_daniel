@@ -661,3 +661,68 @@ class QAAdversarioTests(TestCase):
             {"email": "mal@gmial.com"},
         )
         self.assertFalse(AvisoStock.objects.filter(producto=agotado2, email="mal@gmial.com").exists())
+
+    def test_crecimiento_marketplace_ofertas_filtros_og_y_qr(self):
+        """Valida precio_anterior/oferta, filtros avanzados del catálogo, Open Graph y QR SVG de tienda."""
+        from .forms import ProductoForm
+        from .models import Producto
+
+        # 1. Precio anterior <= precio actual se rechaza en ProductoForm
+        form_mal = ProductoForm(
+            {
+                "codigo": "OFERTA-MAL",
+                "nombre": "Producto Oferta Mal",
+                "precio": "20000",
+                "precio_anterior": "15000",
+                "iva_porcentaje": "0",
+                "stock_minimo": "0",
+            },
+            empresa=self.negocio,
+        )
+        self.assertFalse(form_mal.is_valid())
+        self.assertIn("precio_anterior", form_mal.errors)
+
+        # 2. Oferta válida calcula descuento y muestra precio tachado + Open Graph en ficha y tienda
+        prod_oferta = Producto.objects.create(
+            empresa=self.negocio,
+            codigo="OFERTA-OK",
+            nombre="Producto En Oferta",
+            descripcion="Oferta especial de lanzamiento",
+            precio=Decimal("15000.00"),
+            precio_anterior=Decimal("20000.00"),
+            iva_porcentaje=Decimal("0"),
+            stock=5,
+            publicado=True,
+            activo=True,
+        )
+        self.assertTrue(prod_oferta.tiene_oferta)
+        self.assertEqual(prod_oferta.porcentaje_descuento, 25)
+
+        resp_ficha = self.client.get(reverse("tienda_producto", args=[prod_oferta.pk]))
+        self.assertEqual(resp_ficha.status_code, 200)
+        self.assertContains(resp_ficha, "-25%")
+        self.assertContains(resp_ficha, 'property="og:type" content="product"')
+        self.assertContains(resp_ficha, 'property="og:title"')
+
+        resp_tienda = self.client.get(reverse("tienda_negocio", args=[self.negocio.slug]))
+        self.assertEqual(resp_tienda.status_code, 200)
+        self.assertContains(resp_tienda, 'property="og:title"')
+
+        # 3. Filtros avanzados en Marketplace (y valores corruptos no rompen)
+        resp_ok = self.client.get(f"{reverse('marketplace')}?precio_min=12000&precio_max=18000&disponible=1")
+        self.assertEqual(resp_ok.status_code, 200)
+        self.assertIn(prod_oferta, list(resp_ok.context["productos"]))
+
+        resp_rating = self.client.get(f"{reverse('marketplace')}?rating=4&precio_min=NaN&precio_max=-5")
+        self.assertEqual(resp_rating.status_code, 200)
+
+        # 4. Código QR descargable de la tienda en /panel/negocio/qr.svg
+        self.client.force_login(self.dueno)
+        resp_qr = self.client.get(reverse("negocio_qr"))
+        self.assertEqual(resp_qr.status_code, 200)
+        self.assertIn("image/svg+xml", resp_qr["Content-Type"])
+        self.assertIn(b"<svg", resp_qr.content)
+
+        resp_qr_dl = self.client.get(f"{reverse('negocio_qr')}?descargar=1")
+        self.assertEqual(resp_qr_dl.status_code, 200)
+        self.assertIn("attachment;", resp_qr_dl["Content-Disposition"])

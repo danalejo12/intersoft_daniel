@@ -5,6 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>{% block titulo %}Intersoft · Marketplace{% endblock %}</title>
+  {% block meta_og %}
+    <meta property="og:site_name" content="InterSoft">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="InterSoft · Marketplace de negocios verificados">
+    <meta property="og:description" content="Compra directo a negocios verificados en Colombia con pago seguro Wompi y seguimiento de envío.">
+    <meta property="og:url" content="{{ request.build_absolute_uri }}">
+    <meta name="twitter:card" content="summary_large_image">
+  {% endblock %}
   <meta name="theme-color" content="#2563eb">
   <link rel="manifest" href="{% static 'core/manifest.webmanifest' %}">
   <link rel="icon" type="image/png" sizes="64x64" href="{% static 'core/img/favicon.png' %}">
@@ -16,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap">
   <link rel="stylesheet" href="{% static 'core/css/tokens.css' %}?v=1">
-  <link rel="stylesheet" href="{% static 'core/css/tienda.css' %}?v=25">
+  <link rel="stylesheet" href="{% static 'core/css/tienda.css' %}?v=26">
   <script src="{% static 'core/js/tienda.js' %}?v=8" defer></script>
   <script src="{% static 'core/js/pwa-init.js' %}?v=1" defer></script>
 </head>

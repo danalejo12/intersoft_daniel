@@ -41,6 +41,21 @@ class MarketplaceView(ListView):
         page = paginator.get_page(self.request.GET.get(self.page_kwarg))
         return paginator, page, page.object_list, page.has_other_pages()
 
+    def _parsear_precio_filtro(self, clave):
+        """Convierte un parámetro GET de precio en Decimal finito no negativo (None si es inválido)."""
+        from decimal import Decimal, InvalidOperation
+
+        crudo = (self.request.GET.get(clave) or "").strip()
+        if not crudo:
+            return None
+        try:
+            valor = Decimal(crudo)
+        except (InvalidOperation, ValueError):
+            return None
+        if not valor.is_finite() or valor < Decimal("0") or valor > Decimal("9999999999"):
+            return None
+        return valor
+
     def get_queryset(self):
         self.q = self.request.GET.get("q", "").strip()[:100]
         self.categorias = categorias_publicas()
@@ -48,6 +63,11 @@ class MarketplaceView(ListView):
         self.categoria = categoria if categoria in self.categorias else ""  # solo valores conocidos
         orden = self.request.GET.get("orden", "")
         self.orden = orden if orden in ORDENES else "relevancia"
+        self.precio_min = self._parsear_precio_filtro("precio_min")
+        self.precio_max = self._parsear_precio_filtro("precio_max")
+        self.solo_disponibles = self.request.GET.get("disponible") == "1"
+        rating_raw = (self.request.GET.get("rating") or "").strip()
+        self.rating_min = int(rating_raw) if rating_raw in ("3", "4") else None
 
         productos = productos_publicos()
         if self.q:
@@ -56,7 +76,17 @@ class MarketplaceView(ListView):
             )
         if self.categoria:
             productos = productos.filter(categoria__nombre=self.categoria)
-        return ordenar(con_valoraciones(productos), self.orden)
+        if self.precio_min is not None:
+            productos = productos.filter(precio__gte=self.precio_min)
+        if self.precio_max is not None:
+            productos = productos.filter(precio__lte=self.precio_max)
+        if self.solo_disponibles:
+            productos = productos.filter(stock__gt=0)
+
+        qs = con_valoraciones(productos)
+        if self.rating_min is not None:
+            qs = qs.filter(promedio__gte=self.rating_min)
+        return ordenar(qs, self.orden)
 
     def get_context_data(self, **kwargs):
         contexto = super().get_context_data(**kwargs)
@@ -66,8 +96,19 @@ class MarketplaceView(ListView):
             "categorias": self.categorias,
             "orden": self.orden,
             "ordenes": ORDENES,
+            "precio_min": "" if self.precio_min is None else str(self.precio_min),
+            "precio_max": "" if self.precio_max is None else str(self.precio_max),
+            "solo_disponibles": self.solo_disponibles,
+            "rating_min": str(self.rating_min) if self.rating_min else "",
             "negocios": negocios_con_valoracion(),
-            "filtrando": bool(self.q or self.categoria),
+            "filtrando": bool(
+                self.q
+                or self.categoria
+                or self.precio_min is not None
+                or self.precio_max is not None
+                or self.solo_disponibles
+                or self.rating_min is not None
+            ),
         })
         # Fotos reales de productos para la composición de la portada
         vitrina = list(productos_publicos().exclude(imagen="")[:3])

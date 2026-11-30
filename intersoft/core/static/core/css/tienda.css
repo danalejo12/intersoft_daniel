@@ -1954,3 +1954,75 @@ button svg,
   color: var(--exito-texto, #047857);
   font-weight: 600;
 }
+
+/* Ofertas (precio anterior tachado y etiqueta de descuento) + filtros avanzados */
+.precio-anterior {
+  color: var(--tenue);
+  text-decoration: line-through;
+  font-size: 0.88rem;
+  font-weight: 500;
+  margin-left: 6px;
+}
+
+.badge-oferta {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.badge-oferta-inline {
+  position: static;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+
+.filtros-avanzados {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px 14px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radio-s, 10px);
+  border: 1px solid var(--borde);
+  background: var(--superficie);
+}
+
+.filtro-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--tenue);
+}
+
+.filtro-campo input,
+.filtro-campo select {
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--fondo);
+  color: var(--texto);
+  font: inherit;
+  width: 130px;
+}
+
+.filtro-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--texto);
+  cursor: pointer;
+}

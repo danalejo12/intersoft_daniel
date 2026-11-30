@@ -12,6 +12,7 @@ from . import views, views_bodegas, views_compra, views_cupones, views_equipo, v
 panel_urlpatterns = [
     path("", views.DashboardView.as_view(), name="dashboard"),
     path("negocio/", views.DatosNegocioView.as_view(), name="negocio_datos"),
+    path("negocio/qr.svg", views.NegocioQRView.as_view(), name="negocio_qr"),
     path("suscripcion/", views_suscripciones_panel.SuscripcionPanelView.as_view(), name="suscripcion_panel"),
     path("suscripcion/cobros/<uuid:pk>/", views_suscripciones_panel.CobroSuscripcionView.as_view(),
          name="suscripcion_cobro"),

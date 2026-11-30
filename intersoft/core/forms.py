@@ -238,12 +238,13 @@ class ProductoForm(forms.ModelForm):
         model = Producto
         # "stock" NO está: el stock solo cambia con movimientos (kardex), nunca a mano
         fields = [
-            "codigo", "nombre", "categoria", "precio", "iva_porcentaje",
+            "codigo", "nombre", "categoria", "precio", "precio_anterior", "iva_porcentaje",
             "stock_minimo", "peso_gramos", "descripcion", "imagen", "publicado",
         ]
         labels = {
             "codigo": "Código",
             "categoria": "Categoría",
+            "precio_anterior": "Precio anterior (opcional, para oferta)",
             "iva_porcentaje": "IVA (%)",
             "stock_minimo": "Stock mínimo",
             "peso_gramos": "Peso por unidad (gramos)",
@@ -251,6 +252,7 @@ class ProductoForm(forms.ModelForm):
             "publicado": "Publicar en el marketplace",
         }
         help_texts = {
+            "precio_anterior": "Si es mayor al precio actual, el marketplace mostrará el precio tachado y el % de descuento.",
             "peso_gramos": "Opcional. Se usa para calcular el envío por peso (0 si no aplica).",
             "publicado": "Si lo marcas, cualquier persona podrá ver este producto en el catálogo.",
             "imagen": "JPG, PNG o WEBP, máximo 5 MB.",
@@ -281,7 +283,7 @@ class ProductoForm(forms.ModelForm):
 
     # Orden en que se muestran los campos
     field_order = [
-        "codigo", "nombre", "categoria", "precio", "iva_porcentaje",
+        "codigo", "nombre", "categoria", "precio", "precio_anterior", "iva_porcentaje",
         "stock_inicial", "stock_minimo", "peso_gramos", "descripcion", "imagen",
         "quitar_fotos", "fotos_extra", "publicado",
     ]
@@ -293,6 +295,8 @@ class ProductoForm(forms.ModelForm):
         self.fields["stock_minimo"].min_value = 0
         self.fields["stock_minimo"].widget.attrs["min"] = "0"
         self.fields["precio"].widget.attrs["min"] = "0"
+        self.fields["precio_anterior"].required = False
+        self.fields["precio_anterior"].widget.attrs["min"] = "0"
         self.fields["iva_porcentaje"].widget.attrs.update({"min": "0", "max": "100"})
         self.fields["peso_gramos"].widget.attrs["min"] = "0"
         # Al EDITAR no se muestra: el stock de un producto existente solo cambia con movimientos.
@@ -311,6 +315,13 @@ class ProductoForm(forms.ModelForm):
 
     def clean(self):
         datos = super().clean()
+        precio = datos.get("precio")
+        precio_anterior = datos.get("precio_anterior")
+        if precio_anterior is not None and precio is not None and precio_anterior <= precio:
+            self.add_error(
+                "precio_anterior",
+                "El precio anterior debe ser mayor que el precio actual para mostrar una oferta.",
+            )
         actuales = 0 if self.instance._state.adding else self.instance.fotos.count()
         quitadas = len(datos.get("quitar_fotos") or [])
         nuevas = len(datos.get("fotos_extra") or [])

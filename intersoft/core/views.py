@@ -261,6 +261,41 @@ class DatosNegocioView(PermisoRequeridoMixin, SuccessMessageMixin, UpdateView):
         # El negocio es siempre el activo: nunca se recibe un id desde la URL
         return self.request.empresa
 
+    def get_context_data(self, **kwargs):
+        contexto = super().get_context_data(**kwargs)
+        contexto["url_tienda_publica"] = self.request.build_absolute_uri(
+            reverse("tienda_negocio", args=[self.request.empresa.slug])
+        )
+        return contexto
+
+
+class NegocioQRView(PermisoRequeridoMixin, View):
+    """Genera el código QR en SVG de la tienda pública del negocio (visualizable o descargable)."""
+
+    permiso_requerido = "negocio.editar"
+    http_method_names = ["get"]
+
+    def get(self, request):
+        """Construye localmente el código QR SVG de la tienda y lo devuelve como respuesta HTTP."""
+        from django.http import HttpResponse
+        from reportlab.graphics import renderSVG
+        from reportlab.graphics.barcode import qr
+        from reportlab.graphics.shapes import Drawing
+
+        url_tienda = request.build_absolute_uri(reverse("tienda_negocio", args=[request.empresa.slug]))
+        widget = qr.QrCodeWidget(url_tienda)
+        bounds = widget.getBounds()
+        ancho = bounds[2] - bounds[0]
+        alto = bounds[3] - bounds[1]
+        tamano = 220
+        dibujo = Drawing(tamano, tamano, transform=[tamano / ancho, 0, 0, tamano / alto, 0, 0])
+        dibujo.add(widget)
+        svg = renderSVG.drawToString(dibujo)
+        resp = HttpResponse(svg, content_type="image/svg+xml; charset=utf-8")
+        if request.GET.get("descargar") == "1":
+            resp["Content-Disposition"] = f'attachment; filename="qr-tienda-{request.empresa.slug}.svg"'
+        return resp
+
     def form_valid(self, form):
         # Se salta TenantMixin.form_valid: Empresa no tiene campo empresa
         return super(TenantMixin, self).form_valid(form)

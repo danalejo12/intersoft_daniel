@@ -1,5 +1,16 @@
 {% extends "core/tienda/base.html" %}
 {% block titulo %}{{ producto.nombre }} · {{ producto.empresa.nombre }}{% endblock %}
+{% block meta_og %}
+  <meta property="og:site_name" content="InterSoft">
+  <meta property="og:type" content="product">
+  <meta property="og:title" content="{{ producto.nombre }} · ${{ producto.precio_marketplace|floatformat:'-2g' }}">
+  <meta property="og:description" content="{{ producto.descripcion|default:producto.empresa.nombre|truncatechars:160 }}">
+  <meta property="og:url" content="{{ request.build_absolute_uri }}">
+  {% if producto.imagen %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ producto.imagen.url }}">{% endif %}
+  <meta property="product:price:amount" content="{{ producto.precio_marketplace }}">
+  <meta property="product:price:currency" content="COP">
+  <meta name="twitter:card" content="summary_large_image">
+{% endblock %}
 
 {% block contenido %}
   <p class="migas">
@@ -34,6 +45,10 @@
       {% if producto.categoria %}<p class="categoria">{{ producto.categoria.nombre }}</p>{% endif %}
       <p class="precio precio-grande">
         <span class="precio-valor">${{ producto.precio_marketplace|floatformat:"-2g" }}</span>
+        {% if producto.tiene_oferta %}
+          <del class="precio-anterior">${{ producto.precio_anterior_marketplace|floatformat:"-2g" }}</del>
+          <span class="badge-oferta badge-oferta-inline">-{{ producto.porcentaje_descuento }}%</span>
+        {% endif %}
         {% if producto.cargo_pasarela %}<small>{% if producto.iva_porcentaje %}IVA y {% endif %}cargo de pasarela incluidos</small>{% elif producto.iva_porcentaje %}<small>IVA incluido</small>{% endif %}
       </p>
       {% include "core/tienda/disponibilidad.html" %}
