@@ -1,6 +1,7 @@
 """Datos comunes a todas las plantillas: carrito, permisos del menú, avisos y anuncios."""
 from django.db.models import F
 from django.urls import reverse
+from django.utils import timezone
 
 from . import carrito as carrito_servicio
 from .marketplace import categorias_publicas
@@ -9,7 +10,7 @@ from .marketplace import categorias_publicas
 def _notificaciones_panel(empresa, nav_permisos: dict) -> dict:
     """Resumen rápido de pendientes operativos para la campana de la barra superior."""
     from pqrs.models import PQRS
-    from .models import Pedido, Producto
+    from .models import CuentaCartera, Pedido, Producto
 
     items = []
     if nav_permisos.get("ver_pedidos"):
@@ -38,6 +39,21 @@ def _notificaciones_panel(empresa, nav_permisos: dict) -> dict:
                 "titulo": f"{stock_bajo} producto(s) en stock bajo",
                 "detalle": "Revisa existencias mínimas en catálogo.",
                 "url": reverse("productos_lista"),
+                "tipo": "alerta",
+            })
+
+    if nav_permisos.get("ver_cartera"):
+        cartera_vencida = CuentaCartera.objects.filter(
+            empresa=empresa,
+            tipo="cobrar",
+            abonado__lt=F("total"),
+            vencimiento__lt=timezone.localdate(),
+        ).count()
+        if cartera_vencida:
+            items.append({
+                "titulo": f"{cartera_vencida} cuenta(s) por cobrar vencida(s)",
+                "detalle": "Revisa saldos pendientes y envía recordatorios en cartera.",
+                "url": reverse("erp_lista", args=["cartera"]),
                 "tipo": "alerta",
             })
 
@@ -103,10 +119,11 @@ def carrito(request):
             "crear_clientes": membresia.tiene_permiso("clientes.crear"),
             "crear_ventas": membresia.tiene_permiso("ventas.crear"),
             "gestionar_equipo": membresia.tiene_permiso("equipo.gestionar"),
+            "ver_cartera": membresia.tiene_permiso("cartera.ver"),
             "ver_reportes": membresia.tiene_permiso("reportes.ver"),
             "ver_equipo": any(
                 membresia.tiene_permiso(p)
-                for p in ("equipo.ver", "equipo.gestionar", "negocio.editar")
+                for p in ("equipo.ver", "equipo.gestionar")
             ),
         }
         if getattr(request, "empresa", None):

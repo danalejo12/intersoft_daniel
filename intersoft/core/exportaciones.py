@@ -1,9 +1,12 @@
-"""Generación de documentos descargables: Factura en PDF (ReportLab) y Reportes ERP en Excel (OpenPyXL)."""
+"""Generación de documentos descargables: Factura y Catálogo en PDF (ReportLab) y Reportes ERP en Excel (OpenPyXL)."""
 import io
 from decimal import Decimal
+from html import escape
 
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
+from reportlab.graphics.barcode import qr
+from reportlab.graphics.shapes import Drawing
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
@@ -407,4 +410,119 @@ def generar_turnos_pos_excel(*, empresa, turnos) -> bytes:
             "Cerrada" if t.cerrado_en else "Abierta",
         ])
     return _libro_excel_con_cabecera("Turnos POS", encabezados, filas, cols_moneda=(5, 6, 7))
+
+
+def generar_catalogo_pdf(empresa, productos, url_tienda: str = "") -> bytes:
+    """Construye un catálogo comercial imprimible/compartible en PDF con código QR hacia la tienda."""
+    buffer = io.BytesIO()
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=letter,
+        leftMargin=16 * mm,
+        rightMargin=16 * mm,
+        topMargin=14 * mm,
+        bottomMargin=14 * mm,
+        title=f"Catálogo · {empresa.nombre}",
+    )
+
+    estilos = getSampleStyleSheet()
+    azul = colors.HexColor("#0F2A5C")
+    esmeralda = colors.HexColor("#10B981")
+    gris_claro = colors.HexColor("#F8FAFC")
+    gris_borde = colors.HexColor("#CBD5E1")
+
+    estilo_sub = ParagraphStyle(
+        "CatSub", parent=estilos["Normal"], fontSize=9.2, textColor=colors.HexColor("#475569"), leading=13
+    )
+    estilo_celda = ParagraphStyle("CatCelda", parent=estilos["Normal"], fontSize=9, leading=12)
+    estilo_qr_pie = ParagraphStyle(
+        "CatQrPie", parent=estilos["Normal"], fontSize=7.8, textColor=colors.HexColor("#475569"), alignment=1
+    )
+
+    datos_negocio = [
+        f"<font size='15' color='#0F2A5C'><b>{escape(empresa.nombre)}</b></font>",
+        f"<b>Catálogo de productos</b> · NIT {escape(empresa.nit or '—')}",
+    ]
+    if empresa.direccion:
+        datos_negocio.append(escape(empresa.direccion))
+    contacto = " · ".join(p for p in (empresa.telefono, empresa.email) if p)
+    if contacto:
+        datos_negocio.append(escape(contacto))
+    if url_tienda:
+        datos_negocio.append(f"<font color='#1D4ED8'>{escape(url_tienda)}</font>")
+
+    celda_qr = Paragraph("", estilo_qr_pie)
+    if url_tienda:
+        widget_qr = qr.QrCodeWidget(url_tienda)
+        bounds = widget_qr.getBounds()
+        ancho_qr = max(bounds[2] - bounds[0], 1)
+        alto_qr = max(bounds[3] - bounds[1], 1)
+        lado = 26 * mm
+        dibujo_qr = Drawing(lado, lado, transform=[lado / ancho_qr, 0, 0, lado / alto_qr, 0, 0])
+        dibujo_qr.add(widget_qr)
+        celda_qr = [dibujo_qr, Paragraph("Escanea para comprar", estilo_qr_pie)]
+
+    cabecera = Table(
+        [[Paragraph("<br/>".join(datos_negocio), estilo_sub), celda_qr]],
+        colWidths=[142 * mm, 38 * mm],
+    )
+    cabecera.setStyle(
+        TableStyle(
+            [
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("ALIGN", (1, 0), (1, 0), "CENTER"),
+                ("LINEBELOW", (0, 0), (-1, 0), 2, esmeralda),
+                ("BOTTOMPADDING", (0, 0), (-1, 0), 8),
+            ]
+        )
+    )
+
+    elementos = [cabecera, Spacer(1, 10)]
+
+    lista_productos = list(productos)
+    if not lista_productos:
+        elementos.append(Paragraph("Aún no hay productos activos para mostrar en el catálogo.", estilo_celda))
+    else:
+        filas = [["Código", "Producto", "Categoría", "Precio", "Disponibilidad"]]
+        for producto in lista_productos:
+            categoria_txt = producto.categoria.nombre if producto.categoria_id else "General"
+            if getattr(producto, "tiene_oferta", False):
+                precio_html = (
+                    f"<strike><font color='#64748B'>{_pesos(producto.precio_anterior)}</font></strike><br/>"
+                    f"<b>{_pesos(producto.precio)}</b> "
+                    f"<font color='#059669'>(-{producto.porcentaje_descuento}%)</font>"
+                )
+            else:
+                precio_html = f"<b>{_pesos(producto.precio)}</b>"
+            estado_stock = "Disponible" if producto.stock > 0 else "Agotado"
+            filas.append(
+                [
+                    Paragraph(escape(producto.codigo), estilo_celda),
+                    Paragraph(escape(producto.nombre), estilo_celda),
+                    Paragraph(escape(categoria_txt), estilo_celda),
+                    Paragraph(precio_html, estilo_celda),
+                    Paragraph(estado_stock, estilo_celda),
+                ]
+            )
+
+        tabla = Table(filas, colWidths=[24 * mm, 66 * mm, 34 * mm, 32 * mm, 24 * mm], repeatRows=1)
+        tabla.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, 0), azul),
+                    ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                    ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+                    ("FONTSIZE", (0, 0), (-1, 0), 9),
+                    ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                    ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, gris_claro]),
+                    ("GRID", (0, 0), (-1, -1), 0.4, gris_borde),
+                    ("TOPPADDING", (0, 0), (-1, -1), 6),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+                ]
+            )
+        )
+        elementos.append(tabla)
+
+    doc.build(elementos)
+    return buffer.getvalue()
 

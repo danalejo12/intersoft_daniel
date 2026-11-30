@@ -218,6 +218,24 @@
   {% endif %}
 
   {% if modulo == "cartera" %}
+    {% if obj.tipo == "cobrar" and obj.saldo > 0 and puede_gestionar %}
+      <div class="tarjeta mb-22">
+        <div class="tarjeta-cabecera">
+          <h2>Recordatorio de cobro al cliente</h2>
+          <span class="badge {% if obj.estado == 'Vencida' %}alerta{% else %}info{% endif %}">{{ obj.estado }}</span>
+        </div>
+        <p class="nota">Envía por correo el detalle del saldo pendiente ({{ obj.estado|lower }}) directamente al cliente.</p>
+        <form method="post" class="fila-flex-wrap form-sin-margen">
+          {% csrf_token %}
+          <input type="hidden" name="accion" value="recordar_correo">
+          <input type="email" name="correo" value="{{ correo_recordatorio }}" placeholder="correo@cliente.com" required aria-label="Correo electrónico para recordatorio">
+          <button type="submit" class="boton secundario">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+            Enviar recordatorio por correo
+          </button>
+        </form>
+      </div>
+    {% endif %}
     <div class="tarjeta">
       <div class="tarjeta-cabecera">
         <h2>Abonos registrados en tesorería</h2>

@@ -439,3 +439,86 @@ def notificar_negocio_pedido_pagado(pedido):
     )
     whatsapp = _enviar_whatsapp(pedido)
     return enviados, whatsapp
+
+
+def _correo_cuenta_cartera(cuenta) -> str:
+    """Busca el correo asociado a una cuenta por cobrar (factura o ficha de cliente)."""
+    if getattr(cuenta, "factura_id", None) and cuenta.factura.cliente_id:
+        correo_factura = (cuenta.factura.cliente.email or "").strip()
+        if correo_factura:
+            return correo_factura
+    from .models import Cliente
+
+    return (
+        Cliente.objects.de_empresa(cuenta.empresa)
+        .filter(nombre__iexact=cuenta.tercero)
+        .exclude(email="")
+        .values_list("email", flat=True)
+        .first()
+        or ""
+    ).strip()
+
+
+def notificar_recordatorio_cartera(cuenta, correo_destino: str = "") -> int:
+    """Envía un recordatorio HTML + texto al cliente sobre una cuenta por cobrar pendiente o vencida."""
+    if getattr(cuenta, "tipo", "") != "cobrar" or cuenta.saldo <= 0:
+        return 0
+    correo = (correo_destino or "").strip() or _correo_cuenta_cartera(cuenta)
+    if not correo:
+        return 0
+
+    from .caja import pesos
+
+    vencida = cuenta.estado == "Vencida"
+    vencimiento_txt = cuenta.vencimiento.strftime("%d/%m/%Y") if cuenta.vencimiento else "Sin fecha"
+    total_txt = pesos(cuenta.total)
+    abonado_txt = pesos(cuenta.abonado)
+    saldo_txt = pesos(cuenta.saldo)
+
+    asunto = (
+        f"Recordatorio de pago vencido · {cuenta.empresa.nombre}"
+        if vencida
+        else f"Recordatorio de cuenta pendiente · {cuenta.empresa.nombre}"
+    )
+    intro = (
+        f"Te recordamos que la cuenta «{cuenta.concepto}» presenta un saldo vencido desde el {vencimiento_txt}."
+        if vencida
+        else f"Te recordamos que la cuenta «{cuenta.concepto}» tiene vencimiento el {vencimiento_txt}."
+    )
+    mensaje = (
+        f"Hola {cuenta.tercero},\n\n"
+        f"{intro}\n\n"
+        f"Concepto: {cuenta.concepto}\n"
+        f"Vencimiento: {vencimiento_txt}\n"
+        f"Valor total: {total_txt}\n"
+        f"Abonado: {abonado_txt}\n"
+        f"Saldo pendiente: {saldo_txt}\n\n"
+        f"Si ya realizaste el pago, por favor responde a este correo con tu comprobante.\n\n"
+        f"{cuenta.empresa.nombre}"
+    )
+    detalles = [
+        ("Negocio", cuenta.empresa.nombre),
+        ("Concepto", cuenta.concepto),
+        ("Fecha de vencimiento", vencimiento_txt),
+        ("Valor total", total_txt),
+        ("Abonado", abonado_txt),
+        ("Saldo pendiente", saldo_txt),
+        ("Estado", cuenta.estado),
+    ]
+    html = _correo_html(
+        titulo="Recordatorio de cuenta por cobrar",
+        saludo=f"Hola {cuenta.tercero},",
+        parrafos=[
+            intro,
+            "Si ya realizaste el pago, responde directamente a este correo para adjuntar tu soporte.",
+        ],
+        detalles=detalles,
+        nota_pie=f"Mensaje enviado por {cuenta.empresa.nombre} a través de InterSoft.",
+    )
+    return _enviar(
+        asunto=asunto,
+        mensaje=mensaje,
+        destinatarios=[correo],
+        html=html,
+        reply_to=[cuenta.empresa.email] if cuenta.empresa.email else None,
+    )

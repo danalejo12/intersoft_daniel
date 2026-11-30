@@ -55,6 +55,7 @@ panel_urlpatterns = [
     path("categorias/<uuid:pk>/editar/", views.CategoriaUpdateView.as_view(), name="categorias_editar"),
     path("categorias/<uuid:pk>/eliminar/", views.CategoriaDeleteView.as_view(), name="categorias_eliminar"),
     path("productos/", views.ProductoListView.as_view(), name="productos_lista"),
+    path("productos/catalogo.pdf", views.ProductoCatalogoPDFView.as_view(), name="productos_catalogo_pdf"),
     path("productos/nuevo/", views.ProductoCreateView.as_view(), name="productos_crear"),
     path("productos/<uuid:pk>/", views.ProductoKardexView.as_view(), name="productos_kardex"),
     path("productos/<uuid:pk>/editar/", views.ProductoUpdateView.as_view(), name="productos_editar"),

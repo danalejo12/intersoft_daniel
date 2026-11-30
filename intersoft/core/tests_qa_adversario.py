@@ -726,3 +726,68 @@ class QAAdversarioTests(TestCase):
         resp_qr_dl = self.client.get(f"{reverse('negocio_qr')}?descargar=1")
         self.assertEqual(resp_qr_dl.status_code, 200)
         self.assertIn("attachment;", resp_qr_dl["Content-Disposition"])
+
+    def test_operacion_inteligente_notificaciones_cartera_y_catalogo_pdf(self):
+        """Valida campana con cartera vencida, recordatorio por correo en ERP y exportación PDF del catálogo."""
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from .models import CuentaCartera, Producto
+
+        hoy = timezone.localdate()
+        cuenta = CuentaCartera.objects.create(
+            empresa=self.negocio,
+            tipo="cobrar",
+            tercero="Distribuidora A & B",
+            concepto="Factura crédito #99",
+            fecha=hoy - timedelta(days=10),
+            vencimiento=hoy - timedelta(days=3),
+            total=Decimal("250000"),
+            abonado=Decimal("50000"),
+        )
+        Producto.objects.create(
+            empresa=self.negocio,
+            codigo="CAT-01",
+            nombre="Router & Switch Pro",
+            precio=Decimal("180000"),
+            precio_anterior=Decimal("220000"),
+            iva_porcentaje=Decimal("0"),
+            stock=4,
+            publicado=True,
+            activo=True,
+        )
+
+        self.client.force_login(self.dueno)
+
+        # 1. Campana de notificaciones incluye cartera vencida
+        resp_panel = self.client.get(reverse("dashboard"))
+        self.assertEqual(resp_panel.status_code, 200)
+        titulos_bell = [item["titulo"] for item in resp_panel.context["notificaciones_panel"]["items"]]
+        self.assertTrue(any("por cobrar vencida" in t for t in titulos_bell), titulos_bell)
+
+        # 2. Recordatorio por correo desde detalle de cartera (válido e inválido)
+        mail.outbox.clear()
+        url_cartera = reverse("erp_detalle", args=["cartera", cuenta.pk])
+        resp_mal = self.client.post(url_cartera, {"accion": "recordar_correo", "correo": "no-es-correo"}, follow=True)
+        self.assertEqual(resp_mal.status_code, 200)
+        self.assertEqual(len(mail.outbox), 0)
+
+        resp_ok = self.client.post(
+            url_cartera,
+            {"accion": "recordar_correo", "correo": "pagos@cliente-ab.co"},
+            follow=True,
+        )
+        self.assertEqual(resp_ok.status_code, 200)
+        self.assertEqual(len(mail.outbox), 1)
+        correo = mail.outbox[0]
+        self.assertEqual(correo.to, ["pagos@cliente-ab.co"])
+        self.assertEqual(correo.reply_to, [self.negocio.email])
+        self.assertIn("200.000", correo.body)
+        self.assertTrue(any(alt[1] == "text/html" for alt in correo.alternatives))
+
+        # 3. Exportación de catálogo imprimible/WhatsApp en PDF con QR y ofertas
+        resp_pdf = self.client.get(reverse("productos_catalogo_pdf"))
+        self.assertEqual(resp_pdf.status_code, 200)
+        self.assertEqual(resp_pdf["Content-Type"], "application/pdf")
+        self.assertTrue(resp_pdf.content.startswith(b"%PDF"))

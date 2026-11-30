@@ -499,9 +499,34 @@ class ClienteDeleteView(EliminarLogicoView):
     url_lista = "clientes_lista"
 
 
+class ProductoCatalogoPDFView(PermisoRequeridoMixin, View):
+    """Exporta el catálogo activo del negocio en PDF listo para imprimir o compartir por WhatsApp."""
+
+    permiso_requerido = "inventario.ver"
+    http_method_names = ["get"]
+
+    def get(self, request):
+        """Genera y devuelve el catálogo PDF del negocio activo con enlace QR a su tienda."""
+        from django.http import HttpResponse
+        from .exportaciones import generar_catalogo_pdf
+
+        productos = (
+            Producto.objects.de_empresa(request.empresa)
+            .filter(activo=True)
+            .select_related("categoria")
+            .order_by("categoria__nombre", "nombre")[:500]
+        )
+        url_tienda = request.build_absolute_uri(reverse("tienda_negocio", args=[request.empresa.slug]))
+        pdf = generar_catalogo_pdf(request.empresa, productos, url_tienda=url_tienda)
+        respuesta = HttpResponse(pdf, content_type="application/pdf")
+        respuesta["Content-Disposition"] = f'inline; filename="catalogo-{request.empresa.slug}.pdf"'
+        return respuesta
+
+
 __all__ = [
     "DashboardView",
     "DatosNegocioView",
+    "NegocioQRView",
     "CambiarNegocioView",
     "PerfilView",
     "RecuperarContrasenaView",
@@ -517,6 +542,7 @@ __all__ = [
     "CategoriaUpdateView",
     "CategoriaDeleteView",
     "ProductoListView",
+    "ProductoCatalogoPDFView",
     "ProductoFormMixin",
     "ProductoCreateView",
     "ProductoUpdateView",
