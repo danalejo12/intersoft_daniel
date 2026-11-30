@@ -12,7 +12,7 @@ from .testing_pagos import conectar_pruebas
 class CarritoPersistenteTests(TestCase):
     def setUp(self):
         self.dueno = Usuario.objects.create_user(
-            username="dueno@tienda.co", email="dueno@tienda.co", password="Password123*", first_name="Luis"
+            username="dueno@tienda.co", email="dueno@tienda.co", password="Password123*", first_name="Luis", last_name="Tienda"
         )
         self.negocio = registrar_negocio(
             usuario=self.dueno,
@@ -26,7 +26,7 @@ class CarritoPersistenteTests(TestCase):
         )
         conectar_pruebas(self.negocio)
         self.comprador = Usuario.objects.create_user(
-            username="comprador@correo.co", email="comprador@correo.co", password="Password123*", first_name="Sofia"
+            username="comprador@correo.co", email="comprador@correo.co", password="Password123*", first_name="Sofia", last_name="Perez"
         )
         self.prod_a = Producto.objects.create(
             empresa=self.negocio,

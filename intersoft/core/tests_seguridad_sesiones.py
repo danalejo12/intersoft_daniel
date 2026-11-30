@@ -20,6 +20,7 @@ class SeguridadAutenticacionSesionesTests(TestCase):
             email="sec-admin@intersoft.co",
             password="Password123*",
             first_name="Admin",
+            last_name="Plataforma",
             is_staff=True,
         )
         self.rol = RolPlataforma.objects.create(

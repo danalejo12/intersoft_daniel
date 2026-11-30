@@ -27,7 +27,7 @@ DATOS_ENVIO = {
 class CuponesTiendaTests(TestCase):
     def setUp(self):
         self.dueno = Usuario.objects.create_user(
-            username="dueno@alfa.co", email="dueno@alfa.co", password="Password123*", first_name="Carlos"
+            username="dueno@alfa.co", email="dueno@alfa.co", password="Password123*", first_name="Carlos", last_name="Alfa"
         )
         self.negocio = registrar_negocio(
             usuario=self.dueno,
@@ -41,7 +41,7 @@ class CuponesTiendaTests(TestCase):
         )
         conectar_pruebas(self.negocio)
         otro_dueno = Usuario.objects.create_user(
-            username="dueno@beta.co", email="dueno@beta.co", password="Password123*", first_name="Luis"
+            username="dueno@beta.co", email="dueno@beta.co", password="Password123*", first_name="Luis", last_name="Beta"
         )
         self.otra_empresa = registrar_negocio(
             usuario=otro_dueno,
@@ -54,7 +54,7 @@ class CuponesTiendaTests(TestCase):
             },
         )
         self.comprador = Usuario.objects.create_user(
-            username="ana@ejemplo.co", email="ana@ejemplo.co", password="Password123*", first_name="Ana"
+            username="ana@ejemplo.co", email="ana@ejemplo.co", password="Password123*", first_name="Ana", last_name="Compradora"
         )
         self.producto = Producto.objects.create(
             empresa=self.negocio,

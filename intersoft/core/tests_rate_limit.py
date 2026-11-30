@@ -34,7 +34,7 @@ class RateLimitYAntiAcaparamientoTests(TestCase):
     def setUp(self):
         cache.clear()
         self.dueno = Usuario.objects.create_user(
-            username="rl-dueno@alfa.co", email="rl-dueno@alfa.co", password="Password123*", first_name="Dueño"
+            username="rl-dueno@alfa.co", email="rl-dueno@alfa.co", password="Password123*", first_name="Dueño", last_name="Alfa"
         )
         self.negocio = registrar_negocio(
             usuario=self.dueno,
@@ -48,7 +48,7 @@ class RateLimitYAntiAcaparamientoTests(TestCase):
         )
         conectar_pruebas(self.negocio)
         self.comprador = Usuario.objects.create_user(
-            username="ana-rl@ejemplo.co", email="ana-rl@ejemplo.co", password="Password123*", first_name="Ana"
+            username="ana-rl@ejemplo.co", email="ana-rl@ejemplo.co", password="Password123*", first_name="Ana", last_name="Limite"
         )
         self.producto = Producto.objects.create(
             empresa=self.negocio,

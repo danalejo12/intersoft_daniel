@@ -197,21 +197,20 @@ def importar_productos_excel(*, empresa, archivo, usuario, bodega=None) -> dict:
     if errores:
         return {"creados": 0, "errores": errores}
 
-    from suscripciones.services import crear_suscripcion_inicial
+    from suscripciones.exceptions import LimitePlanExcedido, verificar_limite
 
-    sub = crear_suscripcion_inicial(empresa)
-    limite_plan = sub.plan.max_productos
-    if limite_plan is not None:
-        activos_actuales = Producto.objects.filter(empresa=empresa, activo=True).count()
-        if activos_actuales + len(validados) > limite_plan:
+    if validados:
+        try:
+            verificar_limite(empresa, "productos", incremento=len(validados))
+        except LimitePlanExcedido as exc:
             return {
                 "creados": 0,
                 "errores": [
                     {
                         "fila": 1,
                         "error": (
-                            f"La importación ({len(validados)} productos) supera el límite de {limite_plan} "
-                            f"productos activos de tu plan ({sub.plan.nombre})."
+                            f"La importación ({len(validados)} productos) supera el límite de {exc.limite} "
+                            f"productos activos de tu plan ({exc.plan_actual})."
                         ),
                     }
                 ],
