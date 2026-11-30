@@ -393,7 +393,7 @@ CSP_POLITICA = config(
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
         "font-src 'self' https://fonts.gstatic.com; "
         "img-src 'self' data: blob: https:; "
-        "connect-src 'self' https://production.wompi.co https://sandbox.wompi.co; "
+        "connect-src 'self' https://production.wompi.co https://sandbox.wompi.co https://fonts.googleapis.com https://fonts.gstatic.com; "
         "frame-src 'self' https://checkout.wompi.co; "
         "object-src 'none'; "
         "base-uri 'self'; "

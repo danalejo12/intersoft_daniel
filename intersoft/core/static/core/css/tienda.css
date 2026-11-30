@@ -2029,7 +2029,8 @@ button svg,
 }
 
 /* Contraste WCAG 2 AA en modo oscuro */
-:root[data-tema="oscuro"] .pildora.activa {
+:root[data-tema="oscuro"] .pildora.activa,
+:root[data-tema="oscuro"] .boton:not(.secundario) {
   background: #1d4ed8;
   border-color: #1d4ed8;
   color: #ffffff;
