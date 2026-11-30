@@ -2027,3 +2027,14 @@ button svg,
   color: var(--texto);
   cursor: pointer;
 }
+
+/* Contraste WCAG 2 AA en modo oscuro */
+:root[data-tema="oscuro"] .pildora.activa {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  color: #ffffff;
+}
+
+:root[data-tema="oscuro"] .boton-carrito {
+  color: #60a5fa;
+}
