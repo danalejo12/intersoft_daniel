@@ -30,6 +30,18 @@ class TenantMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        # Limpieza transversal de bytes NUL (\x00) en querystring para evitar HTTP 500 en PostgreSQL (QA-01)
+        if any("\x00" in k or any("\x00" in v for v in vals) for k, vals in request.GET.lists()):
+            copia = request.GET.copy()
+            for k in list(copia.keys()):
+                valores = [v.replace("\x00", "") for v in copia.getlist(k)]
+                nuevo_k = k.replace("\x00", "")
+                if nuevo_k != k:
+                    del copia[k]
+                if nuevo_k:
+                    copia.setlist(nuevo_k, valores)
+            request.GET = copia
+
         # Esto se ejecuta en CADA petición
         request.empresa = None
         request.membresia = None

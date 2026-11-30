@@ -316,8 +316,11 @@ class MisPedidosView(LoginRequiredMixin, ListView):
 
         if self.q:
             filtro_q = Q(empresa__nombre__icontains=self.q) | Q(ciudad__icontains=self.q)
-            if self.q.lstrip("#").isdigit():
-                filtro_q |= Q(numero=int(self.q.lstrip("#")))
+            num_txt = self.q.lstrip("#")
+            if num_txt.isdecimal():
+                num = int(num_txt)
+                if 0 <= num <= 2_147_483_647:
+                    filtro_q |= Q(numero=num)
             qs = qs.filter(filtro_q)
         return qs
 
@@ -458,6 +461,12 @@ class ComentarView(View):
         volver = reverse("tienda_producto", args=[producto.pk])
         if not request.user.is_authenticated:
             return redirect_to_login(volver)
+
+        from .models import Membresia
+
+        if Membresia.objects.filter(empresa=producto.empresa, usuario=request.user, activa=True).exists():
+            messages.warning(request, "No puedes publicar opiniones en productos de tu propio negocio.")
+            return HttpResponseRedirect(f"{volver}#comentarios")
 
         form = ComentarioForm(request.POST)
         if form.is_valid():

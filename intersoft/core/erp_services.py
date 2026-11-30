@@ -179,7 +179,10 @@ def reservar_cita(cita):
     bloquear(Empleado, cita.empresa, cita.empleado_id)
     if not cita.empleado.activo or not cita.servicio.activo or not cita.cliente.activo:
         raise ValidationError("El cliente, profesional y servicio deben estar activos.")
-    cita.fin = cita.inicio + timedelta(minutes=cita.servicio.duracion_minutos)
+    try:
+        cita.fin = cita.inicio + timedelta(minutes=cita.servicio.duracion_minutos)
+    except OverflowError as exc:
+        raise ValidationError("La fecha y duración de la cita exceden el rango permitido.") from exc
     if Cita.objects.filter(empresa=cita.empresa, empleado=cita.empleado, estado="pendiente",
                            inicio__lt=cita.fin, fin__gt=cita.inicio).exclude(pk=cita.pk).exists():
         raise ValidationError("El profesional ya tiene una cita en ese horario.")

@@ -71,6 +71,12 @@ class Compra(RegistroERP):
     class Meta(RegistroERP.Meta):
         constraints = [models.UniqueConstraint(fields=["empresa", "proveedor", "referencia"], name="uq_compra_referencia")]
 
+    def clean(self):
+        """Valida que la fecha de vencimiento de la compra no sea anterior a la fecha de compra."""
+        super().clean()
+        if self.fecha and self.vencimiento and self.vencimiento < self.fecha:
+            raise ValidationError({"vencimiento": "La fecha de vencimiento no puede ser anterior a la fecha de compra."})
+
     def __str__(self):
         return f"Compra {self.referencia} · {self.proveedor}"
 

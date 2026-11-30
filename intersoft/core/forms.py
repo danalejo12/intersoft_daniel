@@ -84,12 +84,14 @@ class ClienteForm(forms.ModelForm):
                 return datos
 
         if tipo and numero and self.empresa:
-            existe = (
-                Cliente.objects
-                .filter(empresa=self.empresa, tipo_documento=tipo, numero_documento=numero)
-                .exclude(pk=self.instance.pk)   # al editar, no compararse consigo mismo
-                .exists()
-            )
+            qs = Cliente.objects.filter(empresa=self.empresa, tipo_documento=tipo).exclude(pk=self.instance.pk)
+            existe = qs.filter(numero_documento=numero).exists()
+            if not existe and tipo == Cliente.TipoDocumento.NIT:
+                sin_guion = numero.replace("-", "")
+                existe = any(
+                    (doc or "").replace("-", "") == sin_guion
+                    for doc in qs.values_list("numero_documento", flat=True)
+                )
             if existe:
                 self.add_error("numero_documento", "Ya existe un cliente con este documento en tu empresa.")
         return datos

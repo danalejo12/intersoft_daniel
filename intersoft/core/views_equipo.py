@@ -12,23 +12,20 @@ from .permisos import sincronizar_catalogo_permisos
 
 
 def _puede_ver_equipo(membresia):
-    """Indica si la membresía puede ver el equipo."""
+    """Indica si la membresía puede ver el equipo (estricto: equipo.ver o equipo.gestionar)."""
     if not membresia:
         return False
     return any(
         membresia.tiene_permiso(p)
-        for p in ("equipo.ver", "equipo.gestionar", "negocio.editar")
+        for p in ("equipo.ver", "equipo.gestionar")
     )
 
 
 def _puede_gestionar_equipo(membresia):
-    """Indica si la membresía puede gestionar el equipo."""
+    """Indica si la membresía puede gestionar el equipo (estricto: equipo.gestionar)."""
     if not membresia:
         return False
-    return any(
-        membresia.tiene_permiso(p)
-        for p in ("equipo.gestionar", "negocio.editar")
-    )
+    return membresia.tiene_permiso("equipo.gestionar")
 
 
 class EquipoVerMixin(TenantMixin):
@@ -141,8 +138,20 @@ class MiembroUpdateView(EquipoGestionarMixin, View):
 
     def post(self, request, pk):
         membresia = self.obtener(request, pk)
+        estaba_activa = membresia.activa
         form = MiembroEditarForm(request.POST, instance=membresia, empresa=request.empresa)
         if form.is_valid():
+            if not estaba_activa and form.cleaned_data.get("activa"):
+                from suscripciones.exceptions import LimitePlanExcedido, verificar_limite
+
+                try:
+                    verificar_limite(request.empresa, "usuarios")
+                except LimitePlanExcedido as exc:
+                    messages.error(
+                        request,
+                        f"Alcanzaste el límite de {exc.limite} usuarios activos de tu plan ({exc.plan_actual}).",
+                    )
+                    return redirect("suscripcion_panel")
             form.save()
             messages.success(request, f"Actualizaste la membresía de {membresia.usuario.email}.")
             return redirect("equipo_lista")

@@ -47,6 +47,19 @@ class RegistroCompradorForm(UserCreationForm):
         model = Usuario
         fields = ["first_name", "last_name", "email"]
 
+    def __init__(self, *args, **kwargs):
+        """Limita la longitud máxima de contraseña a 128 caracteres para evitar DoS de hashing."""
+        from django.core.validators import MaxLengthValidator
+
+        super().__init__(*args, **kwargs)
+        for campo in ("password1", "password2"):
+            if campo in self.fields:
+                self.fields[campo].max_length = 128
+                self.fields[campo].validators.append(
+                    MaxLengthValidator(128, "La contraseña no puede superar los 128 caracteres.")
+                )
+                self.fields[campo].widget.attrs["maxlength"] = "128"
+
     def clean_first_name(self):
         """Valida que los nombres solo contengan caracteres reales de persona."""
         return validar_nombre_persona(self.cleaned_data["first_name"])

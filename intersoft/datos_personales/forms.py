@@ -30,6 +30,13 @@ class SolicitudDatosForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["tipo"].choices = [("", "Selecciona una opción")] + list(SolicitudDatos.Tipo.choices)
 
+    def clean_detalle(self):
+        """Limita en servidor el detalle de la solicitud a 2.000 caracteres."""
+        detalle = (self.cleaned_data.get("detalle") or "").strip()
+        if len(detalle) > 2000:
+            raise forms.ValidationError("El detalle no puede superar los 2.000 caracteres.")
+        return detalle
+
 
 class RespuestaSolicitudForm(forms.Form):
     """Respuesta del equipo al titular desde la consola de plataforma."""

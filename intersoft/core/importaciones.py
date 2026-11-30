@@ -13,8 +13,8 @@ def _limpiar_texto(valor) -> str:
     return str(valor).strip() if valor is not None else ""
 
 
-def _parsear_decimal(valor, *, defecto=None, campo: str) -> Decimal:
-    """Convierte una celda en Decimal no negativo; usa el valor por defecto si está vacía."""
+def _parsear_decimal(valor, *, defecto=None, campo: str, maximo: Decimal = Decimal("9999999999.99")) -> Decimal:
+    """Convierte una celda en Decimal finito no negativo dentro del rango permitido."""
     if valor in (None, ""):
         if defecto is not None:
             return defecto
@@ -23,21 +23,30 @@ def _parsear_decimal(valor, *, defecto=None, campo: str) -> Decimal:
         dec = Decimal(str(valor).strip())
     except (InvalidOperation, ValueError) as exc:
         raise ValueError(f"Valor numérico inválido en '{campo}': {valor}") from exc
+    if not dec.is_finite():
+        raise ValueError(f"Valor numérico no finito en '{campo}': {valor}")
     if dec < Decimal("0"):
         raise ValueError(f"El campo '{campo}' no puede ser negativo.")
+    if dec > maximo:
+        raise ValueError(f"El campo '{campo}' supera el máximo permitido ({maximo}).")
     return dec
 
 
-def _parsear_entero(valor, *, defecto=0, campo: str) -> int:
-    """Convierte una celda en entero no negativo; usa el valor por defecto si está vacía."""
+def _parsear_entero(valor, *, defecto=0, campo: str, maximo: int = 10_000_000) -> int:
+    """Convierte una celda en entero finito no negativo sin usar float()."""
     if valor in (None, ""):
         return defecto
     try:
-        num = int(float(str(valor).strip()))
-    except (ValueError, TypeError) as exc:
+        dec = Decimal(str(valor).strip())
+    except (InvalidOperation, ValueError) as exc:
         raise ValueError(f"Valor entero inválido en '{campo}': {valor}") from exc
+    if not dec.is_finite() or dec != dec.to_integral_value():
+        raise ValueError(f"Valor entero inválido en '{campo}': {valor}")
+    num = int(dec)
     if num < 0:
         raise ValueError(f"El campo '{campo}' no puede ser negativo.")
+    if num > maximo:
+        raise ValueError(f"El campo '{campo}' supera el máximo permitido ({maximo}).")
     return num
 
 
@@ -76,9 +85,10 @@ def importar_productos_excel(*, empresa, archivo, usuario, bodega=None) -> dict:
                 "errores": [{"fila": 1, "error": f"Falta la columna obligatoria '{obligatorio}'."}],
             }
 
-    existentes = set(
-        Producto.objects.filter(empresa=empresa).values_list("codigo", flat=True)
-    )
+    existentes = {
+        (c or "").strip().upper()
+        for c in Producto.objects.filter(empresa=empresa).values_list("codigo", flat=True)
+    }
     vistos_archivo = set()
     errores = []
     validados = []
@@ -178,6 +188,26 @@ def importar_productos_excel(*, empresa, archivo, usuario, bodega=None) -> dict:
 
     if errores:
         return {"creados": 0, "errores": errores}
+
+    from suscripciones.services import crear_suscripcion_inicial
+
+    sub = crear_suscripcion_inicial(empresa)
+    limite_plan = sub.plan.max_productos
+    if limite_plan is not None:
+        activos_actuales = Producto.objects.filter(empresa=empresa, activo=True).count()
+        if activos_actuales + len(validados) > limite_plan:
+            return {
+                "creados": 0,
+                "errores": [
+                    {
+                        "fila": 1,
+                        "error": (
+                            f"La importación ({len(validados)} productos) supera el límite de {limite_plan} "
+                            f"productos activos de tu plan ({sub.plan.nombre})."
+                        ),
+                    }
+                ],
+            }
 
     bodega_destino = validar_bodega(empresa, bodega) if bodega else bodega_principal(empresa)
     creados = 0
