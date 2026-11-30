@@ -745,9 +745,10 @@ html.cambiando-tema *, html.cambiando-tema *::before, html.cambiando-tema *::aft
 /* ---------- Marca ---------- */
 .marca { gap: 10px; font-size: 1.32rem; font-weight: 800; color: #0F2A5C; }
 .marca:hover { color: #0F2A5C; opacity: .92; }
-.marca-soft { color: #10B981; }
+.marca-soft { color: #059669; }
 [data-tema="oscuro"] .marca,
 [data-tema="oscuro"] .marca:hover { color: #F8FAFC; }
+[data-tema="oscuro"] .marca-soft { color: #34D399; }
 .marca-isotipo-img {
   flex: none; width: 34px; height: 34px; object-fit: contain; display: block;
   filter: drop-shadow(0 2px 6px rgba(15, 42, 92, .18));
