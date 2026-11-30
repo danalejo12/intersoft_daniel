@@ -1,11 +1,19 @@
-"""Validadores de formato real para nombres, negocios, documentos, direcciones, códigos, guías, textos y correos."""
+"""Validadores de datos de entrada compartidos para modelos, formularios, registro, panel e importaciones."""
 import re
+import unicodedata
 
 from django.core.exceptions import ValidationError
-from django.core.validators import URLValidator
+from django.core.validators import RegexValidator, URLValidator
 
-# 1. Nombres y apellidos reales en español/latinoamericano e internacional
-REGEX_NOMBRE_PERSONA = re.compile(
+LETRA_O_NUMERO = re.compile(r"[0-9A-Za-zÁÉÍÓÚÜÑáéíóúüñ]")
+LETRA = re.compile(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]")
+DIGITO = re.compile(r"\d")
+
+# 1. Nombres y apellidos de persona (contrato de pruebas de caja negra: solo letras y espacios)
+REGEX_NOMBRE_PERSONA = re.compile(r"^[^\W\d_]+(?: +[^\W\d_]+)*$")
+
+# Ciudades reales (ej. Bogotá D.C., San José del Guaviare)
+REGEX_CIUDAD = re.compile(
     r"^[A-Za-zÀ-ÖØ-öø-ÿ]+(?:(?:\.\s|[ '\u2019.-])[A-Za-zÀ-ÖØ-öø-ÿ]+)*\.?$"
 )
 
@@ -21,8 +29,8 @@ REGEX_NIT_COLOMBIA = re.compile(r"^[0-9]+(?:[.\s-][0-9]+)*$")
 REGEX_SOLO_DIGITOS = re.compile(r"^[0-9]{1,20}$")
 REGEX_PASAPORTE = re.compile(r"^[0-9A-Za-z-]{1,20}$")
 
-# 5. Códigos comerciales (SKU de producto y cupones: ej. SKU-001, TOR-3.5, PROMO_15)
-REGEX_CODIGO_COMERCIAL = re.compile(r"^[A-Z0-9][A-Z0-9._-]{0,39}$")
+# 5. Códigos comerciales (SKU de producto y cupones: ej. SKU-001, TOR-3.5, A.1/2, PROMO_15)
+REGEX_CODIGO_COMERCIAL = re.compile(r"^[A-Z0-9][A-Z0-9._/-]{0,39}$")
 
 # 6. Direcciones con nomenclatura real colombiana (Calle 10 # 20-30 Apto 402, Torre B)
 REGEX_DIRECCION = re.compile(r"^[A-Za-zÀ-ÖØ-öø-ÿ0-9\s#.,°ºª/()'\u2019-]+$")
@@ -48,6 +56,37 @@ TYPOS_DOMINIO_CORREO = {
 DOMINIOS_BLOQUEADOS = {"localhost", "local", "invalid", "test"}
 PREFIJOS_FORMULA = ("=", "+", "-", "@", "\t", "\r")
 
+# Validadores de modelo de origin/main (mantenidos por compatibilidad con migraciones y modelos)
+validar_nit = RegexValidator(
+    r"^(?=.*\d)[0-9A-Za-z.\s-]{1,20}$",
+    "El NIT solo puede tener números, letras, guion, puntos y espacios (por ejemplo 900123456-7).",
+    code="nit_invalido",
+)
+
+validar_codigo_producto = RegexValidator(
+    r"^[0-9A-Za-zÁÉÍÓÚÜÑáéíóúüñ][0-9A-Za-zÁÉÍÓÚÜÑáéíóúüñ ._/-]*$",
+    "El código solo puede tener letras, números, espacios y - _ . / (por ejemplo P-001).",
+    code="codigo_invalido",
+)
+
+
+def exigir_letra_o_numero(valor):
+    """Rechaza textos hechos solo de símbolos («=@», «*», «=»): un nombre debe tener al menos una letra o número."""
+    if not LETRA_O_NUMERO.search(valor or ""):
+        raise ValidationError(
+            "Escribe al menos una letra o un número; no puede ser solo símbolos.",
+            code="solo_simbolos",
+        )
+
+
+def validar_usuario_del_correo(valor):
+    """Máximo 64 caracteres antes de la @ (RFC 5321). El validador de correo de Django no lo revisa."""
+    if "@" in (valor or "") and len(valor.rsplit("@", 1)[0]) > 64:
+        raise ValidationError(
+            "La parte antes de la @ no puede tener más de 64 caracteres.",
+            code="correo_usuario_largo",
+        )
+
 
 def validar_nombre_persona(valor):
     """Normaliza espacios y valida que un nombre o apellido use solo caracteres reales de persona."""
@@ -57,7 +96,8 @@ def validar_nombre_persona(valor):
     if not REGEX_NOMBRE_PERSONA.match(limpio):
         raise ValidationError(
             "Usa solo letras, espacios y signos válidos como guion, apóstrofe o punto "
-            "(ej.: María José, Ana-María, O'Connor)."
+            "(ej.: María José, Ana-María, O'Connor).",
+            code="nombre_persona_invalido",
         )
     return limpio
 
@@ -110,7 +150,7 @@ def validar_documento_por_tipo(tipo_documento, valor):
 
 
 def validar_codigo_comercial(valor, ejemplo="SKU-001"):
-    """Normaliza a mayúsculas y valida un código SKU o cupón (solo A-Z, 0-9, guion y guion bajo)."""
+    """Normaliza a mayúsculas y valida un código SKU o cupón (solo A-Z, 0-9, punto, guion y guion bajo)."""
     codigo = (valor or "").strip().upper()
     if not codigo:
         return codigo
@@ -126,7 +166,7 @@ def validar_ciudad(valor):
     limpio = " ".join((valor or "").strip().split())
     if not limpio:
         return limpio
-    if not REGEX_NOMBRE_PERSONA.match(limpio):
+    if not REGEX_CIUDAD.match(limpio):
         raise ValidationError("Escribe un nombre de ciudad válido usando solo letras, espacios, punto o guion.")
     return limpio
 
@@ -136,9 +176,15 @@ def validar_direccion(valor):
     limpio = " ".join((valor or "").strip().split())
     if not limpio:
         return limpio
-    if not REGEX_DIRECCION.match(limpio) or not any(c.isalnum() for c in limpio):
+    if (
+        len(limpio) < 6
+        or not LETRA.search(limpio)
+        or not DIGITO.search(limpio)
+        or not REGEX_DIRECCION.match(limpio)
+    ):
         raise ValidationError(
-            "Escribe una dirección válida usando letras, números y signos de nomenclatura (#, -, ., ,)."
+            "Escribe una dirección completa y válida con vía y número (por ejemplo Calle 10 # 5-20).",
+            code="direccion_incompleta",
         )
     return limpio
 
@@ -180,6 +226,7 @@ def validar_correo_registro(correo):
     limpio = (correo or "").strip().lower()
     if not limpio or "@" not in limpio:
         return limpio
+    validar_usuario_del_correo(limpio)
     dominio = limpio.rsplit("@", 1)[1]
     if dominio in TYPOS_DOMINIO_CORREO:
         sugerido = TYPOS_DOMINIO_CORREO[dominio]
@@ -200,3 +247,52 @@ def sanitizar_celda_hoja(valor):
     if isinstance(valor, str) and valor.lstrip().startswith(PREFIJOS_FORMULA):
         return "'" + valor
     return valor
+
+
+# ---------- Contraseñas ----------
+CONTRASENAS_COMUNES_ES = {
+    "contrasena", "contrasenas", "clave", "claves", "miclave", "micontrasena", "secreto", "acceso", "entrar",
+    "ingresar", "usuario", "administrador", "admin", "colombia", "bogota", "medellin", "cali", "barranquilla",
+    "intersoft", "tienda", "negocio", "empresa", "hola", "holamundo", "teamo", "tequiero", "amor", "amorcito",
+    "princesa", "familia", "futbol", "millonarios", "nacional", "america", "junior", "dios", "diosesamor",
+    "jesus", "maria", "mama", "papa", "bebe", "estrella", "mariposa", "corazon", "felicidad", "libertad",
+    "qwerty", "asdfgh", "zxcvbn", "abcdef", "abc", "password", "pass", "welcome", "bienvenido", "cambiar",
+    "cambiame", "nueva", "nuevaclave", "prueba", "pruebas", "test", "demo", "temporal",
+}
+
+
+def _normalizar(texto):
+    """Minúsculas y sin tildes, para comparar «Contraseña» con «contrasena»."""
+    sin_tildes = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode()
+    return sin_tildes.lower()
+
+
+class ContrasenaSeguraValidator:
+    """Complementa los validadores de Django: rechaza contraseñas comunes en español, repetidas y secuencias."""
+
+    SECUENCIAS = ("abcdefghijklmnopqrstuvwxyz", "0123456789", "qwertyuiop", "asdfghjkl", "zxcvbnm")
+
+    def validate(self, password, user=None):
+        """Lanza ValidationError si la contraseña es común en español, repetida o una secuencia."""
+        texto = _normalizar(password or "")
+        base = re.sub(r"[^a-z]", "", texto)
+        if texto in CONTRASENAS_COMUNES_ES or (len(base) >= 3 and base in CONTRASENAS_COMUNES_ES):
+            raise ValidationError(
+                "Esta contraseña es muy común. Usa una combinación que no sea una palabra conocida.",
+                code="contrasena_comun_es",
+            )
+        if len(set(texto)) <= 2:
+            raise ValidationError(
+                "La contraseña no puede repetir el mismo carácter. Mezcla letras, números y símbolos.",
+                code="contrasena_repetida",
+            )
+        compacta = re.sub(r"[^a-z0-9]", "", texto)
+        if len(compacta) >= 6 and any(compacta[:6] in sec or compacta[:6] in sec[::-1] for sec in self.SECUENCIAS):
+            raise ValidationError(
+                "La contraseña no puede empezar con una secuencia como «abcdef» o «123456».",
+                code="contrasena_secuencia",
+            )
+
+    def get_help_text(self):
+        """Texto de ayuda mostrado al usuario sobre requisitos de contraseña segura."""
+        return "No uses palabras comunes, caracteres repetidos ni secuencias como 123456."

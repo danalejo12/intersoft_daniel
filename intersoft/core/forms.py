@@ -541,8 +541,11 @@ class PerfilUsuarioForm(forms.ModelForm):
         return valor
 
     def clean_last_name(self):
-        """Valida que el apellido (si se ingresa) solo use caracteres reales."""
-        return validar_nombre_persona(self.cleaned_data.get("last_name"))
+        """Valida que los apellidos sean obligatorios y usen caracteres reales de persona."""
+        valor = validar_nombre_persona(self.cleaned_data.get("last_name"))
+        if not valor:
+            raise forms.ValidationError("Ingresa tus apellidos.")
+        return valor
 
     def clean_cargo(self):
         """Valida que el cargo o especialidad no contenga código ni símbolos inválidos."""

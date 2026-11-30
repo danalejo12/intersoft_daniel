@@ -2,6 +2,7 @@
 from decimal import Decimal, InvalidOperation
 
 import openpyxl
+from django.core.exceptions import ValidationError
 from django.db import transaction
 
 from .bodegas import bodega_principal, validar_bodega
@@ -132,6 +133,13 @@ def importar_productos_excel(*, empresa, archivo, usuario, bodega=None) -> dict:
             categoria_nombre = validar_nombre_negocio(categoria_nombre)
         except ValidationError as exc:
             errores_fila.append(f"Categoría inválida: {exc.messages[0]}")
+
+        if nombre:
+            try:
+                for validador in Producto._meta.get_field("nombre").validators:
+                    validador(nombre)
+            except ValidationError as error:
+                errores_fila.append(f"Nombre «{nombre}»: {' '.join(error.messages)}")
 
         if not nombre:
             errores_fila.append("El nombre es obligatorio.")

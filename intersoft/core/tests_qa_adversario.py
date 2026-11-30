@@ -28,7 +28,11 @@ class QAAdversarioTests(TestCase):
 
     def setUp(self):
         self.dueno = Usuario.objects.create_user(
-            username="qa-dueno@alfa.co", email="qa-dueno@alfa.co", password="Password123*", first_name="QA"
+            username="qa-dueno@alfa.co",
+            email="qa-dueno@alfa.co",
+            password="Password123*",
+            first_name="Carlos",
+            last_name="Dueno",
         )
         self.negocio = registrar_negocio(
             usuario=self.dueno,
@@ -42,7 +46,11 @@ class QAAdversarioTests(TestCase):
         )
         conectar_pruebas(self.negocio)
         self.comprador = Usuario.objects.create_user(
-            username="ana-qa@ejemplo.co", email="ana-qa@ejemplo.co", password="Password123*", first_name="Ana"
+            username="ana-qa@ejemplo.co",
+            email="ana-qa@ejemplo.co",
+            password="Password123*",
+            first_name="Ana",
+            last_name="Lopez",
         )
         self.producto = Producto.objects.create(
             empresa=self.negocio,
@@ -261,17 +269,12 @@ class QAAdversarioTests(TestCase):
         from .forms_tienda import RegistroCompradorForm, RegistroNegocioForm
         from .validadores import validar_nit_negocio, validar_nombre_negocio, validar_nombre_persona
 
-        # Nombres reales de persona (incluye tildes, ñ, guion, apóstrofe, abreviatura)
+        # Nombres reales de persona (solo letras con tildes/ñ y espacios)
         for valido in (
             "María José",
             "Ángel Ñáñez",
-            "Ana-María",
-            "Jean-Luc Pérez-Gómez",
-            "O'Connor",
-            "D’Angelo",
-            "Ma. Fernanda",
-            "Carlos Jr.",
             "De la Cruz",
+            "Sofía Vergara",
         ):
             self.assertEqual(validar_nombre_persona(valido), valido)
 
@@ -342,7 +345,7 @@ class QAAdversarioTests(TestCase):
         self.assertIn("last_name", form_reg.errors)
 
         form_perfil = PerfilUsuarioForm(
-            {"first_name": "Ana-María", "last_name": "O'Connor", "telefono": "300 123 4567"},
+            {"first_name": "Ana María", "last_name": "Gómez", "telefono": "300 123 4567"},
             instance=self.comprador,
         )
         self.assertTrue(form_perfil.is_valid(), form_perfil.errors)

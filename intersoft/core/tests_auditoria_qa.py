@@ -131,7 +131,11 @@ class AuditoriaQAExtremaTests(TestCase):
     def test_qa07_rbac_estricto_equipo_no_permite_solo_negocio_editar(self):
         """QA-07: Un rol con solo negocio.editar recibe HTTP 403 en /panel/equipo/."""
         editor = Usuario.objects.create_user(
-            username="editor.qa@ejemplo.co", email="editor.qa@ejemplo.co", password="ClaveSegura2026!"
+            username="editor.qa@ejemplo.co",
+            email="editor.qa@ejemplo.co",
+            password="ClaveSegura2026!",
+            first_name="Editor",
+            last_name="QA",
         )
         rol_editor = Rol.objects.create(empresa=self.empresa, nombre="Editor Negocio", es_admin=False)
         perm, _ = Permiso.objects.get_or_create(codigo="negocio.editar", defaults={"nombre": "Editar negocio"})
