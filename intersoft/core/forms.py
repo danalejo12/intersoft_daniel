@@ -9,6 +9,7 @@ from .models import (
 from .validadores import (
     validar_codigo,
     validar_direccion,
+    numero_base_nit,
     validar_documento,
     validar_nombre_completo,
     validar_nombre_negocio,
@@ -92,9 +93,11 @@ class ClienteForm(forms.ModelForm):
             qs = Cliente.objects.filter(empresa=self.empresa, tipo_documento=tipo).exclude(pk=self.instance.pk)
             existe = qs.filter(numero_documento=numero).exists()
             if not existe and tipo == Cliente.TipoDocumento.NIT:
-                sin_guion = numero.replace("-", "")
+                # El NIT se guarda con dígito («900123456-8»), pero puede haber clientes antiguos sin él
+                # («900123456») o escritos todo junto («9001234568»): se comparan por número base
+                base = numero_base_nit(numero)
                 existe = any(
-                    (doc or "").replace("-", "") == sin_guion
+                    base in (numero_base_nit(doc), (doc or "").replace("-", ""))
                     for doc in qs.values_list("numero_documento", flat=True)
                 )
             if existe:

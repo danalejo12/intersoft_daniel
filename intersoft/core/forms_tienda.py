@@ -3,6 +3,7 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import UserCreationForm
 from django.core.validators import RegexValidator
+from django.db.models import Q
 
 from .models import Cliente, Comentario, Empresa
 from .validadores import (
@@ -10,6 +11,7 @@ from .validadores import (
     validar_correo_registro,
     validar_direccion,
     validar_documento,
+    numero_base_nit,
     validar_nit,
     validar_nombre_negocio,
     LIMITES,
@@ -107,8 +109,15 @@ class RegistroNegocioForm(forms.ModelForm):
         return validar_nombre_negocio(self.cleaned_data["nombre"])
 
     def clean_nit(self):
-        """Valida el formato numérico del NIT y lo normaliza sin puntos ni espacios."""
-        return validar_nit(self.cleaned_data["nit"])
+        """Valida el NIT, lo deja completo con su dígito de verificación y rechaza duplicados por número base:
+        un negocio guardado antes como «900123456» y uno nuevo «900123456-8» son el mismo NIT, aunque la
+        restricción unique de la base de datos solo compara el texto exacto."""
+        nit = validar_nit(self.cleaned_data["nit"])
+        base = numero_base_nit(nit)
+        duplicado = Empresa.objects.filter(Q(nit=base) | Q(nit__startswith=f"{base}-")).exclude(pk=self.instance.pk)
+        if duplicado.exists():
+            raise forms.ValidationError("Ya existe un negocio registrado con este NIT.", code="unique")
+        return nit
 
     def clean_direccion(self):
         """Valida la dirección legal de notificaciones del negocio."""

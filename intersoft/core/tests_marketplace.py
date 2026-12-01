@@ -180,7 +180,7 @@ class RegistroNegocioTests(TestCase):
         self.assertRedirects(respuesta, reverse("dashboard"))
 
         empresa = Empresa.objects.get()
-        self.assertEqual(empresa.nit, "900111222")
+        self.assertEqual(empresa.nit, "900111222-1")  # se guarda con su dígito de verificación
         self.assertEqual(empresa.slug, "mi-tienda")
         membresia = Membresia.objects.get(usuario=Usuario.objects.get(), empresa=empresa)
         self.assertEqual(membresia.rol.nombre, "Administrador")

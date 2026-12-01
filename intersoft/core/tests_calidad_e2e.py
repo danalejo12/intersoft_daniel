@@ -59,7 +59,7 @@ class RecorridoNegocioYCompraTests(TestCase):
             "telefono": "6017654321", "direccion": "Carrera 7 # 45-10",
         })
         self.assertEqual(respuesta.status_code, 302)
-        self.negocio = Empresa.objects.get(nit="901234567")
+        self.negocio = Empresa.objects.get(nit="901234567-7")
         self.assertEqual(self.duena.get(reverse("dashboard")).status_code, 200)
 
         self.duena.post(reverse("categorias_crear"), {"nombre": "Tortas"})
@@ -142,7 +142,7 @@ class ParticionesYLimitesTests(TestCase):
             "nombre": "Panadería Límite", "nit": "900111222", "email": "", "telefono": "6011111111",
             "direccion": "Calle 1 # 1-1",
         })
-        self.negocio = Empresa.objects.get(nit="900111222")
+        self.negocio = Empresa.objects.get(nit="900111222-1")
         conectar_pruebas(self.negocio)
         self.producto = Producto.objects.create(empresa=self.negocio, codigo="P1", nombre="Pan",
                                                 precio=Decimal("1000"), stock=3, publicado=True)
@@ -199,7 +199,7 @@ class RecorridoCajaPOSTests(TestCase):
             "nombre": "Panadería Caja", "nit": "900333444", "email": "", "telefono": "6012222222",
             "direccion": "Calle 2 # 2-2",
         })
-        self.negocio = Empresa.objects.get(nit="900333444")
+        self.negocio = Empresa.objects.get(nit="900333444-0")
         self.producto = Producto.objects.create(empresa=self.negocio, codigo="PB", nombre="Pan de bono",
                                                 precio=Decimal("2000"), iva_porcentaje=0, stock=10)
 
@@ -235,7 +235,7 @@ class RecorridoPQRSTests(TestCase):
             "nombre": "Panadería PQRS", "nit": "900555666", "email": "", "telefono": "6013333333",
             "direccion": "Calle 3 # 3-3",
         })
-        negocio = Empresa.objects.get(nit="900555666")
+        negocio = Empresa.objects.get(nit="900555666-1")
         compradora = Client()
         registrar_persona(compradora, "queja@correo.co")
         respuesta = compradora.post(reverse("pqrs_radicar"), {
@@ -288,7 +288,7 @@ class SeguridadDesdeAfueraTests(TestCase):
             "nombre": "Negocio Seguro", "nit": "900777888", "email": "", "telefono": "6014444444",
             "direccion": "Calle 4 # 4-4",
         })
-        self.negocio = Empresa.objects.get(nit="900777888")
+        self.negocio = Empresa.objects.get(nit="900777888-2")
 
     def test_sin_sesion_no_entra_al_panel_ni_a_la_consola(self):
         anonimo = Client()

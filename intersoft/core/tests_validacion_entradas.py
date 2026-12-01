@@ -234,7 +234,7 @@ class ReglasDeLaTarea4Tests(SimpleTestCase):
         self.assertEqual(digito_verificacion_nit("800197268"), 4)
         self.assertEqual(digito_verificacion_nit("890903938"), 8)
         self.assertValido(validar_nit, "800.197.268-4", "800197268-4")
-        self.assertValido(validar_nit, "800197268", "800197268")                          # sin dígito: válido
+        self.assertValido(validar_nit, "800197268", "800197268-4")                        # sin dígito: se calcula
         self.assertRechaza(validar_nit, "800197268-5", "nit_digito_verificacion")
         self.assertRechaza(validar_nit, "12345", "documento_invalido")                    # 5 dígitos
 
@@ -269,3 +269,71 @@ class ClienteEmpresaTests(TestCase):
         self.assertEqual(campo.max_length, 60)
         self.assertNotIn(validar_nombre_completo, campo.validators)
         self.assertNotIn(validar_nombre_negocio, campo.validators)
+
+
+class AlfabetoPasaporteYNitTests(SimpleTestCase):
+    """Ajustes aprobados antes de la tarea 5: alfabeto latino extendido, pasaporte normalizado y NIT siempre con
+    su dígito de verificación."""
+
+    def test_alfabeto_latino_extendido(self):
+        from .validadores import validar_nombre_completo
+
+        for valido in ("João Silva", "Zoë Müller", "François Lefèvre", "Iñaki Peña"):
+            with self.subTest(valido=valido):
+                self.assertEqual(validar_nombre_completo(valido), valido)
+        for otro_alfabeto in ("Иван Петров", "李明 王"):
+            with self.subTest(invalido=otro_alfabeto), self.assertRaises(ValidationError):
+                validar_nombre_completo(otro_alfabeto)
+
+    def test_nombre_de_una_palabra_en_otro_alfabeto(self):
+        from .validadores import validar_nombre_persona
+
+        for otro_alfabeto in ("Иван", "李明"):
+            with self.subTest(invalido=otro_alfabeto), self.assertRaises(ValidationError):
+                validar_nombre_persona(otro_alfabeto)
+
+    def test_pasaporte_se_normaliza(self):
+        from .validadores import validar_documento
+
+        self.assertEqual(validar_documento("PP", "ab-12345"), "AB12345")
+        self.assertEqual(validar_documento("PP", "ab 123 45"), "AB12345")
+        with self.assertRaises(ValidationError):
+            validar_documento("PP", "AB#12345")
+
+    def test_nit_queda_siempre_con_digito_de_verificacion(self):
+        from .validadores import validar_nit
+
+        self.assertEqual(validar_nit("900123456"), "900123456-8")       # sin dígito: se calcula
+        self.assertEqual(validar_nit("900.123.456-8"), "900123456-8")   # con dígito correcto: se verifica
+        with self.assertRaises(ValidationError) as error:
+            validar_nit("900123456-5")                                    # dígito incorrecto: se rechaza
+        self.assertEqual(error.exception.error_list[0].code, "nit_digito_verificacion")
+
+
+class NitDuplicadoPorNumeroBaseTests(TestCase):
+    """Un NIT guardado antes sin dígito y el mismo NIT nuevo con dígito son el mismo negocio o cliente."""
+
+    def test_registro_de_negocio_detecta_nit_antiguo_sin_digito(self):
+        Empresa.objects.create(nombre="Negocio Antiguo", nit="900123456", slug="negocio-antiguo")
+        form = RegistroNegocioForm({"nombre": "Negocio Nuevo", "nit": "900.123.456", "email": "",
+                                    "telefono": "6011234567", "direccion": "Calle 10 # 5-20"})
+        self.assertFalse(form.is_valid())
+        self.assertIn("nit", form.errors)
+
+    def test_registro_de_negocio_guarda_el_nit_completo(self):
+        form = RegistroNegocioForm({"nombre": "Negocio Nuevo", "nit": "900123456", "email": "",
+                                    "telefono": "6011234567", "direccion": "Calle 10 # 5-20"})
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data["nit"], "900123456-8")
+
+    def test_cliente_nit_antiguo_sin_digito_es_duplicado(self):
+        from .forms import ClienteForm
+        from .models import Cliente
+
+        empresa = Empresa.objects.create(nombre="Tienda", nit="900000004-4", slug="tienda-dup")
+        Cliente.objects.create(empresa=empresa, tipo_documento="NIT", numero_documento="800197268",
+                               nombre="Cliente Antiguo")
+        form = ClienteForm({"tipo_documento": "NIT", "numero_documento": "800.197.268-4", "nombre": "Cliente Nuevo"},
+                           empresa=empresa)
+        self.assertFalse(form.is_valid())
+        self.assertIn("numero_documento", form.errors)

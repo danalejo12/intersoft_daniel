@@ -323,7 +323,7 @@ class QAAdversarioTests(TestCase):
 
         # NIT colombiano válido vs inválido
         self.assertEqual(validar_nit("900.123.456-8"), "900123456-8")
-        self.assertEqual(validar_nit("901998877"), "901998877")
+        self.assertEqual(validar_nit("901998877"), "901998877-3")  # el dígito se calcula
         for nit_malo in ("NIT-INVALIDO!!!", "ABC-123", "900--123", "-900123", "900123-"):
             with self.assertRaises(ValidationError, msg=f"Debió rechazar NIT: {nit_malo}"):
                 validar_nit(nit_malo)
@@ -396,9 +396,9 @@ class QAAdversarioTests(TestCase):
 
         # 1. Documento por tipo
         self.assertEqual(validar_documento("CC", "1.020.304.050"), "1020304050")
-        # Pasaporte: solo letras y números, en mayúsculas (regla aprobada; el guion ya no se admite)
-        self.assertEqual(validar_documento("PP", "ab12345"), "AB12345")
-        for tipo, malo in (("CC", "ABC12345"), ("PP", "ab-12345"), ("CC", "12345678901"), ("CE", "1234567890123")):
+        # Pasaporte: se normaliza (sin guiones ni espacios, en mayúsculas) en vez de rechazar
+        self.assertEqual(validar_documento("PP", "ab-12345"), "AB12345")
+        for tipo, malo in (("CC", "ABC12345"), ("PP", "ab#12345"), ("CC", "12345678901"), ("CE", "1234567890123")):
             with self.assertRaises(ValidationError, msg=f"Debió rechazar {tipo} {malo}"):
                 validar_documento(tipo, malo)
 

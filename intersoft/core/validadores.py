@@ -241,27 +241,44 @@ def validar_correo_registro(correo):
 
 # ---------- Documentos ----------
 def validar_documento(tipo, valor):
-    """Número de documento según su tipo (CC, CE, PP o NIT). Quita puntos y espacios, pasa el pasaporte a
-    mayúsculas y devuelve el número normalizado (ej.: «900.123.456-7» → «900123456-7»)."""
-    normalizado = validar_longitud((valor or "").replace(".", "").replace(" ", "").strip(), "documento")
+    """Número de documento según su tipo (CC, CE, PP o NIT), devuelto normalizado:
+    - Todos: sin puntos ni espacios («1.020.304.050» → «1020304050»).
+    - Pasaporte: además sin guiones y en mayúsculas («ab-12345» → «AB12345»). Se normaliza en vez de rechazar,
+      igual que los puntos de la cédula: el guion es formato de escritura, no parte del número.
+    - NIT: siempre con dígito de verificación. Si lo escriben, se comprueba; si no, se calcula
+      («900123456» → «900123456-8»). La facturación electrónica DIAN exige el NIT completo."""
+    normalizado = (valor or "").replace(".", "").replace(" ", "").strip()
+    if tipo == "PP":
+        normalizado = normalizado.replace("-", "").upper()
+    normalizado = validar_longitud(normalizado, "documento")
     if not normalizado:
         return normalizado
-    if tipo == "PP":
-        normalizado = normalizado.upper()
     regla = REGEX_DOCUMENTO.get(tipo)
     if regla is None:
         raise ValidationError("Elige un tipo de documento válido (CC, CE, PP o NIT).", code="tipo_documento_invalido")
     patron, mensaje = regla
     if not patron.match(normalizado):
         raise ValidationError(mensaje, code="documento_invalido")
-    if tipo == "NIT" and "-" in normalizado:
-        # Si escriben el dígito de verificación, debe ser el correcto: detecta un número mal digitado
-        numero, digito = normalizado.split("-")
-        esperado = digito_verificacion_nit(numero)
-        if int(digito) != esperado:
-            raise ValidationError(f"El dígito de verificación no corresponde a ese NIT (para {numero} es {esperado}).",
-                                  code="nit_digito_verificacion")
+    if tipo == "NIT":
+        normalizado = _nit_con_digito(normalizado)
     return normalizado
+
+
+def _nit_con_digito(nit):
+    """Devuelve el NIT como «número-dígito»: comprueba el dígito escrito o lo calcula si falta."""
+    numero, _, digito = nit.partition("-")
+    esperado = digito_verificacion_nit(numero)
+    if digito and int(digito) != esperado:
+        # Un dígito escrito que no cuadra casi siempre es un número mal digitado: se avisa, no se corrige
+        raise ValidationError(f"El dígito de verificación no corresponde a ese NIT (para {numero} es {esperado}).",
+                              code="nit_digito_verificacion")
+    return f"{numero}-{esperado}"
+
+
+def numero_base_nit(nit):
+    """Número del NIT sin puntos, espacios ni dígito de verificación: sirve para detectar duplicados entre NIT
+    guardados antes (sin dígito) y los nuevos (con dígito)."""
+    return (nit or "").replace(".", "").replace(" ", "").partition("-")[0]
 
 
 def validar_nit(valor):
