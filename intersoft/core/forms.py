@@ -7,9 +7,10 @@ from .models import (
     FOTOS_EXTRA_MAXIMO, Bodega, Categoria, Cliente, Empresa, FotoProducto, MovimientoInventario, Producto, Usuario,
 )
 from .validadores import (
-    validar_codigo_comercial,
+    validar_codigo,
     validar_direccion,
-    validar_documento_por_tipo,
+    validar_documento,
+    validar_nombre_completo,
     validar_nombre_negocio,
     validar_nombre_persona,
     validar_url_segura,
@@ -58,8 +59,11 @@ class ClienteForm(forms.ModelForm):
         self.fields["telefono"].widget.attrs.update({"inputmode": "tel", "placeholder": "Ej.: 300 123 4567"})
 
     def clean_nombre(self):
-        """Valida que el nombre del cliente use caracteres reales de persona o empresa."""
-        return validar_nombre_negocio(self.cleaned_data["nombre"])
+        """Con NIT es una empresa (nombre_negocio, 2 a 50); con CC, CE o pasaporte es una persona
+        (nombre_completo, 5 a 60). tipo_documento va antes en el formulario, así que ya está en cleaned_data."""
+        if self.cleaned_data.get("tipo_documento") == Cliente.TipoDocumento.NIT:
+            return validar_nombre_negocio(self.cleaned_data["nombre"])
+        return validar_nombre_completo(self.cleaned_data["nombre"])
 
     def clean_direccion(self):
         """Valida la dirección del cliente si se ingresa."""
@@ -78,7 +82,7 @@ class ClienteForm(forms.ModelForm):
 
         if tipo and numero:
             try:
-                numero = validar_documento_por_tipo(tipo, numero)
+                numero = validar_documento(tipo, numero)
                 datos["numero_documento"] = numero
             except forms.ValidationError as exc:
                 self.add_error("numero_documento", exc)
@@ -367,7 +371,7 @@ class ProductoForm(forms.ModelForm):
 
     def clean_codigo(self):
         # Normalizamos: " p-001 " -> "P-001", validamos formato SKU y unicidad en la empresa
-        codigo = validar_codigo_comercial(self.cleaned_data["codigo"], ejemplo="P-001")
+        codigo = validar_codigo(self.cleaned_data["codigo"], ejemplo="P-001")
         existe = (
             Producto.objects
             .filter(empresa=self.empresa, codigo=codigo)

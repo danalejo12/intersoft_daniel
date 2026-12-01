@@ -40,7 +40,7 @@ class RateLimitYAntiAcaparamientoTests(TestCase):
             usuario=self.dueno,
             datos={
                 "nombre": "Tienda RL",
-                "nit": "900777111-1",
+                "nit": "900777111-9",
                 "email": "rl@tienda.co",
                 "telefono": "3007771122",
                 "direccion": "Calle 7 # 8-9",

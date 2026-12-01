@@ -33,7 +33,7 @@ def registro(**cambios):
 
 def negocio(**cambios):
     """Datos válidos del formulario de registro de empresa."""
-    datos = {"nombre": "Pastelería Dulce", "nit": "900123456-7", "email": "", "telefono": "6011234567",
+    datos = {"nombre": "Pastelería Dulce", "nit": "900123456-8", "email": "", "telefono": "6011234567",
              "direccion": "Calle 10 # 5-20"}
     datos.update(cambios)
     return {k: v for k, v in datos.items() if v is not None}
@@ -116,7 +116,7 @@ class RegistroUsuarioCajaNegraTests(Base):
 
     def test_vl_nombres_y_apellidos(self):
         for campo in ("first_name", "last_name"):
-            for largo, valido in ((1, True), (2, True), (149, True), (150, True), (151, False)):
+            for largo, valido in ((1, False), (2, True), (25, True), (26, False)):
                 with self.subTest(campo=campo, largo=largo):
                     self.caso(campo, "a" * largo, valido, f"VL {campo} de {largo} caracteres")
 
@@ -150,8 +150,8 @@ class RegistroUsuarioCajaNegraTests(Base):
             ("a" * 64 + dominio, True, "VL 64 antes de @ (máximo)"),
             ("a" * 65 + dominio, False, "VL 65 antes de @"),
             # Cada tramo del dominio admite 63 caracteres: se arma con dos tramos para llegar a 150
-            ("a" * 60 + "@" + "b" * 43 + "." + "c" * 42 + ".co", True, "VL 150 en total (máximo)"),
-            ("a" * 60 + "@" + "b" * 43 + "." + "c" * 43 + ".co", False, "VL 151 en total"),
+            ("a" * 60 + "@" + "b" * 16 + ".co", True, "VL 80 en total (máximo)"),
+            ("a" * 60 + "@" + "b" * 17 + ".co", False, "VL 81 en total"),
         ]
         for valor, valido, nombre in casos:
             with self.subTest(caso=nombre, largo=len(valor)):
@@ -287,13 +287,13 @@ class RegistroEmpresaCajaNegraTests(Base):
                 self.caso("nombre", valor, valido, nombre)
 
     def test_vl_nombre(self):
-        for largo, valido in ((1, True), (150, True), (151, False)):
+        for largo, valido in ((1, False), (2, True), (50, True), (51, False)):
             with self.subTest(largo=largo):
                 self.caso("nombre", "a" * largo, valido, f"VL nombre de {largo}")
 
     def test_pe_nit(self):
         for valor, valido, nombre in (
-            ("900.123.456-7", True, "PE1 válida: con puntos y guion"),
+            ("900.123.456-8", True, "PE1 válida: con puntos y guion"),
             ("900123457", True, "PE2 válida: solo números"),
             ("", False, "PE3 inválida: vacío"),
             ("=", False, "PE4 inválida: símbolo no permitido"),
@@ -310,9 +310,11 @@ class RegistroEmpresaCajaNegraTests(Base):
                            "PE8 mismo NIT escrito con puntos")
 
     def test_vl_nit(self):
-        for largo, valido in ((1, True), (20, True), (21, False)):
+        # NIT colombiano: 6 a 10 dígitos, más el dígito de verificación opcional (validadores.REGEX_DOCUMENTO)
+        for largo, valido in ((5, False), (6, True), (10, True), (11, False)):
             with self.subTest(largo=largo):
-                self.caso("nit", ("1" * largo), valido, f"VL NIT de {largo}")
+                self.caso("nit", ("1" * largo), valido, f"VL NIT de {largo} dígitos")
+        self.caso("nit", "1234567890-2", True, "VL NIT de 10 dígitos con verificador")
 
     def test_pe_correo_opcional(self):
         self.caso("email", "", True, "PE1 válida: vacío (es opcional)")
@@ -347,7 +349,7 @@ class RegistroEmpresaCajaNegraTests(Base):
                 self.caso("direccion", valor, valido, nombre)
 
     def test_vl_direccion(self):
-        for largo, valido in ((5, False), (6, True), (200, True), (201, False)):
+        for largo, valido in ((5, False), (6, True), (50, True), (51, False)):
             with self.subTest(largo=largo):
                 valor = ("1 Calle" + "a" * 300)[:largo]  # con número y letras: solo cambia el largo
                 self.caso("direccion", valor, valido, f"VL dirección de {largo}")
@@ -355,7 +357,7 @@ class RegistroEmpresaCajaNegraTests(Base):
     def test_fp_registro_de_empresa_deja_al_usuario_como_administrador(self):
         cliente = self.cliente_nuevo()
         self.assertEqual(cliente.post(self.url, negocio()).status_code, 302)
-        empresa = Empresa.objects.get(nit="900123456-7")
+        empresa = Empresa.objects.get(nit="900123456-8")
         self.assertEqual(cliente.get(reverse("dashboard")).status_code, 200)
         self.assertTrue(empresa.membresias.filter(rol__es_admin=True).exists())
 
@@ -378,7 +380,7 @@ class RegistroProductoCajaNegraTests(Base):
         self.duena = Client()
         self.duena.post(reverse("registro"), registro(email="duena@correo.co"))
         self.duena.post(reverse("negocio_registrar"), negocio())
-        self.empresa = Empresa.objects.get(nit="900123456-7")
+        self.empresa = Empresa.objects.get(nit="900123456-8")
         self.contador = 0
 
     def caso(self, campo, valor, valido, nombre):
@@ -396,7 +398,9 @@ class RegistroProductoCajaNegraTests(Base):
     def test_pe_codigo(self):
         for valor, valido, nombre in (
             ("LAP-PRO-14", True, "PE1 válida: letras, números y guion"),
-            ("A.1/2_b", True, "PE2 válida: punto, barra y guion bajo"),
+            ("A.1-2_b", True, "PE2 válida: punto, guion y guion bajo (se guarda en mayúsculas)"),
+            ("TUBO-1/2", True, "PE válida: barra de ferretería y repuestos"),
+            ("P 001", False, "PE inválida: con espacio"),
             ("", False, "PE3 inválida: vacío"),
             ("=", False, "PE4 inválida: «=»"),
             ("*", False, "PE5 inválida: «*»"),
@@ -429,7 +433,7 @@ class RegistroProductoCajaNegraTests(Base):
                 self.caso("nombre", valor, valido, nombre)
 
     def test_vl_nombre(self):
-        for largo, valido in ((1, True), (150, True), (151, False)):
+        for largo, valido in ((2, False), (3, True), (80, True), (81, False)):
             with self.subTest(largo=largo):
                 self.caso("nombre", "n" * largo, valido, f"VL nombre de {largo}")
 
@@ -583,9 +587,11 @@ class RegistroClienteYNombresCajaNegraTests(Base):
                 self.verificar(self.url, datos, "nombre", valido, nombre)
 
     def test_vl_nombre_de_cliente(self):
-        for largo, valido in ((1, True), (150, True), (151, False)):
+        for largo, valido in ((4, False), (5, True), (60, True), (61, False)):
             with self.subTest(largo=largo):
-                self.verificar(self.url, self.cliente(nombre="a" * largo), "nombre", valido, f"VL nombre de {largo}")
+                # Dos palabras (nombre y apellido) con la longitud exacta del caso
+                nombre = "a" * (largo - 2) + " b"
+                self.verificar(self.url, self.cliente(nombre=nombre), "nombre", valido, f"VL nombre de {largo}")
 
     def test_pe_y_vl_documento_segun_tipo(self):
         casos = (
@@ -593,9 +599,11 @@ class RegistroClienteYNombresCajaNegraTests(Base):
             ("CC", "10203A", False, "PE CC con letra"),
             ("CC", "12", False, "VL CC de 2 dígitos"),
             ("CC", "123", True, "VL CC de 3 dígitos"),
-            ("CC", "123456789012", True, "VL CC de 12 dígitos"),
-            ("CC", "1234567890123", False, "VL CC de 13 dígitos"),
-            ("NIT", "900123456-7", True, "PE NIT con dígito de verificación"),
+            ("CC", "1234567890", True, "VL CC de 10 dígitos"),
+            ("CC", "12345678901", False, "VL CC de 11 dígitos"),
+            ("CE", "123456789012", True, "VL CE de 12 dígitos"),
+            ("CE", "1234567890123", False, "VL CE de 13 dígitos"),
+            ("NIT", "900123456-8", True, "PE NIT con dígito de verificación"),
             ("NIT", "900123456-77", False, "PE NIT con dos dígitos de verificación"),
             ("NIT", "9001A3456", False, "PE NIT con letra"),
             ("CE", "123456", True, "PE CE solo números"),

@@ -21,7 +21,7 @@ class Base(TestCase):
         self.duena = Client()
         self.duena.post(reverse("registro"), registro(email="duena@correo.co"))
         self.duena.post(reverse("negocio_registrar"), negocio())
-        self.empresa = Empresa.objects.get(nit="900123456-7")
+        self.empresa = Empresa.objects.get(nit="900123456-8")
         self.duena.post(reverse("productos_crear"), producto(codigo="P-1", stock_inicial="10"))
         self.producto = Producto.objects.get(empresa=self.empresa, codigo="P-1")
 

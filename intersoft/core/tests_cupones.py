@@ -47,7 +47,7 @@ class CuponesTiendaTests(TestCase):
             usuario=otro_dueno,
             datos={
                 "nombre": "Tienda Beta",
-                "nit": "900333444-2",
+                "nit": "900333444-0",
                 "email": "beta@negocio.co",
                 "telefono": "3004445566",
                 "direccion": "Calle 2 # 3-4",

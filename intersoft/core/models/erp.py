@@ -10,10 +10,14 @@ from django.utils import timezone
 
 from .. import limites
 from ..validadores import (
+    LIMITES,
     validar_direccion,
     validar_nit,
+    validar_nombre_completo,
     validar_nombre_general,
-    validar_nombre_persona,
+    validar_nombre_negocio,
+    validar_referencia,
+    validar_texto,
     validar_telefono,
     validar_usuario_del_correo,
 )
@@ -43,8 +47,8 @@ class RegistroERP(ModeloTenant):
 
 class Proveedor(RegistroERP):
     """Proveedor al que el negocio le compra mercancía."""
-    nombre = models.CharField(max_length=150, validators=[validar_nombre_general])
-    documento = models.CharField(max_length=30, validators=[validar_nit])
+    nombre = models.CharField(max_length=LIMITES["nombre_negocio"][1], validators=[validar_nombre_negocio])
+    documento = models.CharField(max_length=LIMITES["documento"][1], validators=[validar_nit])
     email = models.EmailField(blank=True, validators=[validar_usuario_del_correo])
     telefono = models.CharField(max_length=30, blank=True, validators=[validar_telefono])
     direccion = models.CharField(max_length=250, blank=True, validators=[validar_direccion])
@@ -105,7 +109,7 @@ class LineaCompra(RegistroERP):
 
 class CuentaTesoreria(RegistroERP):
     """Caja o cuenta bancaria del negocio donde entra y sale dinero (tesorería)."""
-    nombre = models.CharField(max_length=100, validators=[validar_nombre_general])
+    nombre = models.CharField(max_length=LIMITES["nombre_general"][1], validators=[validar_nombre_general])
     tipo = models.CharField(max_length=10, choices=[("caja", "Caja"), ("banco", "Banco")])
     activa = models.BooleanField(default=True)
 
@@ -120,8 +124,8 @@ class CuentaTesoreria(RegistroERP):
 class CuentaCartera(RegistroERP):
     """Cuenta por cobrar o por pagar (cartera) con su total, abonos y vencimiento."""
     tipo = models.CharField(max_length=10, choices=[("cobrar", "Por cobrar"), ("pagar", "Por pagar")])
-    tercero = models.CharField(max_length=150)
-    concepto = models.CharField(max_length=200)
+    tercero = models.CharField(max_length=LIMITES["nombre_negocio"][1], validators=[validar_nombre_negocio])
+    concepto = models.CharField(max_length=LIMITES["texto"][1], validators=[validar_texto])
     fecha = models.DateField(default=timezone.localdate)
     vencimiento = models.DateField()
     total = importe()
@@ -152,10 +156,10 @@ class MovimientoTesoreria(RegistroERP):
     cuenta = models.ForeignKey(CuentaTesoreria, on_delete=models.PROTECT, related_name="movimientos")
     tipo = models.CharField(max_length=10, choices=[("ingreso", "Ingreso"), ("egreso", "Egreso")])
     fecha = models.DateField(default=timezone.localdate)
-    concepto = models.CharField(max_length=200)
+    concepto = models.CharField(max_length=LIMITES["texto"][1], validators=[validar_texto])
     monto = importe()
     cartera = models.ForeignKey(CuentaCartera, on_delete=models.PROTECT, null=True, blank=True, related_name="abonos")
-    referencia = models.CharField(max_length=100, blank=True)
+    referencia = models.CharField(max_length=LIMITES["referencia"][1], blank=True, validators=[validar_referencia])
     conciliado = models.BooleanField(default=False)
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     operacion = models.UUIDField(unique=True, editable=False)
@@ -170,7 +174,7 @@ class MovimientoTesoreria(RegistroERP):
 class CuentaContable(RegistroERP):
     """Cuenta del plan de cuentas contable (PUC) del negocio."""
     codigo = models.CharField(max_length=20)
-    nombre = models.CharField(max_length=100, validators=[validar_nombre_general])
+    nombre = models.CharField(max_length=LIMITES["nombre_general"][1], validators=[validar_nombre_general])
     naturaleza = models.CharField(max_length=10, choices=[("debito", "Débito"), ("credito", "Crédito")])
 
     class Meta(RegistroERP.Meta):
@@ -184,8 +188,8 @@ class CuentaContable(RegistroERP):
 class AsientoContable(RegistroERP):
     """Comprobante contable; al confirmarlo sus débitos y créditos deben cuadrar (partida doble)."""
     fecha = models.DateField(default=timezone.localdate)
-    concepto = models.CharField(max_length=200)
-    referencia = models.CharField(max_length=100, blank=True)
+    concepto = models.CharField(max_length=LIMITES["texto"][1], validators=[validar_texto])
+    referencia = models.CharField(max_length=LIMITES["referencia"][1], blank=True, validators=[validar_referencia])
     confirmado = models.BooleanField(default=False, editable=False)
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
 
@@ -213,9 +217,9 @@ class LineaAsiento(RegistroERP):
 
 class Empleado(RegistroERP):
     """Empleado o profesional del negocio (nómina y agenda de servicios)."""
-    nombre = models.CharField(max_length=150, validators=[validar_nombre_persona])
-    documento = models.CharField(max_length=30)
-    cargo = models.CharField(max_length=100)
+    nombre = models.CharField(max_length=LIMITES["nombre_completo"][1], validators=[validar_nombre_completo])
+    documento = models.CharField(max_length=LIMITES["documento"][1])
+    cargo = models.CharField(max_length=LIMITES["nombre_general"][1], validators=[validar_nombre_general])
     salario_base = importe()
     fecha_ingreso = models.DateField(default=timezone.localdate)
     activo = models.BooleanField(default=True)
@@ -303,7 +307,7 @@ class InsumoProduccion(RegistroERP):
 
 class Servicio(RegistroERP):
     """Servicio que ofrece el negocio, con precio, IVA y duración (para la agenda)."""
-    nombre = models.CharField(max_length=150, validators=[validar_nombre_general])
+    nombre = models.CharField(max_length=LIMITES["nombre_general"][1], validators=[validar_nombre_general])
     precio = importe(validators=limites.validadores_precio)
     iva_porcentaje = models.DecimalField(max_digits=5, decimal_places=2, default=0)
     duracion_minutos = models.PositiveIntegerField(default=30, validators=[

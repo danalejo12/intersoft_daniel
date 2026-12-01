@@ -393,7 +393,7 @@ class NegocioElegidoTests(TestCase):
         self.assertEqual(self.empresa_activa(), "Alfa")
 
     def test_registrar_otro_negocio_abre_ese_negocio(self):
-        self.client.post(reverse("negocio_registrar"), datos_negocio("Zeta", "4"))
+        self.client.post(reverse("negocio_registrar"), datos_negocio("Zeta", "900444555"))
         self.assertEqual(self.empresa_activa(), "Zeta")
 
 

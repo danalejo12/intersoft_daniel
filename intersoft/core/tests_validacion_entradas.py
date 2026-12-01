@@ -15,7 +15,7 @@ CLAVE = "Clave#Segura2026"
 
 def datos_negocio(**extra):
     """Datos válidos del registro de negocio."""
-    return {"nombre": "Pastelería Dulce", "nit": "900123456-7", "email": "", "telefono": "6011234567",
+    return {"nombre": "Pastelería Dulce", "nit": "900123456-8", "email": "", "telefono": "6011234567",
             "direccion": "Calle 10 # 5-20", **extra}
 
 
@@ -72,7 +72,7 @@ class CP08CP09CP12EmpresaTests(TestCase):
             self.assertIn("nit", self.errores(nit=nit))
 
     def test_nit_con_guion_y_puntos_es_valido(self):
-        self.assertNotIn("nit", self.errores(nit="900.123.456-7"))
+        self.assertNotIn("nit", self.errores(nit="900.123.456-8"))
 
     def test_direccion_incompleta(self):
         for direccion in ("a", "casa", "123", "=@#$%&"):
@@ -100,7 +100,7 @@ class CP13CP14CP15ProductoTests(TestCase):
             self.assertIn("codigo", self.errores(codigo=codigo))
 
     def test_codigos_normales_son_validos(self):
-        for codigo in ("LAP-PRO-14", "TEC_01", "A.1/2", "X"):
+        for codigo in ("LAP-PRO-14", "TEC_01", "A.1-2", "X"):
             self.assertNotIn("codigo", self.errores(codigo=codigo))
 
     def test_nombre_solo_simbolos(self):
@@ -180,3 +180,92 @@ class NombresNoNulosNiVaciosTests(TestCase):
     def test_createsuperuser_pide_nombres_y_apellidos(self):
         self.assertIn("first_name", Usuario.REQUIRED_FIELDS)
         self.assertIn("last_name", Usuario.REQUIRED_FIELDS)
+
+
+class ReglasDeLaTarea4Tests(SimpleTestCase):
+    """Ajustes aprobados el 1 de diciembre de 2026: letra en nombre de negocio, dos palabras en nombre completo,
+    dígitos reales del teléfono y dígito de verificación del NIT (módulo 11 DIAN)."""
+
+    def assertValido(self, funcion, valor, esperado=None):
+        """El validador acepta el valor y, si se indica, lo normaliza al esperado."""
+        resultado = funcion(valor)
+        if esperado is not None:
+            self.assertEqual(resultado, esperado)
+
+    def assertRechaza(self, funcion, valor, code):
+        """El validador rechaza el valor con ese code."""
+        with self.assertRaises(ValidationError) as error:
+            funcion(valor)
+        self.assertEqual(error.exception.error_list[0].code, code, f"{funcion.__name__}({valor!r})")
+
+    def test_nombre_negocio_exige_una_letra(self):
+        from .validadores import validar_nombre_negocio
+
+        self.assertRechaza(validar_nombre_negocio, "123", "nombre_negocio_invalido")
+        for valido in ("3M", "Droguería 24 Horas", "Café & Pan S.A.S."):
+            with self.subTest(valido=valido):
+                self.assertValido(validar_nombre_negocio, valido, valido)
+
+    def test_nombre_completo_exige_nombre_y_apellido(self):
+        from .validadores import validar_nombre_completo
+
+        self.assertRechaza(validar_nombre_completo, "Luisa", "nombre_incompleto")
+        self.assertRechaza(validar_nombre_completo, "Luis", "longitud_invalida")
+        self.assertValido(validar_nombre_completo, "Li Wu", "Li Wu")
+        self.assertValido(validar_nombre_completo, "Carlos Andrés Mejía Vargas", "Carlos Andrés Mejía Vargas")
+        self.assertValido(validar_nombre_completo, "Ana  María", "Ana María")  # doble espacio normalizado
+
+    def test_telefono_cuenta_digitos_reales(self):
+        from .validadores import validar_telefono
+
+        self.assertRechaza(validar_telefono, "-------", "telefono_digitos")
+        self.assertRechaza(validar_telefono, "+ - - - - -", "telefono_digitos")
+        self.assertRechaza(validar_telefono, "123 456", "telefono_digitos")              # 6 dígitos
+        self.assertValido(validar_telefono, "123 4567")                                   # 7 dígitos
+        self.assertValido(validar_telefono, "+57 300 123 4567")                           # 12 dígitos
+        self.assertValido(validar_telefono, "123456789012345")                            # 15 dígitos
+        self.assertRechaza(validar_telefono, "1234567890123456", "telefono_digitos")    # 16 dígitos
+        self.assertRechaza(validar_telefono, "300+1234567", "telefono_invalido")         # + en medio
+
+    def test_nit_con_digito_de_verificacion(self):
+        from .validadores import digito_verificacion_nit, validar_nit
+
+        # NIT reales: DIAN 800.197.268-4 y Bancolombia 890.903.938-8
+        self.assertEqual(digito_verificacion_nit("800197268"), 4)
+        self.assertEqual(digito_verificacion_nit("890903938"), 8)
+        self.assertValido(validar_nit, "800.197.268-4", "800197268-4")
+        self.assertValido(validar_nit, "800197268", "800197268")                          # sin dígito: válido
+        self.assertRechaza(validar_nit, "800197268-5", "nit_digito_verificacion")
+        self.assertRechaza(validar_nit, "12345", "documento_invalido")                    # 5 dígitos
+
+
+class ClienteEmpresaTests(TestCase):
+    """El nombre del cliente se valida según el documento en Cliente.clean(), no en el campo: una empresa con NIT
+    no puede fallar por la regla de persona."""
+
+    def setUp(self):
+        self.empresa = Empresa.objects.create(nombre="Tienda", nit="900000004", slug="tienda-cliente")
+
+    def test_cliente_nit_con_razon_social_pasa_full_clean(self):
+        from .models import Cliente
+
+        cliente = Cliente(empresa=self.empresa, tipo_documento="NIT", numero_documento="800197268-4",
+                          nombre="Café & Pan S.A.S.")
+        cliente.full_clean()  # no debe lanzar error
+
+    def test_cliente_persona_exige_nombre_y_apellido_en_full_clean(self):
+        from .models import Cliente
+
+        cliente = Cliente(empresa=self.empresa, tipo_documento="CC", numero_documento="1020304050", nombre="Luisa")
+        with self.assertRaises(ValidationError) as error:
+            cliente.full_clean()
+        self.assertIn("nombre", error.exception.message_dict)
+
+    def test_el_campo_nombre_no_tiene_validador_de_tipo(self):
+        from .models import Cliente
+        from .validadores import validar_nombre_completo, validar_nombre_negocio
+
+        campo = Cliente._meta.get_field("nombre")
+        self.assertEqual(campo.max_length, 60)
+        self.assertNotIn(validar_nombre_completo, campo.validators)
+        self.assertNotIn(validar_nombre_negocio, campo.validators)

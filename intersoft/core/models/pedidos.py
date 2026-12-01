@@ -11,7 +11,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from .. import limites
-from ..validadores import validar_nombre_persona
+from ..validadores import LIMITES, validar_nombre_completo
 from .base import ModeloBase, ModeloTenant
 from .ventas import Factura
 
@@ -235,7 +235,8 @@ class Pedido(ModeloTenant):
     )
     tipo_documento = models.CharField(max_length=5)
     numero_documento = models.CharField(max_length=20)
-    nombre = models.CharField(max_length=150, validators=[validar_nombre_persona])  # quien recibe: persona
+    # Quien recibe: nombres y apellidos en un solo campo
+    nombre = models.CharField(max_length=LIMITES["nombre_completo"][1], validators=[validar_nombre_completo])
     email = models.EmailField()
     telefono = models.CharField(max_length=20)
     departamento = models.CharField(max_length=60)

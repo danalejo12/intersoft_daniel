@@ -1125,7 +1125,7 @@ class MarketplaceFase6Tests(PedidoBase):
                 pedido=self.pedido,
                 estado_envio=Pedido.EstadoEnvio.ENVIADO,
                 transportadora="Mensajería propia",
-                numero_guia="MP-1",
+                numero_guia="MP-0001",
                 url_rastreo="javascript:alert(1)",
             )
 
@@ -1134,7 +1134,7 @@ class MarketplaceFase6Tests(PedidoBase):
             pedido=self.pedido,
             estado_envio=Pedido.EstadoEnvio.ENTREGADO,
             transportadora="Mensajería propia",
-            numero_guia="MP-1",
+            numero_guia="MP-0001",
             url_rastreo="https://rastreo.miempresa.co/MP-1",
         )
         self.recargar()

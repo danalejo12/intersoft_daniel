@@ -52,7 +52,7 @@ class AuditoriaQAExtremaTests(TestCase):
         )
         self.empresa = Empresa.objects.create(
             nombre="Empresa Auditoría QA",
-            nit="901777666-1",
+            nit="901777666-8",
             slug="empresa-auditoria-qa",
             direccion="Calle 10 # 20-30",
             telefono="3001234567",
@@ -176,16 +176,16 @@ class AuditoriaQAExtremaTests(TestCase):
     def test_qa17_nit_duplicado_sin_guion_y_compra_vencimiento(self):
         """QA-17: ClienteForm detecta NIT duplicado con/sin guion; Compra rechaza vencimiento < fecha."""
         Cliente.objects.create(
-            empresa=self.empresa, tipo_documento="NIT", numero_documento="900123456-7", nombre="Empresa Uno"
+            empresa=self.empresa, tipo_documento="NIT", numero_documento="900123456-8", nombre="Empresa Uno"
         )
         form_cli = ClienteForm(
-            {"tipo_documento": "NIT", "numero_documento": "9001234567", "nombre": "Empresa Dos"},
+            {"tipo_documento": "NIT", "numero_documento": "9001234568", "nombre": "Empresa Dos"},
             empresa=self.empresa,
         )
         self.assertFalse(form_cli.is_valid())
         self.assertIn("numero_documento", form_cli.errors)
 
-        prov = Proveedor.objects.create(empresa=self.empresa, documento="800111222-3", nombre="Proveedor QA")
+        prov = Proveedor.objects.create(empresa=self.empresa, documento="800111222-7", nombre="Proveedor QA")
         compra = Compra(
             empresa=self.empresa,
             proveedor=prov,

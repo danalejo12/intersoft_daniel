@@ -4,7 +4,14 @@ from decimal import Decimal
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
-from ..validadores import validar_direccion, validar_nit, validar_nombre_general, validar_usuario_del_correo
+from ..validadores import (
+    LIMITES,
+    validar_direccion,
+    validar_nit,
+    validar_nombre_negocio,
+    validar_texto,
+    validar_usuario_del_correo,
+)
 from .base import ModeloBase
 
 
@@ -16,14 +23,15 @@ class Empresa(ModeloBase):
         PRO = "pro", "Pro"
         EMPRESARIAL = "empresarial", "Empresarial"
 
-    nombre = models.CharField(max_length=150, validators=[validar_nombre_general])
+    nombre = models.CharField(max_length=LIMITES["nombre_negocio"][1], validators=[validar_nombre_negocio])
     nit = models.CharField("NIT", max_length=20, unique=True, validators=[validar_nit])
-    slug = models.SlugField(max_length=160, unique=True)
+    slug = models.SlugField(max_length=80, unique=True)
     email = models.EmailField(blank=True, validators=[validar_usuario_del_correo])
     telefono = models.CharField(max_length=20, blank=True)
-    direccion = models.CharField(max_length=200, blank=True, validators=[validar_direccion])
+    direccion = models.CharField(max_length=LIMITES["direccion"][1], blank=True, validators=[validar_direccion])
     logo = models.ImageField("logo del negocio", upload_to="negocios/", blank=True, null=True)
-    descripcion = models.TextField("descripción del negocio", max_length=500, blank=True)
+    descripcion = models.TextField("descripción del negocio", max_length=LIMITES["texto"][1], blank=True,
+                                   validators=[validar_texto])
     sitio_web = models.URLField("sitio web o red social", blank=True)
     plan = models.CharField(max_length=20, choices=Plan.choices, default=Plan.GRATIS)
     activa = models.BooleanField(default=True)

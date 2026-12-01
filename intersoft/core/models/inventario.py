@@ -11,7 +11,7 @@ from django.utils import timezone
 
 from .. import limites
 from ..impuestos import calcular_iva
-from ..validadores import validar_codigo_producto, validar_nombre_general
+from ..validadores import LIMITES, validar_codigo, validar_nombre_general, validar_nombre_producto
 from ..tarifas import cargo_pasarela
 from .base import ModeloBase, ModeloTenant
 
@@ -45,8 +45,8 @@ class Producto(ModeloTenant):
     categoria = models.ForeignKey(
         Categoria, on_delete=models.SET_NULL, null=True, blank=True, related_name="productos"
     )
-    codigo = models.CharField(max_length=30, validators=[validar_codigo_producto])
-    nombre = models.CharField(max_length=150, validators=[validar_nombre_general])
+    codigo = models.CharField(max_length=30, validators=[validar_codigo])
+    nombre = models.CharField(max_length=LIMITES["nombre_producto"][1], validators=[validar_nombre_producto])
     # Límite: un texto gigante pegado congela el navegador (prueba CP-15)
     descripcion = models.TextField(blank=True, max_length=5000)
     precio = models.DecimalField(max_digits=12, decimal_places=2, validators=limites.validadores_precio)

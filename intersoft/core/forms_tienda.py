@@ -9,9 +9,11 @@ from .validadores import (
     validar_ciudad,
     validar_correo_registro,
     validar_direccion,
-    validar_documento_por_tipo,
-    validar_nit_negocio,
+    validar_documento,
+    validar_nit,
     validar_nombre_negocio,
+    LIMITES,
+    validar_nombre_completo,
     validar_nombre_persona,
     validar_texto_util,
     validar_usuario_del_correo,
@@ -106,7 +108,7 @@ class RegistroNegocioForm(forms.ModelForm):
 
     def clean_nit(self):
         """Valida el formato numérico del NIT y lo normaliza sin puntos ni espacios."""
-        return validar_nit_negocio(self.cleaned_data["nit"])
+        return validar_nit(self.cleaned_data["nit"])
 
     def clean_direccion(self):
         """Valida la dirección legal de notificaciones del negocio."""
@@ -128,7 +130,7 @@ class DatosEnvioForm(forms.Form):
     direccion….
     """
     nombre = forms.CharField(
-        label="Nombre completo", max_length=150, validators=[validar_nombre_persona],
+        label="Nombre completo", max_length=LIMITES["nombre_completo"][1], validators=[validar_nombre_completo],
         widget=forms.TextInput(attrs={"autocomplete": "name"}),
     )
     tipo_documento = forms.ChoiceField(label="Tipo de documento", choices=Cliente.TipoDocumento.choices)
@@ -165,8 +167,8 @@ class DatosEnvioForm(forms.Form):
     )
 
     def clean_nombre(self):
-        """Valida el nombre del comprador en el checkout."""
-        return validar_nombre_persona(self.cleaned_data["nombre"])
+        """Valida el nombre completo de quien recibe (nombres y apellidos, 5 a 60)."""
+        return validar_nombre_completo(self.cleaned_data["nombre"])
 
     def clean_ciudad(self):
         """Valida el nombre de la ciudad o municipio de entrega."""
@@ -186,7 +188,7 @@ class DatosEnvioForm(forms.Form):
         numero = datos.get("numero_documento")
         if tipo and numero:
             try:
-                datos["numero_documento"] = validar_documento_por_tipo(tipo, numero)
+                datos["numero_documento"] = validar_documento(tipo, numero)
             except forms.ValidationError as exc:
                 self.add_error("numero_documento", exc)
         return datos

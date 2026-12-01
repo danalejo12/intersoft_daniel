@@ -64,7 +64,7 @@ class AuditoriaQARegresionTests(TestCase):
             usuario=self.dueno,
             datos={
                 "nombre": "Comercial QA SAS",
-                "nit": "901222333-4",
+                "nit": "901222333-9",
                 "email": "contacto@comercialqa.co",
                 "telefono": "601 234 5678",
                 "direccion": "Calle 10 # 20-30",

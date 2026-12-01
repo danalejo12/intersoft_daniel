@@ -120,10 +120,10 @@ class RecorridoNegocioYCompraTests(TestCase):
         self.assertContains(self.duena.get(reverse("pedidos_panel_lista")), "Laura")
         self.duena.post(reverse("pedidos_panel_detalle", args=[pedido.pk]), {
             "accion": "actualizar_envio", "estado_envio": "enviado", "transportadora": "Servientrega",
-            "numero_guia": "SG123",
+            "numero_guia": "SG123456",
         })
         pedido.refresh_from_db()
-        self.assertEqual((pedido.estado_envio, pedido.numero_guia), ("enviado", "SG123"))
+        self.assertEqual((pedido.estado_envio, pedido.numero_guia), ("enviado", "SG123456"))
 
         # Una persona ajena no ve el pedido ni puede pagarlo
         intrusa = Client()

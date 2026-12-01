@@ -109,7 +109,7 @@ def importar_productos_excel(*, empresa, archivo, usuario, bodega=None) -> dict:
         return fila[pos]
 
 
-    from .validadores import validar_codigo_comercial, validar_nombre_negocio
+    from .validadores import validar_codigo, validar_nombre_negocio
 
     for num_fila, fila in enumerate(filas[1:], start=2):
         if all(c is None or _limpiar_texto(c) == "" for c in fila):
@@ -126,7 +126,7 @@ def importar_productos_excel(*, empresa, archivo, usuario, bodega=None) -> dict:
             errores_fila.append("El código no puede superar 30 caracteres.")
         else:
             try:
-                codigo = validar_codigo_comercial(codigo_crudo, ejemplo="P-001")
+                codigo = validar_codigo(codigo_crudo, ejemplo="P-001")
             except ValidationError as exc:
                 errores_fila.append(exc.messages[0])
             else:

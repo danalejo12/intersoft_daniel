@@ -294,11 +294,11 @@ class Command(BaseCommand):
 
             # 3. Clientes
             clientes_data = [
-                ("NIT", "901452310-8", "Soluciones Digitales Andinas SAS", "compras@andinasdigital.co", "6017428890", "Av. El Dorado # 68C-61, Bogotá"),
+                ("NIT", "901452310-6", "Soluciones Digitales Andinas SAS", "compras@andinasdigital.co", "6017428890", "Av. El Dorado # 68C-61, Bogotá"),
                 ("CC", "1020784512", "Laura Valentina Gómez Ruiz", "laura.gomez@gmail.com", "3158923411", "Carrera 15 # 93-40, Bogotá"),
-                ("NIT", "900812654-1", "Grupo Constructor Horizonte SAS", "gerencia@horizonteco.com", "6044489021", "Calle 10 # 43E-35, Medellín"),
+                ("NIT", "900812654-6", "Grupo Constructor Horizonte SAS", "gerencia@horizonteco.com", "6044489021", "Calle 10 # 43E-35, Medellín"),
                 ("CC", "80192433", "Carlos Andrés Mejía Vargas", "cmejia@outlook.com", "3104556789", "Calle 116 # 19-50, Bogotá"),
-                ("NIT", "901229980-4", "Clínica Odontológica Sonrisa Real", "administracion@sonrisareal.co", "6025551234", "Av. Pasoancho # 57-80, Cali"),
+                ("NIT", "901229980-6", "Clínica Odontológica Sonrisa Real", "administracion@sonrisareal.co", "6025551234", "Av. Pasoancho # 57-80, Cali"),
                 ("CC", "52890123", "Diana Carolina Rojas Pineda", "diana.rojas@yahoo.com", "3007812345", "Carrera 7 # 72-41, Bogotá"),
             ]
             clientes = []
@@ -318,9 +318,9 @@ class Command(BaseCommand):
 
             # 4. Proveedores y Compras recibidas
             proveedores_data = [
-                ("900334455-1", "Importadora Tecnológica Mayorista SAS", "ventas@importech.co", "6013204455", "Zona Franca Fontibón Bodega 14, Bogotá"),
+                ("900334455-6", "Importadora Tecnológica Mayorista SAS", "ventas@importech.co", "6013204455", "Zona Franca Fontibón Bodega 14, Bogotá"),
                 ("901112233-9", "Distribuidora Global de Redes y Partes", "pedidos@globalredes.co", "6016509988", "Autopista Norte Km 19, Chía"),
-                ("890900111-4", "Mobiliario Corporativo de Colombia SAS", "comercial@mobiliarioco.com", "6043228877", "Parque Industrial Itagüí, Antioquia"),
+                ("890900111-0", "Mobiliario Corporativo de Colombia SAS", "comercial@mobiliarioco.com", "6043228877", "Parque Industrial Itagüí, Antioquia"),
             ]
             proveedores = []
             for doc, nombre, correo, tel, dir_p in proveedores_data:

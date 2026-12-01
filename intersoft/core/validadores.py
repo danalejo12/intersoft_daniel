@@ -1,76 +1,110 @@
-"""Validadores de datos de entrada compartidos para modelos, formularios, registro, panel e importaciones."""
+"""Validadores de datos de entrada: una sola función por regla, compartida por modelos, formularios, registro,
+panel e importaciones.
+
+Convención: cada validador recibe el texto, lo normaliza (espacios, mayúsculas) y devuelve el valor limpio, o
+lanza ValidationError con un `code`. Los formularios usan el valor devuelto. En `validators=[...]` de un modelo
+Django ignora ese valor: por eso la normalización también se hace en el campo (core/campos.py).
+
+Las migraciones citan por ruta algunas funciones (validar_nombre_general, validar_nombre_persona,
+validar_direccion, validar_usuario_del_correo y exigir_letra_o_numero). No se pueden renombrar ni borrar sin
+romperlas; si una regla cambia de nombre, la antigua queda como alias."""
 import re
 import unicodedata
 
 from django.core.exceptions import ValidationError
-from django.core.validators import RegexValidator, URLValidator
+from django.core.validators import URLValidator
 
-LETRA_O_NUMERO = re.compile(r"[0-9A-Za-zÁÉÍÓÚÜÑáéíóúüñ]")
-LETRA = re.compile(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]")
-DIGITO = re.compile(r"\d")
-
-# 1. Nombres y apellidos de persona (contrato de pruebas de caja negra: solo letras y espacios)
-REGEX_NOMBRE_PERSONA = re.compile(r"^[^\W\d_]+(?: +[^\W\d_]+)*$")
-
-# Ciudades reales (ej. Bogotá D.C., San José del Guaviare)
-REGEX_CIUDAD = re.compile(
-    r"^[A-Za-zÀ-ÖØ-öø-ÿ]+(?:(?:\.\s|[ '\u2019.-])[A-Za-zÀ-ÖØ-öø-ÿ]+)*\.?$"
-)
-
-def validar_nombre_general(valor):
-    """Nombres de empresas, productos, categorías, bodegas, roles, etc.: letras, números y espacios, con los
-    signos propios de un nombre legal o comercial (. , & - ( ) / % +, p. ej. «Ferretería López S.A.S.»).
-    Debe empezar por letra o número y tener al menos una letra. Rechaza @ = * # _ $ ! y similares."""
-    texto = (valor or "").strip()
-    if not re.fullmatch(r"[^\W_](?:[^\W_]|[ .,&()/%+-])*", texto) or not LETRA.search(texto):
-        raise ValidationError("Usa solo letras, números, espacios y . , & - ( ) / % + (sin @ = * # _ ni otros "
-                              "símbolos), empezando por una letra o un número.", code="nombre_invalido")
-
-
-# Teléfono: números, espacios y guiones, con + solo al inicio (7 a 20 caracteres)
-validar_telefono = RegexValidator(
-    r"^\+?[0-9\s-]{7,20}$", "Escribe un teléfono válido, por ejemplo 601 234 5678.", code="telefono_invalido",
-)
-
-# Documento de identidad según su tipo (clientes)
-FORMATOS_DOCUMENTO = {
-    "CC": (r"\d{3,12}", "La cédula de ciudadanía solo lleva números (entre 3 y 12)."),
-    "CE": (r"\d{3,15}", "La cédula de extranjería solo lleva números (entre 3 y 15)."),
-    "PP": (r"[0-9A-Za-z]{5,20}", "El pasaporte solo lleva letras y números (entre 5 y 20)."),
-    "NIT": (r"\d{5,15}(?:-\d)?", "El NIT solo lleva números y, si quieres, el dígito de verificación con guion "
-                                "(por ejemplo 900123456-7)."),
+# ---------- Límites de longitud: única fuente de verdad ----------
+# (mínimo, máximo) en caracteres, medidos sobre el texto YA normalizado (sin espacios repetidos).
+# Los usan los validadores, los campos de core/campos.py (max_length y minlength/maxlength del HTML) y las
+# restricciones de la base de datos. Cambiar un número aquí cambia las tres capas.
+LIMITES = {
+    "nombre_persona": (2, 25),     # un nombre o un apellido
+    "nombre_completo": (5, 60),    # nombres y apellidos en un solo campo (cliente, quien recibe, empleado)
+    "nombre_negocio": (2, 50),     # razón social o nombre comercial
+    "nombre_general": (2, 40),     # categorías, bodegas, roles, cuentas, servicios, cargos
+    "nombre_producto": (3, 80),    # títulos del marketplace: más largos que un nombre general
+    "ciudad": (3, 30),
+    "direccion": (6, 50),          # la parte extra (apto, torre) va en «indicaciones»
+    "telefono": (7, 20),           # con espacios y guiones; los dígitos reales se cuentan aparte (7 a 15)
+    "correo": (6, 80),
+    "documento": (3, 20),          # límite general; cada tipo (CC, CE, PP, NIT) tiene su rango real
+    "codigo": (1, 40),
+    "guia": (6, 40),
+    "referencia": (2, 60),         # «Factura proveedor 4521»
+    "texto": (3, 250),
+    "texto_largo": (10, 500),
+    "texto_legal": (20, 2000),     # PQRS y solicitudes de datos: la ley exige respuestas de fondo
 }
 
 
-def validar_documento(tipo, numero):
-    """Valida el número de documento según su tipo. Lanza ValidationError con el formato esperado."""
-    formato = FORMATOS_DOCUMENTO.get(tipo)
-    if formato and not re.fullmatch(formato[0], numero or ""):
-        raise ValidationError(formato[1], code="documento_invalido")
+def validar_longitud(valor, tipo):
+    """Aplica LIMITES[tipo] al texto ya normalizado. El vacío no se valida aquí: eso lo decide blank del campo
+    (un campo opcional vacío es válido; uno obligatorio vacío lo rechaza Django con «Este campo es obligatorio»)."""
+    if not valor:
+        return valor
+    minimo, maximo = LIMITES[tipo]
+    largo = len(valor)
+    if not minimo <= largo <= maximo:
+        raise ValidationError(f"Debe tener entre {minimo} y {maximo} caracteres (escribiste {largo}).",
+                              code="longitud_invalida")
+    return valor
 
 
-# 2. Nombres comerciales reales (Colombia y global): letras, números, espacios, -, ., &, ', ,
-REGEX_NOMBRE_NEGOCIO = re.compile(
-    r"^[A-Za-zÀ-ÖØ-öø-ÿ0-9]+(?:(?:\s*&\s*|[.,]\s+|[ '\u2019.&,-])[A-Za-zÀ-ÖØ-öø-ÿ0-9]+)*\.?$"
-)
+# ---------- Conjuntos de caracteres ----------
+# Un solo alfabeto para todas las reglas: letras latinas con tildes, ñ, ü y ç (À-ÖØ-öø-ÿ es el bloque Latin-1
+# sin × ni ÷). Antes cada regla tenía el suyo y una persona podía pasar en un formulario y fallar en otro.
+# Deja por fuera otros alfabetos (cirílico, chino…): para Colombia es más seguro que aceptarlo todo.
+LETRAS = "A-Za-zÀ-ÖØ-öø-ÿ"
+LETRA = re.compile(f"[{LETRAS}]")
+LETRA_O_NUMERO = re.compile(f"[{LETRAS}0-9]")
+DIGITO = re.compile(r"\d")
 
-# 3. NIT colombiano: solo dígitos, con separadores opcionales (puntos, espacios) y guion de DV
-REGEX_NIT_COLOMBIA = re.compile(r"^[0-9]+(?:[.\s-][0-9]+)*$")
+# ---------- Expresiones de cada regla ----------
+# Persona: solo letras con un espacio entre palabras (el texto ya viene normalizado)
+REGEX_NOMBRE_PERSONA = re.compile(f"^[{LETRAS}]+(?: [{LETRAS}]+)*$")
+# Nombre comercial: letras, números, espacios y . , & - ' (ej.: Café & Pan S.A.S.)
+REGEX_NOMBRE_NEGOCIO = re.compile(f"^[{LETRAS}0-9]+(?:(?:\\s*&\\s*|[.,]\\s+|[ '’.&,-])[{LETRAS}0-9]+)*\\.?$")
+# Nombre general (productos, categorías, bodegas, roles): además admite ( ) / % +
+REGEX_NOMBRE_GENERAL = re.compile(f"^[{LETRAS}0-9][{LETRAS}0-9 .,&()/%+'-]*$")
+# Ciudad o municipio (ej.: Bogotá D.C., San José del Guaviare)
+REGEX_CIUDAD = re.compile(f"^[{LETRAS}]+(?:(?:\\.\\s|[ '’.-])[{LETRAS}]+)*\\.?$")
+# Dirección con nomenclatura colombiana (Calle 10 # 20-30 Apto 402, Torre B)
+REGEX_DIRECCION = re.compile(f"^[{LETRAS}0-9\\s#.,°ºª/()'’-]+$")
+# Teléfono: dígitos, espacios y guiones; + solo al inicio. Además se cuentan los dígitos reales: el formato
+# solo no basta, porque «-------» o «+ - -» cumplen el patrón y no son un número.
+REGEX_TELEFONO = re.compile(r"^\+?[0-9\s-]+$")
+DIGITOS_TELEFONO = (7, 15)  # fijo local (7) hasta el máximo internacional E.164 (15)
+# Código comercial (SKU, cupones, códigos internos): mayúsculas, números, punto, guion, guion bajo y barra.
+# La barra es común en ferreterías y repuestos (TUBO-1/2, LLAVE-3/4).
+REGEX_CODIGO = re.compile(r"^[A-Z0-9][A-Z0-9._/-]*$")
+# Número de guía de transportadora
+REGEX_NUMERO_GUIA = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]*$")
 
-# 4. Documentos por tipo (tras quitar puntos y espacios)
-REGEX_SOLO_DIGITOS = re.compile(r"^[0-9]{1,20}$")
-REGEX_PASAPORTE = re.compile(r"^[0-9A-Za-z-]{1,20}$")
+# Documento de identidad por tipo, ya sin puntos ni espacios. Rangos reales en Colombia:
+# CC 3–10 dígitos (las cédulas antiguas pueden ser cortas) · CE 6–12 dígitos · PP 5–20 letras y números · NIT 6–10 dígitos y dígito de verificación opcional
+REGEX_DOCUMENTO = {
+    "CC": (re.compile(r"^\d{3,10}$"), "La cédula de ciudadanía lleva entre 3 y 10 dígitos, sin letras ni símbolos."),
+    "CE": (re.compile(r"^\d{6,12}$"), "La cédula de extranjería lleva entre 6 y 12 dígitos, sin letras ni símbolos."),
+    "PP": (re.compile(r"^[A-Z0-9]{5,20}$"), "El pasaporte lleva entre 5 y 20 letras y números, sin símbolos."),
+    "NIT": (re.compile(r"^\d{6,10}(?:-\d)?$"),
+            "El NIT lleva entre 6 y 10 dígitos y, si quieres, el dígito de verificación con guion (ej.: 900123456-7)."),
+}
 
-# 5. Códigos comerciales (SKU de producto y cupones: ej. SKU-001, TOR-3.5, A.1/2, PROMO_15)
-REGEX_CODIGO_COMERCIAL = re.compile(r"^[A-Z0-9][A-Z0-9._/-]{0,39}$")
+# Pesos de la DIAN para el dígito de verificación del NIT, aplicados desde el último dígito hacia la izquierda
+PESOS_NIT_DIAN = (3, 7, 13, 17, 19, 23, 29, 37, 41, 43, 47, 53, 59, 67, 71)
 
-# 6. Direcciones con nomenclatura real colombiana (Calle 10 # 20-30 Apto 402, Torre B)
-REGEX_DIRECCION = re.compile(r"^[A-Za-zÀ-ÖØ-öø-ÿ0-9\s#.,°ºª/()'\u2019-]+$")
 
-# 7. Número de guía de transportadora
-REGEX_NUMERO_GUIA = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,79}$")
+def digito_verificacion_nit(numero):
+    """Dígito de verificación de un NIT colombiano (módulo 11 de la DIAN). `numero` sin el dígito ni guiones."""
+    # strict=False a propósito: el NIT (máx. 10 dígitos) es más corto que la lista de pesos (15)
+    suma = sum(int(digito) * peso for digito, peso in zip(reversed(numero), PESOS_NIT_DIAN, strict=False))
+    residuo = suma % 11
+    return residuo if residuo in (0, 1) else 11 - residuo
 
-# 8. Dominios con errores de escritura frecuentes y dominios reservados/locales
+
+# ---------- Correo ----------
+# Errores de escritura frecuentes en el dominio y dominios reservados o locales
 TYPOS_DOMINIO_CORREO = {
     "gmial.com": "gmail.com",
     "gmal.com": "gmail.com",
@@ -86,195 +120,230 @@ TYPOS_DOMINIO_CORREO = {
     "yhoo.com": "yahoo.com",
 }
 DOMINIOS_BLOQUEADOS = {"localhost", "local", "invalid", "test"}
+# Exportaciones a hojas de cálculo: estos prefijos convierten un texto en fórmula
 PREFIJOS_FORMULA = ("=", "+", "-", "@", "\t", "\r")
 
-# Validadores de modelo de origin/main (mantenidos por compatibilidad con migraciones y modelos)
-validar_nit = RegexValidator(
-    r"^(?=.*\d)[0-9A-Za-z.\s-]{1,20}$",
-    "El NIT solo puede tener números, letras, guion, puntos y espacios (por ejemplo 900123456-7).",
-    code="nit_invalido",
-)
 
-validar_codigo_producto = RegexValidator(
-    r"^[0-9A-Za-zÁÉÍÓÚÜÑáéíóúüñ][0-9A-Za-zÁÉÍÓÚÜÑáéíóúüñ ._/-]*$",
-    "El código solo puede tener letras, números, espacios y - _ . / (por ejemplo P-001).",
-    code="codigo_invalido",
-)
+def _espacios(valor):
+    """Quita espacios al inicio y al final y deja uno solo entre palabras."""
+    return " ".join((valor or "").split())
 
 
-def exigir_letra_o_numero(valor):
-    """Rechaza textos hechos solo de símbolos («=@», «*», «=»): un nombre debe tener al menos una letra o número."""
-    if not LETRA_O_NUMERO.search(valor or ""):
-        raise ValidationError(
-            "Escribe al menos una letra o un número; no puede ser solo símbolos.",
-            code="solo_simbolos",
-        )
+# ---------- Nombres ----------
+def validar_nombre_persona(valor, tipo="nombre_persona"):
+    """Un nombre o un apellido: solo letras y un espacio entre palabras. Devuelve el texto normalizado.
+    `tipo` permite reusar la regla con otro límite (nombre_completo)."""
+    limpio = validar_longitud(_espacios(valor), tipo)
+    if limpio and not REGEX_NOMBRE_PERSONA.match(limpio):
+        raise ValidationError("El nombre solo puede contener letras y espacios, sin números ni caracteres especiales.",
+                              code="nombre_persona_invalido")
+    return limpio
 
 
-def validar_usuario_del_correo(valor):
-    """Máximo 64 caracteres antes de la @ (RFC 5321). El validador de correo de Django no lo revisa."""
-    if "@" in (valor or "") and len(valor.rsplit("@", 1)[0]) > 64:
-        raise ValidationError(
-            "La parte antes de la @ no puede tener más de 64 caracteres.",
-            code="correo_usuario_largo",
-        )
-
-
-def validar_nombre_persona(valor):
-    """Normaliza espacios y valida que un nombre o apellido use solo caracteres reales de persona."""
-    limpio = " ".join((valor or "").strip().split())
-    if not limpio:
-        return limpio
-    if not REGEX_NOMBRE_PERSONA.match(limpio):
-        raise ValidationError(
-            "Escribe solo letras y espacios, sin números ni caracteres especiales (ej.: María José).",
-            code="nombre_persona_invalido",
-        )
+def validar_nombre_completo(valor):
+    """Nombres y apellidos en un solo campo: mismas reglas que una persona, con límite de 5 a 60 y al menos dos
+    palabras (nombre y apellido). El largo solo no alcanza: «Luisa» tiene 5 letras y no es un nombre completo."""
+    limpio = validar_nombre_persona(valor, "nombre_completo")
+    if limpio and len(limpio.split(" ")) < 2:
+        raise ValidationError("Escribe el nombre y el apellido (ej.: Luisa Gómez).", code="nombre_incompleto")
     return limpio
 
 
 def validar_nombre_negocio(valor):
-    """Normaliza espacios y valida que un nombre comercial use solo letras, números y signos permitidos."""
-    limpio = " ".join((valor or "").strip().split())
-    if not limpio:
-        return limpio
-    if not REGEX_NOMBRE_NEGOCIO.match(limpio):
-        raise ValidationError(
-            "Usa solo letras, números, espacios y signos comerciales válidos como guion, punto, apóstrofe o & "
-            "(ej.: mi-empresa, Café & Pan S.A.S.)."
-        )
+    """Razón social o nombre comercial: letras, números, espacios y . , & - '."""
+    limpio = validar_longitud(_espacios(valor), "nombre_negocio")
+    # Al menos una letra, como nombre_general: «123» no identifica a un negocio; «3M» sí
+    if limpio and (not REGEX_NOMBRE_NEGOCIO.match(limpio) or not LETRA.search(limpio)):
+        raise ValidationError("Usa letras (al menos una), números, espacios y los signos . , & - ' "
+                              "(ej.: Café & Pan S.A.S.).",
+                              code="nombre_negocio_invalido")
     return limpio
 
 
-def validar_nit_negocio(valor):
-    """Valida el formato del NIT colombiano y lo normaliza quitando puntos y espacios."""
-    crudo = (valor or "").strip()
-    if not crudo:
-        return crudo
-    if not REGEX_NIT_COLOMBIA.match(crudo):
-        raise ValidationError(
-            "Escribe un NIT válido usando solo dígitos, puntos, espacios o guion para el dígito de verificación "
-            "(ej.: 900.123.456-7)."
-        )
-    return crudo.replace(".", "").replace(" ", "")
+def validar_nombre_general(valor, tipo="nombre_general"):
+    """Categorías, bodegas, roles, cuentas, servicios: letras, números, espacios y . , & - ' ( ) / % +, empezando
+    por letra o número y con al menos una letra (un nombre como «123» o «=@» no dice nada)."""
+    limpio = validar_longitud(_espacios(valor), tipo)
+    if limpio and (not REGEX_NOMBRE_GENERAL.match(limpio) or not LETRA.search(limpio)):
+        raise ValidationError("Usa solo letras, números, espacios y . , & - ( ) / % +, empezando por una letra o un "
+                              "número (sin @ = * # _ ni otros símbolos).", code="nombre_invalido")
+    return limpio
 
 
-def validar_documento_por_tipo(tipo_documento, valor):
-    """Valida el número de documento según su tipo (CC, CE, NIT o PP) y lo devuelve normalizado."""
-    crudo = (valor or "").strip()
-    if not crudo:
-        return crudo
-    if tipo_documento == "NIT":
-        return validar_nit_negocio(crudo)
-    normalizado = crudo.replace(".", "").replace(" ", "")
-    if tipo_documento in ("CC", "CE"):
-        if not REGEX_SOLO_DIGITOS.match(normalizado):
-            raise ValidationError("Para cédula (CC o CE) escribe solo números, sin letras ni símbolos.")
-        return normalizado
-    if tipo_documento == "PP":
-        if not REGEX_PASAPORTE.match(normalizado):
-            raise ValidationError("Para pasaporte escribe solo letras, números o guion.")
-        return normalizado.upper()
-    if not REGEX_PASAPORTE.match(normalizado):
-        raise ValidationError("Escribe solo números, letras o guion en el número de documento.")
-    return normalizado
+def validar_nombre_producto(valor):
+    """Nombre de producto: mismas reglas que un nombre general, con límite de 3 a 80 (títulos del marketplace)."""
+    return validar_nombre_general(valor, "nombre_producto")
 
 
-def validar_codigo_comercial(valor, ejemplo="SKU-001"):
-    """Normaliza a mayúsculas y valida un código SKU o cupón (solo A-Z, 0-9, punto, guion y guion bajo)."""
-    codigo = (valor or "").strip().upper()
-    if not codigo:
-        return codigo
-    if not REGEX_CODIGO_COMERCIAL.match(codigo):
-        raise ValidationError(
-            f"Usa solo letras, números, punto (.), guion (-) o guion bajo (_) sin espacios (ej.: {ejemplo})."
-        )
-    return codigo
+# Alias: migraciones antiguas citan esta ruta. La regla vigente es validar_nombre_general.
+exigir_letra_o_numero = validar_nombre_general
 
 
+# ---------- Ubicación ----------
 def validar_ciudad(valor):
-    """Valida nombres reales de ciudad o municipio (ej.: Bogotá D.C., San José del Guaviare)."""
-    limpio = " ".join((valor or "").strip().split())
-    if not limpio:
-        return limpio
-    if not REGEX_CIUDAD.match(limpio):
-        raise ValidationError("Escribe un nombre de ciudad válido usando solo letras, espacios, punto o guion.")
+    """Ciudad o municipio: letras, espacios, punto y guion (ej.: Bogotá D.C.)."""
+    limpio = validar_longitud(_espacios(valor), "ciudad")
+    if limpio and not REGEX_CIUDAD.match(limpio):
+        raise ValidationError("Escribe un nombre de ciudad válido usando solo letras, espacios, punto o guion.",
+                              code="ciudad_invalida")
     return limpio
 
 
 def validar_direccion(valor):
-    """Valida una dirección física con nomenclatura colombiana y rechaza código o símbolos inválidos."""
-    limpio = " ".join((valor or "").strip().split())
-    if not limpio:
-        return limpio
-    if (
-        len(limpio) < 6
-        or not LETRA.search(limpio)
-        or not DIGITO.search(limpio)
-        or not REGEX_DIRECCION.match(limpio)
-    ):
-        raise ValidationError(
-            "Escribe una dirección completa y válida con vía y número (por ejemplo Calle 10 # 5-20).",
-            code="direccion_incompleta",
-        )
+    """Dirección física con nomenclatura colombiana; debe tener letras y un número (vía y número)."""
+    limpio = validar_longitud(_espacios(valor), "direccion")
+    if limpio and (not LETRA.search(limpio) or not DIGITO.search(limpio) or not REGEX_DIRECCION.match(limpio)):
+        raise ValidationError("Escribe una dirección completa con vía y número (ej.: Calle 10 # 5-20).",
+                              code="direccion_incompleta")
     return limpio
 
 
-def validar_numero_guia(valor):
-    """Valida que el número de guía de envío solo contenga letras, números y guiones."""
-    limpio = (valor or "").strip()
+# ---------- Contacto ----------
+def validar_telefono(valor):
+    """Teléfono o celular: dígitos, espacios y guiones, con + solo al inicio."""
+    limpio = validar_longitud(_espacios(valor), "telefono")
     if not limpio:
         return limpio
-    if not REGEX_NUMERO_GUIA.match(limpio):
-        raise ValidationError("Escribe un número de guía válido usando solo letras, números y guiones (sin espacios).")
+    if not REGEX_TELEFONO.match(limpio):
+        raise ValidationError("Escribe un teléfono válido, por ejemplo 601 234 5678 o +57 300 123 4567.",
+                              code="telefono_invalido")
+    digitos = sum(caracter.isdigit() for caracter in limpio)
+    minimo, maximo = DIGITOS_TELEFONO
+    if not minimo <= digitos <= maximo:
+        raise ValidationError(f"El teléfono debe tener entre {minimo} y {maximo} dígitos (escribiste {digitos}).",
+                              code="telefono_digitos")
     return limpio
 
 
-def validar_url_segura(valor):
-    """Valida que una URL use únicamente esquema http:// o https:// y dominio válido."""
-    limpio = (valor or "").strip()
-    if not limpio:
-        return limpio
-    URLValidator(schemes=["http", "https"])(limpio)
-    return limpio
-
-
-def validar_texto_util(valor, min_caracteres=3):
-    """Rechaza mensajes de puro relleno, espacios o repetición absurda de un mismo carácter."""
-    limpio = (valor or "").strip()
-    if not limpio:
-        return limpio
-    alnum = [c for c in limpio if c.isalnum()]
-    if len(alnum) < min_caracteres:
-        raise ValidationError(f"Escribe un mensaje más claro (al menos {min_caracteres} caracteres con texto real).")
-    if len(alnum) >= 6 and len({c.lower() for c in alnum}) == 1:
-        raise ValidationError("El texto parece repetitivo; escribe una descripción real.")
-    return limpio
+def validar_usuario_del_correo(valor):
+    """Máximo 64 caracteres antes de la @ (RFC 5321); el validador de correo de Django no lo revisa."""
+    if "@" in (valor or "") and len(valor.rsplit("@", 1)[0]) > 64:
+        raise ValidationError("La parte antes de la @ no puede tener más de 64 caracteres.",
+                              code="correo_usuario_largo")
+    return valor
 
 
 def validar_correo_registro(correo):
-    """Valida que el correo de registro no use dominios locales/inválidos ni typos obvios."""
-    limpio = (correo or "").strip().lower()
+    """Correo en minúsculas, sin dominios locales o inválidos ni errores de escritura obvios."""
+    limpio = validar_longitud((correo or "").strip().lower(), "correo")
     if not limpio or "@" not in limpio:
         return limpio
     validar_usuario_del_correo(limpio)
     dominio = limpio.rsplit("@", 1)[1]
     if dominio in TYPOS_DOMINIO_CORREO:
-        sugerido = TYPOS_DOMINIO_CORREO[dominio]
-        raise ValidationError(f"¿Quisiste escribir @{sugerido}? Revisa el dominio de tu correo.")
+        raise ValidationError(f"¿Quisiste escribir @{TYPOS_DOMINIO_CORREO[dominio]}? Revisa el dominio de tu correo.",
+                              code="correo_dominio_typo")
     partes = dominio.split(".")
-    if (
-        len(partes) < 2
-        or dominio in DOMINIOS_BLOQUEADOS
-        or partes[-1] in DOMINIOS_BLOQUEADOS
-        or len(partes[-1]) < 2
-    ):
-        raise ValidationError("Usa un correo electrónico con un dominio real y válido.")
+    if len(partes) < 2 or dominio in DOMINIOS_BLOQUEADOS or partes[-1] in DOMINIOS_BLOQUEADOS or len(partes[-1]) < 2:
+        raise ValidationError("Usa un correo electrónico con un dominio real y válido.", code="correo_dominio_invalido")
     return limpio
 
 
+# ---------- Documentos ----------
+def validar_documento(tipo, valor):
+    """Número de documento según su tipo (CC, CE, PP o NIT). Quita puntos y espacios, pasa el pasaporte a
+    mayúsculas y devuelve el número normalizado (ej.: «900.123.456-7» → «900123456-7»)."""
+    normalizado = validar_longitud((valor or "").replace(".", "").replace(" ", "").strip(), "documento")
+    if not normalizado:
+        return normalizado
+    if tipo == "PP":
+        normalizado = normalizado.upper()
+    regla = REGEX_DOCUMENTO.get(tipo)
+    if regla is None:
+        raise ValidationError("Elige un tipo de documento válido (CC, CE, PP o NIT).", code="tipo_documento_invalido")
+    patron, mensaje = regla
+    if not patron.match(normalizado):
+        raise ValidationError(mensaje, code="documento_invalido")
+    if tipo == "NIT" and "-" in normalizado:
+        # Si escriben el dígito de verificación, debe ser el correcto: detecta un número mal digitado
+        numero, digito = normalizado.split("-")
+        esperado = digito_verificacion_nit(numero)
+        if int(digito) != esperado:
+            raise ValidationError(f"El dígito de verificación no corresponde a ese NIT (para {numero} es {esperado}).",
+                                  code="nit_digito_verificacion")
+    return normalizado
+
+
+def validar_nit(valor):
+    """NIT colombiano (de la empresa o de un proveedor): la regla NIT de validar_documento."""
+    return validar_documento("NIT", valor)
+
+
+# ---------- Códigos ----------
+def validar_codigo(valor, ejemplo="SKU-001"):
+    """SKU, cupones y códigos internos: se pasa a mayúsculas; solo letras, números, punto, guion, guion bajo y
+    barra, sin espacios. `ejemplo` personaliza el mensaje (P-001 en productos, PROMO15 en cupones)."""
+    codigo = validar_longitud((valor or "").strip().upper(), "codigo")
+    if codigo and not REGEX_CODIGO.match(codigo):
+        raise ValidationError(f"Usa solo letras, números, punto (.), guion (-), guion bajo (_) o barra (/), sin espacios "
+                              f"(ej.: {ejemplo}).", code="codigo_invalido")
+    return codigo
+
+
+def validar_numero_guia(valor):
+    """Número de guía de envío: letras, números y guiones, sin espacios."""
+    limpio = validar_longitud((valor or "").strip(), "guia")
+    if limpio and not REGEX_NUMERO_GUIA.match(limpio):
+        raise ValidationError("Escribe un número de guía válido usando solo letras, números y guiones (sin espacios).",
+                              code="guia_invalida")
+    return limpio
+
+
+# Nombre del tipo «guia» en LIMITES; la regla es la misma función
+validar_guia = validar_numero_guia
+
+
+def validar_referencia(valor):
+    """Referencia corta (ej.: «Factura proveedor 4521»): texto libre con al menos una letra o un número."""
+    limpio = validar_longitud(_espacios(valor), "referencia")
+    if limpio and not LETRA_O_NUMERO.search(limpio):
+        raise ValidationError("La referencia debe tener al menos una letra o un número.", code="referencia_invalida")
+    return limpio
+
+
+# ---------- Textos y enlaces ----------
+def validar_url_segura(valor):
+    """URL con esquema http:// o https:// y dominio válido (evita javascript:, data:, etc.)."""
+    limpio = (valor or "").strip()
+    if limpio:
+        URLValidator(schemes=["http", "https"])(limpio)
+    return limpio
+
+
+def validar_texto_util(valor, min_caracteres=3, tipo=None):
+    """Texto libre con contenido real: rechaza relleno, solo espacios o un mismo carácter repetido.
+    Con `tipo` (texto, texto_largo, texto_legal) también aplica su longitud de LIMITES."""
+    limpio = (valor or "").strip()
+    if tipo:
+        validar_longitud(limpio, tipo)
+    if not limpio:
+        return limpio
+    alnum = [c for c in limpio if c.isalnum()]
+    if len(alnum) < min_caracteres:
+        raise ValidationError(f"Escribe un mensaje más claro (al menos {min_caracteres} caracteres con texto real).",
+                              code="texto_sin_contenido")
+    if len(alnum) >= 6 and len({c.lower() for c in alnum}) == 1:
+        raise ValidationError("El texto parece repetitivo; escribe una descripción real.", code="texto_repetitivo")
+    return limpio
+
+
+def validar_texto(valor):
+    """Texto corto: descripciones, observaciones, conceptos y comentarios (3 a 250)."""
+    return validar_texto_util(valor, tipo="texto")
+
+
+def validar_texto_largo(valor):
+    """Texto largo: descripción de producto, ideas, anuncios y observaciones extensas (10 a 500)."""
+    return validar_texto_util(valor, tipo="texto_largo")
+
+
+def validar_texto_legal(valor):
+    """PQRS y solicitudes de datos personales (20 a 2.000): la respuesta debe ser de fondo (Ley 1755 y 1581)."""
+    return validar_texto_util(valor, tipo="texto_legal")
+
+
 def sanitizar_celda_hoja(valor):
-    """Neutraliza prefijos de fórmula (=, +, -, @) al exportar textos a CSV o Excel."""
+    """Neutraliza prefijos de fórmula (=, +, -, @) al exportar textos a CSV o Excel (inyección de fórmulas)."""
     if isinstance(valor, str) and valor.lstrip().startswith(PREFIJOS_FORMULA):
         return "'" + valor
     return valor

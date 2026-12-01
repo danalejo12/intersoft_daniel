@@ -110,7 +110,7 @@ class PoliticaTests(TestCase):
         self.assertIn("por configurar", html)
         self.assertIn("razon_social", html)
 
-    @override_settings(DATOS_RESPONSABLE_RAZON_SOCIAL="Intersoft S.A.S.", DATOS_RESPONSABLE_NIT="900123456-7",
+    @override_settings(DATOS_RESPONSABLE_RAZON_SOCIAL="Intersoft S.A.S.", DATOS_RESPONSABLE_NIT="900123456-8",
                        DATOS_RESPONSABLE_DIRECCION="Calle 1 # 2-3, Bogotá", DATOS_RESPONSABLE_CORREO="datos@x.co",
                        DATOS_RESPONSABLE_TELEFONO="6011234567")
     def test_con_los_datos_configurados_no_hay_avisos_pendientes(self):
@@ -293,7 +293,7 @@ class ClientePosTests(TestCase):
         from core.forms import ClienteForm
 
         empresa = Empresa.objects.create(nombre="Tienda", nit="900000098", slug="tienda")
-        form = ClienteForm({"tipo_documento": "CC", "numero_documento": "123", "nombre": "Luis",
+        form = ClienteForm({"tipo_documento": "CC", "numero_documento": "123", "nombre": "Luis Gómez",
                             "autoriza_datos": "on"}, empresa=empresa)
         self.assertTrue(form.is_valid(), form.errors)
         form.instance.empresa = empresa

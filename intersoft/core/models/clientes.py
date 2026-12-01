@@ -5,8 +5,9 @@ from django.db import models
 from ..validadores import (
     validar_direccion,
     validar_documento,
-    validar_nombre_general,
-    validar_nombre_persona,
+    LIMITES,
+    validar_nombre_completo,
+    validar_nombre_negocio,
     validar_telefono,
     validar_usuario_del_correo,
 )
@@ -26,7 +27,8 @@ class Cliente(ModeloTenant):
 
     tipo_documento = models.CharField(max_length=5, choices=TipoDocumento.choices)
     numero_documento = models.CharField(max_length=20)
-    nombre = models.CharField(max_length=150)
+    # Persona (nombre_completo, 60) o empresa con NIT (nombre_negocio, 50): el máximo es el mayor de los dos
+    nombre = models.CharField(max_length=LIMITES["nombre_completo"][1])
     email = models.EmailField(blank=True, validators=[validar_usuario_del_correo])
     telefono = models.CharField(max_length=20, blank=True, validators=[validar_telefono])
     direccion = models.CharField(max_length=200, blank=True, validators=[validar_direccion])
@@ -58,7 +60,8 @@ class Cliente(ModeloTenant):
     def clean(self):
         """El nombre y el documento se validan según el tipo: persona (CC, CE, pasaporte) o empresa (NIT)."""
         errores = {}
-        validar_nombre = validar_nombre_general if self.tipo_documento == self.TipoDocumento.NIT else validar_nombre_persona
+        validar_nombre = (validar_nombre_negocio if self.tipo_documento == self.TipoDocumento.NIT
+                          else validar_nombre_completo)
         for campo, validar in (("nombre", lambda: validar_nombre((self.nombre or "").strip())),
                                ("numero_documento", lambda: validar_documento(self.tipo_documento,
                                                                               self.numero_documento))):
