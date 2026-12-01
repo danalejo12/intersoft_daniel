@@ -407,7 +407,7 @@ class SuscripcionesAPITests(TestCase):
         cambiar_plan(self.empresa_a, "emprendedor")
         cat = Categoria.objects.create(empresa=self.empresa_a, nombre="General")
         for i in range(21):
-            Producto.objects.create(empresa=self.empresa_a, categoria=cat, codigo=f"P{i}", nombre=f"P{i}", precio=1000)
+            Producto.objects.create(empresa=self.empresa_a, categoria=cat, codigo=f"P{i}", nombre=f"Producto {i}", precio=1000)
 
         # Downgrade a gratis con 21 productos (>20) -> 400 downgrade_not_allowed
         resp_down = self.client_api.post(

@@ -27,7 +27,7 @@ class ConsultasPorPaginaTests(TestCase):
         self.negocio = crear_negocio("Pastelería Consultas", "900", self.duena)
         conectar_pruebas(self.negocio)
         self.cliente_f = Cliente.objects.create(empresa=self.negocio, tipo_documento="CC",
-                                                numero_documento="1", nombre="Cliente")
+                                                numero_documento="100000001", nombre="Cliente")
         self.creados = 0
 
     def poblar(self, hasta):
