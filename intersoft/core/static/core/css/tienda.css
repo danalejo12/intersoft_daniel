@@ -1531,6 +1531,7 @@ button.cargando {
 .campo.casilla .error, .campo.casilla .ayuda { flex-basis: 100%; }
 /* Aviso de privacidad corto en formularios que recogen datos personales */
 .aviso-privacidad { font-size: .85rem; line-height: 1.5; color: var(--texto-suave); margin: 10px 0 14px; }
+.aviso-privacidad a { text-decoration: underline; text-underline-offset: 2px; }
 
 
 /* =====================================================================

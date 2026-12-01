@@ -131,8 +131,17 @@ class FacturaForm(forms.Form):
 class LineaFacturaForm(forms.Form):
     """Una fila de la factura: producto + cantidad."""
 
-    producto = forms.ModelChoiceField(queryset=Producto.objects.none(), label="Producto", empty_label="—")
-    cantidad = forms.IntegerField(min_value=1, label="Cantidad")
+    producto = forms.ModelChoiceField(
+        queryset=Producto.objects.none(),
+        label="Producto",
+        empty_label="—",
+        widget=forms.Select(attrs={"aria-label": "Producto"}),
+    )
+    cantidad = forms.IntegerField(
+        min_value=1,
+        label="Cantidad",
+        widget=forms.NumberInput(attrs={"aria-label": "Cantidad"}),
+    )
 
     def __init__(self, *args, empresa, **kwargs):
         super().__init__(*args, **kwargs)
