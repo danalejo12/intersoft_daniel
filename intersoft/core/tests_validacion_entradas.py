@@ -339,3 +339,15 @@ class NitDuplicadoPorNumeroBaseTests(TestCase):
                            empresa=empresa)
         self.assertFalse(form.is_valid())
         self.assertIn("numero_documento", form.errors)
+
+
+class SemillasDentroDeLimitesTests(SimpleTestCase):
+    """Los datos que crea el sistema solo también deben cumplir LIMITES: si no, fallan al crear cada negocio."""
+
+    def test_cuentas_puc_base_caben_en_nombre_general(self):
+        from .contabilidad_automatica import CUENTAS_PUC_BASE
+        from .validadores import validar_nombre_general
+
+        for codigo, nombre, _ in CUENTAS_PUC_BASE:
+            with self.subTest(codigo=codigo):
+                self.assertEqual(validar_nombre_general(nombre), nombre)

@@ -14,7 +14,8 @@ CUENTAS_PUC_BASE = (
     ("1305", "Clientes nacionales (Cuentas por cobrar)", "debito"),
     ("1435", "Inventario de mercancías", "debito"),
     ("2205", "Proveedores nacionales", "credito"),
-    ("2408", "Impuesto sobre las ventas por pagar (IVA)", "credito"),
+    # Nombre oficial del PUC (35 caracteres): con «(IVA)» pasaba de LIMITES["nombre_general"] (40)
+    ("2408", "Impuesto sobre las ventas por pagar", "credito"),
     ("2505", "Salarios y prestaciones por pagar", "credito"),
     ("4135", "Ingresos por comercio y ventas", "credito"),
     ("5105", "Gastos de personal (Nómina)", "debito"),
