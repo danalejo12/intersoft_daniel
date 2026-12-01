@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from core.models import Empresa, Membresia, Producto
 
+from core.validadores import LIMITES
 from .models import (
     ConfiguracionSuscripciones,
     HistorialSuscripcion,
@@ -260,7 +261,7 @@ def cambiar_plan(
         plan_nuevo=plan_destino,
         estado_anterior=estado_anterior,
         estado_nuevo=nuevo_estado,
-        motivo=(motivo or f"Cambio manual a plan {plan_destino.nombre} ({ciclo_normalizado})")[:255],
+        motivo=(motivo or f"Cambio manual a plan {plan_destino.nombre} ({ciclo_normalizado})")[:LIMITES["texto"][1]],
         fecha=ahora,
     )
     empresa.suscripcion = suscripcion

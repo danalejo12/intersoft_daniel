@@ -4,6 +4,8 @@ import math
 from django.utils import timezone
 from rest_framework import serializers
 
+from core.validadores import LIMITES, validar_texto
+
 from .models import Plan, Suscripcion
 from .services import uso_actual
 
@@ -86,9 +88,16 @@ class CambiarPlanSerializer(serializers.Serializer):
         default=Suscripcion.Ciclo.MENSUAL,
         required=False,
     )
+    # Se guarda en HistorialSuscripcion.motivo (tipo «texto»): mismos límites que el modelo. min_length no se
+    # declara aquí porque el campo es opcional (vacío permitido); el mínimo lo aplica validate_motivo.
     motivo = serializers.CharField(
-        max_length=255,
+        max_length=LIMITES["texto"][1],
         required=False,
         allow_blank=True,
         default="",
     )
+
+    def validate_motivo(self, valor):
+        """Devuelve el motivo validado y normalizado: DRF guarda lo que retorna este método (y convierte el
+        ValidationError de Django en un error 400 con el mensaje)."""
+        return validar_texto(valor)

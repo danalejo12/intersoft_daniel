@@ -384,6 +384,22 @@ class SuscripcionesAPITests(TestCase):
         self.assertEqual(resp_docs.status_code, status.HTTP_200_OK)
         self.assertContains(resp_docs, "SwaggerUIBundle")
 
+    def test_api_valida_y_normaliza_el_motivo(self):
+        """Tarea 6: el motivo usa las reglas del tipo «texto» (3 a 250) y se guarda normalizado."""
+        from suscripciones.models import HistorialSuscripcion
+
+        self.client_api.force_authenticate(user=self.usuario_a)
+        url = reverse("api_suscripcion_cambiar_plan")
+        for motivo in ("ok", "x" * 251):
+            with self.subTest(largo=len(motivo)):
+                resp = self.client_api.post(url, {"plan": "gratis", "motivo": motivo}, format="json")
+                self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+                self.assertIn("motivo", resp.data)
+        resp = self.client_api.post(url, {"plan": "gratis", "motivo": "  Bajamos ventas este mes  "}, format="json")
+        self.assertIn(resp.status_code, (status.HTTP_200_OK, status.HTTP_201_CREATED), resp.data)
+        ultimo = HistorialSuscripcion.objects.filter(suscripcion__empresa=self.empresa_a).latest("fecha")
+        self.assertEqual(ultimo.motivo, "Bajamos ventas este mes")  # sin espacios en los extremos
+
     def test_cambiar_plan_api_downgrade_a_gratis_y_plan_invalido(self):
         from core.models import Categoria, Producto
 
