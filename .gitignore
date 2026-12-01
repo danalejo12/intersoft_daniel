@@ -21,3 +21,10 @@ logs/
 .idea/
 Thumbs.db
 .DS_Store
+
+# QA E2E y carga (Node / Playwright / k6)
+qa-e2e/node_modules/
+qa-e2e/k6-bin/
+qa-e2e/playwright-report/
+qa-e2e/test-results/
+qa-e2e/k6.zip
