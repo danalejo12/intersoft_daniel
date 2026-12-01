@@ -3,14 +3,12 @@ from django.core.exceptions import ValidationError
 from django.db import models
 
 from ..validadores import (
-    validar_direccion,
     validar_documento,
     LIMITES,
     validar_nombre_completo,
     validar_nombre_negocio,
-    validar_telefono,
-    validar_usuario_del_correo,
 )
+from ..campos import campo, longitud_minima
 from .base import ModeloTenant
 
 
@@ -26,12 +24,12 @@ class Cliente(ModeloTenant):
         PP = "PP", "Pasaporte"
 
     tipo_documento = models.CharField(max_length=5, choices=TipoDocumento.choices)
-    numero_documento = models.CharField(max_length=20)
+    numero_documento = campo("documento")
     # Persona (nombre_completo, 60) o empresa con NIT (nombre_negocio, 50): el máximo es el mayor de los dos
     nombre = models.CharField(max_length=LIMITES["nombre_completo"][1])
-    email = models.EmailField(blank=True, validators=[validar_usuario_del_correo])
-    telefono = models.CharField(max_length=20, blank=True, validators=[validar_telefono])
-    direccion = models.CharField(max_length=200, blank=True, validators=[validar_direccion])
+    email = campo("correo", blank=True)
+    telefono = campo("telefono", blank=True)
+    direccion = campo("direccion", blank=True)
     activo = models.BooleanField(default=True)  # Borrado lógico: nunca se elimina un cliente con facturas.
     # Ley 1581: el negocio es responsable de los datos de sus clientes y debe poder probar la autorización
     autoriza_datos = models.BooleanField(
@@ -49,6 +47,7 @@ class Cliente(ModeloTenant):
                 fields=["empresa", "tipo_documento", "numero_documento"],
                 name="uq_cliente_documento_por_empresa",
             ),
+            longitud_minima("numero_documento", "documento", "cliente"),
         ]
         indexes = [
             models.Index(fields=["empresa", "nombre"], name="ix_cliente_empresa_nombre"),
@@ -62,12 +61,14 @@ class Cliente(ModeloTenant):
         errores = {}
         validar_nombre = (validar_nombre_negocio if self.tipo_documento == self.TipoDocumento.NIT
                           else validar_nombre_completo)
-        for campo, validar in (("nombre", lambda: validar_nombre((self.nombre or "").strip())),
-                               ("numero_documento", lambda: validar_documento(self.tipo_documento,
-                                                                              self.numero_documento))):
+        # Se guarda el valor que devuelve cada validador: el NIT queda con su dígito de verificación y el nombre
+        # sin espacios repetidos (en validators=[...] Django descartaría esa normalización)
+        for nombre_campo, validar in (("nombre", lambda: validar_nombre(self.nombre)),
+                                      ("numero_documento", lambda: validar_documento(self.tipo_documento,
+                                                                                     self.numero_documento))):
             try:
-                validar()
+                setattr(self, nombre_campo, validar())
             except ValidationError as error:
-                errores[campo] = error.messages
+                errores[nombre_campo] = error.messages
         if errores:
             raise ValidationError(errores)

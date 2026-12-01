@@ -4,8 +4,8 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db import transaction
 
+from .campos import campo_formulario
 from .models import Membresia, Permiso, Rol, Usuario
-from .validadores import validar_nombre_persona, validar_usuario_del_correo
 from .permisos import GRUPOS_PERMISOS, sincronizar_catalogo_permisos
 
 
@@ -89,12 +89,10 @@ class RolForm(forms.ModelForm):
 
 class MiembroCrearForm(forms.Form):
     """Formulario. Campos: email, first_name, last_name, rol, password."""
-    email = forms.EmailField(
-        label="Correo electrónico", max_length=150, validators=[validar_usuario_del_correo]
-    )
+    email = campo_formulario("correo", label="Correo electrónico")
     # Obligatorios solo si el correo aún no tiene cuenta (se validan en clean)
-    first_name = forms.CharField(max_length=150, required=False, label="Nombres", validators=[validar_nombre_persona])
-    last_name = forms.CharField(max_length=150, required=False, label="Apellidos", validators=[validar_nombre_persona])
+    first_name = campo_formulario("nombre_persona", required=False, label="Nombres")
+    last_name = campo_formulario("nombre_persona", required=False, label="Apellidos")
     rol = forms.ModelChoiceField(
         queryset=Rol.objects.none(),
         label="Rol en el negocio",

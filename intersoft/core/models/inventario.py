@@ -11,14 +11,14 @@ from django.utils import timezone
 
 from .. import limites
 from ..impuestos import calcular_iva
-from ..validadores import LIMITES, validar_codigo, validar_nombre_general, validar_nombre_producto
 from ..tarifas import cargo_pasarela
+from ..campos import campo, longitud_minima
 from .base import ModeloBase, ModeloTenant
 
 
 class Categoria(ModeloTenant):
     """Categoría de productos de un negocio (el nombre es único dentro del negocio)."""
-    nombre = models.CharField(max_length=80, validators=[validar_nombre_general])
+    nombre = campo("nombre_general")
     activa = models.BooleanField(default=True)
 
     class Meta:
@@ -45,10 +45,10 @@ class Producto(ModeloTenant):
     categoria = models.ForeignKey(
         Categoria, on_delete=models.SET_NULL, null=True, blank=True, related_name="productos"
     )
-    codigo = models.CharField(max_length=30, validators=[validar_codigo])
-    nombre = models.CharField(max_length=LIMITES["nombre_producto"][1], validators=[validar_nombre_producto])
+    codigo = campo("codigo")
+    nombre = campo("nombre_producto")
     # Límite: un texto gigante pegado congela el navegador (prueba CP-15)
-    descripcion = models.TextField(blank=True, max_length=5000)
+    descripcion = campo("texto_largo", blank=True)
     precio = models.DecimalField(max_digits=12, decimal_places=2, validators=limites.validadores_precio)
     precio_anterior = models.DecimalField(
         "precio anterior (oferta)",
@@ -79,7 +79,7 @@ class Producto(ModeloTenant):
         validators=[FileExtensionValidator(["jpg", "jpeg", "png", "webp"])],
     )
     # Autor y licencia de la foto, cuando no es propia. Las licencias libres exigen citarlos.
-    imagen_credito = models.CharField(max_length=200, blank=True)
+    imagen_credito = campo("texto", blank=True)
     imagen_fuente = models.URLField(blank=True)
 
     class Meta:
@@ -88,6 +88,7 @@ class Producto(ModeloTenant):
         ordering = ["nombre"]
         constraints = [
             models.UniqueConstraint(fields=["empresa", "codigo"], name="uq_producto_codigo_por_empresa"),
+            longitud_minima("nombre", "nombre_producto", "producto"),
             # La base de datos rechaza valores imposibles aunque el código falle.
             models.CheckConstraint(condition=Q(stock__gte=0), name="ck_producto_stock_no_negativo"),
             models.CheckConstraint(condition=Q(precio__gte=0), name="ck_producto_precio_no_negativo"),
@@ -181,7 +182,7 @@ class MovimientoInventario(ModeloTenant):
     producto = models.ForeignKey(Producto, on_delete=models.PROTECT, related_name="movimientos")
     tipo = models.CharField(max_length=10, choices=Tipo.choices)
     cantidad = models.IntegerField()  # Entrada/salida en positivo; un ajuste puede ser negativo.
-    referencia = models.CharField(max_length=60, blank=True)  # Ej.: "Factura 15".
+    referencia = campo("referencia", blank=True)  # Ej.: "Factura 15".
     usuario = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="movimientos_inventario"
     )
@@ -210,8 +211,8 @@ class Bodega(ModeloTenant):
     (de la que el marketplace reserva stock); pueden ser la misma. Cada caja POS vende desde la bodega
     elegida al abrir el turno."""
 
-    nombre = models.CharField(max_length=80, validators=[validar_nombre_general])
-    direccion = models.CharField(max_length=200, blank=True)
+    nombre = campo("nombre_general")
+    direccion = campo("direccion", blank=True)
     activa = models.BooleanField(default=True)
     es_principal = models.BooleanField(default=False)
     vende_en_linea = models.BooleanField(default=False)
@@ -295,7 +296,7 @@ class ConteoFisico(ModeloTenant):
     usuario = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="conteos_fisicos"
     )
-    observaciones = models.CharField(max_length=255, blank=True)
+    observaciones = campo("texto", blank=True)
     aplicado = models.BooleanField(default=False)
     aplicado_en = models.DateTimeField(null=True, blank=True)
 

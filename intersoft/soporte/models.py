@@ -5,6 +5,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 
+from core.campos import campo
 from core.models.base import ModeloBase
 
 EXTENSIONES_CAPTURA = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
@@ -97,7 +98,7 @@ class ReporteProblema(ModeloBase):
     url = models.CharField("URL de origen", max_length=500, blank=True)
     navegador = models.CharField("navegador", max_length=300, blank=True)
     fecha_reporte = models.DateTimeField("hora del reporte", default=timezone.now)
-    descripcion = models.TextField("descripción del problema", max_length=5000)
+    descripcion = campo("texto_largo", "descripción del problema")
     captura = models.FileField(
         "captura de pantalla",
         upload_to="soporte/capturas/%Y/%m/",
@@ -140,7 +141,7 @@ class ComentarioWidget(ModeloBase):
         related_name="comentarios_widget",
     )
     util = models.BooleanField("¿fue útil?")
-    comentario = models.TextField("comentario opcional", blank=True, max_length=1000)
+    comentario = campo("texto", "comentario opcional", blank=True, multilinea=True)
     pantalla = models.CharField("pantalla de origen", max_length=500, blank=True)
 
     class Meta:
@@ -172,7 +173,7 @@ class EncuestaNPS(ModeloBase):
         "puntaje NPS",
         validators=[MinValueValidator(0), MaxValueValidator(10)],
     )
-    comentario = models.TextField("comentario opcional", blank=True, max_length=1000)
+    comentario = campo("texto", "comentario opcional", blank=True, multilinea=True)
     pantalla = models.CharField("pantalla de origen", max_length=500, blank=True)
 
     class Meta:
@@ -206,8 +207,8 @@ class Idea(ModeloBase):
         on_delete=models.PROTECT,
         related_name="ideas_propuestas",
     )
-    titulo = models.CharField("título", max_length=160)
-    descripcion = models.TextField("descripción", max_length=3000)
+    titulo = campo("texto", "título")
+    descripcion = campo("texto_largo", "descripción")
     estado = models.CharField(
         "estado",
         max_length=20,

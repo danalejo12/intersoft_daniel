@@ -142,7 +142,7 @@ class DerechosDelTitularTests(TestCase):
 
     def test_consulta_con_radicado_y_plazo_de_10_dias_habiles(self):
         antes = timezone.now()
-        respuesta = self.client.post(reverse("mis_datos"), {"tipo": "conocer", "detalle": "¿Qué datos tienen?"})
+        respuesta = self.client.post(reverse("mis_datos"), {"tipo": "conocer", "detalle": "¿Qué datos personales tienen de mí?"})
         self.assertRedirects(respuesta, reverse("mis_datos"))
         solicitud = SolicitudDatos.objects.get()
         self.assertRegex(solicitud.radicado, r"^HD-\d{4}-00001$")

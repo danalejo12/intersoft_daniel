@@ -11,7 +11,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from .. import limites
-from ..validadores import LIMITES, validar_nombre_completo
+from ..campos import Departamento, campo
 from .base import ModeloBase, ModeloTenant
 from .ventas import Factura
 
@@ -64,7 +64,7 @@ class CuponTienda(ModeloTenant):
         PORCENTAJE = "porcentaje", "Porcentaje (%)"
         FIJO = "fijo", "Valor fijo ($)"
 
-    codigo = models.CharField("código", max_length=40)
+    codigo = campo("codigo", "código")
     tipo = models.CharField("tipo de descuento", max_length=15, choices=Tipo.choices, default=Tipo.PORCENTAJE)
     valor = models.DecimalField(
         "valor",
@@ -200,7 +200,7 @@ class Pedido(ModeloTenant):
         blank=True,
         related_name="pedidos",
     )
-    cupon_codigo = models.CharField(max_length=40, blank=True)
+    cupon_codigo = campo("codigo", blank=True)
     descuento = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0"))
     costo_envio = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0"))
     # Comisión de Wompi que paga el comprador; Wompi la descuenta y no llega al negocio.
@@ -218,14 +218,14 @@ class Pedido(ModeloTenant):
     estado_envio = models.CharField(
         max_length=20, choices=EstadoEnvio.choices, default=EstadoEnvio.PENDIENTE
     )
-    transportadora = models.CharField(max_length=80, blank=True)
-    numero_guia = models.CharField(max_length=80, blank=True)
+    transportadora = campo("nombre_negocio", blank=True)
+    numero_guia = campo("guia", blank=True)
     url_rastreo = models.URLField(max_length=300, blank=True)
     enviado_en = models.DateTimeField(null=True, blank=True)
     entregado_en = models.DateTimeField(null=True, blank=True)
     reembolsado_en = models.DateTimeField(null=True, blank=True)
     reembolso_referencia = models.CharField(max_length=80, blank=True)
-    reembolso_nota = models.CharField(max_length=250, blank=True)
+    reembolso_nota = campo("texto", blank=True)
     reembolsado_por = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
@@ -234,15 +234,16 @@ class Pedido(ModeloTenant):
         blank=True,
     )
     tipo_documento = models.CharField(max_length=5)
-    numero_documento = models.CharField(max_length=20)
+    numero_documento = campo("documento")
     # Quien recibe: nombres y apellidos en un solo campo
-    nombre = models.CharField(max_length=LIMITES["nombre_completo"][1], validators=[validar_nombre_completo])
-    email = models.EmailField()
-    telefono = models.CharField(max_length=20)
-    departamento = models.CharField(max_length=60)
-    ciudad = models.CharField(max_length=80)
-    direccion = models.CharField(max_length=200)
-    indicaciones = models.CharField(max_length=200, blank=True)
+    nombre = campo("nombre_completo")
+    email = campo("correo")
+    telefono = campo("telefono")
+    # Lista cerrada de los 32 departamentos y Bogotá D.C. (no es texto libre)
+    departamento = models.CharField(max_length=60, choices=Departamento.choices)
+    ciudad = campo("ciudad")
+    direccion = campo("direccion")
+    indicaciones = campo("texto", blank=True)
 
     class Meta:
         verbose_name = "pedido"
@@ -357,7 +358,7 @@ class Comentario(ModeloTenant):
     producto = models.ForeignKey("Producto", on_delete=models.CASCADE, related_name="comentarios")
     autor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="comentarios")
     calificacion = models.PositiveSmallIntegerField(validators=[MinValueValidator(1), MaxValueValidator(5)])
-    texto = models.TextField(max_length=1000)
+    texto = campo("texto", multilinea=True)
     compra_verificada = models.BooleanField(default=False)  # La calcula el servidor, nunca el navegador.
 
     class Meta:
@@ -434,7 +435,7 @@ class AvisoStock(ModeloBase):
     producto = models.ForeignKey(
         "Producto", on_delete=models.CASCADE, related_name="avisos_stock"
     )
-    email = models.EmailField()
+    email = campo("correo")
     usuario = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,

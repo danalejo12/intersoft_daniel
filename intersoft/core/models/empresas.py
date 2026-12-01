@@ -5,13 +5,9 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 from ..validadores import (
-    LIMITES,
-    validar_direccion,
     validar_nit,
-    validar_nombre_negocio,
-    validar_texto,
-    validar_usuario_del_correo,
 )
+from ..campos import campo, longitud_minima
 from .base import ModeloBase
 
 
@@ -23,15 +19,15 @@ class Empresa(ModeloBase):
         PRO = "pro", "Pro"
         EMPRESARIAL = "empresarial", "Empresarial"
 
-    nombre = models.CharField(max_length=LIMITES["nombre_negocio"][1], validators=[validar_nombre_negocio])
-    nit = models.CharField("NIT", max_length=20, unique=True, validators=[validar_nit])
+    nombre = campo("nombre_negocio")
+    # Se guarda con dígito de verificación («900123456-8»): lo calcula validar_nit
+    nit = campo("documento", "NIT", unique=True, validators=[validar_nit])
     slug = models.SlugField(max_length=80, unique=True)
-    email = models.EmailField(blank=True, validators=[validar_usuario_del_correo])
-    telefono = models.CharField(max_length=20, blank=True)
-    direccion = models.CharField(max_length=LIMITES["direccion"][1], blank=True, validators=[validar_direccion])
+    email = campo("correo", blank=True)
+    telefono = campo("telefono", blank=True)
+    direccion = campo("direccion", blank=True)
     logo = models.ImageField("logo del negocio", upload_to="negocios/", blank=True, null=True)
-    descripcion = models.TextField("descripción del negocio", max_length=LIMITES["texto"][1], blank=True,
-                                   validators=[validar_texto])
+    descripcion = campo("texto", "descripción del negocio", blank=True, multilinea=True)
     sitio_web = models.URLField("sitio web o red social", blank=True)
     plan = models.CharField(max_length=20, choices=Plan.choices, default=Plan.GRATIS)
     activa = models.BooleanField(default=True)
@@ -68,6 +64,10 @@ class Empresa(ModeloBase):
         verbose_name = "empresa"
         verbose_name_plural = "empresas"
         ordering = ["nombre"]
+        constraints = [
+            longitud_minima("nombre", "nombre_negocio", "empresa"),
+            longitud_minima("nit", "documento", "empresa"),
+        ]
 
     def __str__(self):
         return self.nombre

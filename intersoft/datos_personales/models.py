@@ -3,6 +3,7 @@ from django.conf import settings
 from django.db import models, transaction
 from django.utils import timezone
 
+from core.campos import campo
 from core.models.base import ModeloBase
 
 
@@ -78,10 +79,10 @@ class SolicitudDatos(ModeloBase):
     radicado = models.CharField(max_length=20, unique=True, editable=False)
     titular = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="solicitudes_datos")
     tipo = models.CharField(max_length=20, choices=Tipo.choices)
-    detalle = models.TextField("detalle de la solicitud", max_length=2000, blank=True)
+    detalle = campo("texto_legal", "detalle de la solicitud", blank=True)
     estado = models.CharField(max_length=20, choices=Estado.choices, default=Estado.RADICADA, db_index=True)
     fecha_limite = models.DateTimeField("fecha límite de respuesta", db_index=True)
-    respuesta = models.TextField("respuesta al titular", blank=True, max_length=4000)
+    respuesta = campo("texto_legal", "respuesta al titular", blank=True)
     atendida_por = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )

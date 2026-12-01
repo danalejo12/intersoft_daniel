@@ -13,15 +13,15 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 
+from core.campos import campo
 from core.models.base import ModeloBase
-from core.validadores import validar_nombre_general
 
 
 class Plan(ModeloBase):
     """Catálogo de planes comerciales de Intersoft."""
 
     codigo = models.SlugField("código", max_length=40, unique=True)
-    nombre = models.CharField("nombre", max_length=80, validators=[validar_nombre_general])
+    nombre = campo("nombre_general", "nombre")
     precio_mensual = models.DecimalField(
         "precio mensual (COP)",
         max_digits=12,
@@ -193,7 +193,7 @@ class HistorialSuscripcion(ModeloBase):
         max_length=15,
         choices=Suscripcion.Estado.choices,
     )
-    motivo = models.CharField("motivo", max_length=255, blank=True)
+    motivo = campo("texto", "motivo", blank=True)
     fecha = models.DateTimeField("fecha del cambio", default=timezone.now, db_index=True)
 
     class Meta:
@@ -307,7 +307,7 @@ class CuponPlan(ModeloBase):
         PORCENTAJE = "porcentaje", "Porcentaje (%)"
         VALOR_FIJO = "valor_fijo", "Valor fijo (COP)"
 
-    codigo = models.CharField("código", max_length=40, unique=True)
+    codigo = campo("codigo", "código", unique=True)
     tipo = models.CharField("tipo de descuento", max_length=15, choices=Tipo.choices, default=Tipo.PORCENTAJE)
     valor = models.DecimalField(
         "valor",

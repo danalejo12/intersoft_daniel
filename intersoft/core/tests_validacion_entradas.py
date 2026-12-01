@@ -109,10 +109,12 @@ class CP13CP14CP15ProductoTests(TestCase):
 
     def test_descripcion_tiene_limite_en_el_navegador_y_en_el_servidor(self):
         form = ProductoForm(empresa=self.empresa)
-        self.assertEqual(form.fields["descripcion"].widget.attrs.get("maxlength"), "5000")
-        self.assertIn('maxlength="5000"', str(form["descripcion"]))
-        self.assertIn("descripcion", self.errores(descripcion="x" * 5001))
-        self.assertNotIn("descripcion", self.errores(descripcion="x" * 5000))
+        # LIMITES["texto_largo"] = (10, 500): el navegador recibe minlength y maxlength
+        self.assertEqual(form.fields["descripcion"].widget.attrs.get("maxlength"), "500")
+        self.assertIn('maxlength="500"', str(form["descripcion"]))
+        self.assertIn('minlength="10"', str(form["descripcion"]))
+        self.assertIn("descripcion", self.errores(descripcion=("abcde" * 101)[:501]))
+        self.assertNotIn("descripcion", self.errores(descripcion=("abcde" * 100)[:500]))
 
 
 class NombresDePersonaTests(TestCase):

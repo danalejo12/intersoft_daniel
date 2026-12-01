@@ -148,14 +148,14 @@ class PqrsFlujosPermisosAislamientoYEscalamientoTests(TestCase):
             tipo=PQRS.Tipo.RECLAMO,
             flujo=PQRS.Flujo.COMPRADOR_NEGOCIO,
             asunto="Producto incompleto",
-            descripcion="Faltó un artículo",
+            descripcion="Faltó un artículo en mi pedido",
             pedido=self.pedido_c1,
         )
         self.assertGreaterEqual(len(mail.outbox), 1)
 
         # Nota interna no la ve el comprador
         agregar_mensaje_pqrs(pqrs_c1, autor=self.dueno_a, texto="Nota secreta interna", interno=True)
-        agregar_mensaje_pqrs(pqrs_c1, autor=self.dueno_a, texto="Respuesta pública", interno=False, nuevo_estado=PQRS.Estado.RESPONDIDA)
+        agregar_mensaje_pqrs(pqrs_c1, autor=self.dueno_a, texto="Respuesta pública al comprador", interno=False, nuevo_estado=PQRS.Estado.RESPONDIDA)
 
         self.client.force_login(self.comprador_1)
         resp_c1 = self.client.get(reverse("pqrs_detalle", args=[pqrs_c1.pk]))
@@ -354,7 +354,7 @@ class PqrsFlujosPermisosAislamientoYEscalamientoTests(TestCase):
         self.assertEqual(pqrs_b.estado, PQRS.Estado.CERRADA)
         resp_cerrada = self.client.post(
             reverse("pqrs_detalle", args=[pqrs_b.pk]),
-            {"accion": "mensaje", "texto": "Intento tras cierre"},
+            {"accion": "mensaje", "texto": "Intento de mensaje tras el cierre"},
             follow=True,
         )
         self.assertContains(resp_cerrada, "ya está cerrada")

@@ -5,6 +5,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import IntegrityError, models, transaction
 from django.utils import timezone
 
+from core.campos import campo
 from core.models.base import ModeloBase
 
 from .dias_habiles import semaforo_pqrs, sumar_dias_habiles
@@ -108,8 +109,8 @@ class PQRS(ModeloBase):
         related_name="pqrs_radicadas",
         verbose_name="autor",
     )
-    asunto = models.CharField("asunto", max_length=160)
-    descripcion = models.TextField("descripción", max_length=5000)
+    asunto = campo("texto", "asunto")
+    descripcion = campo("texto_legal", "descripción")
     adjunto = models.FileField(
         "adjunto",
         upload_to="pqrs/adjuntos/%Y/%m/",
@@ -148,11 +149,7 @@ class PQRS(ModeloBase):
         blank=True,
         validators=[MinValueValidator(1), MaxValueValidator(5)],
     )
-    comentario_satisfaccion = models.CharField(
-        "comentario de satisfacción",
-        max_length=255,
-        blank=True,
-    )
+    comentario_satisfaccion = campo("texto", "comentario de satisfacción", blank=True)
 
     class Meta:
         verbose_name = "PQRS"
@@ -194,7 +191,7 @@ class MensajePQRS(ModeloBase):
         related_name="mensajes_pqrs",
         verbose_name="autor",
     )
-    texto = models.TextField("mensaje", max_length=5000)
+    texto = campo("texto_legal", "mensaje")
     adjunto = models.FileField(
         "adjunto",
         upload_to="pqrs/mensajes/%Y/%m/",

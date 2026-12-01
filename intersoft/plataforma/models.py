@@ -9,6 +9,7 @@ from django.utils import timezone
 from django.views.decorators.debug import sensitive_variables
 
 from core.cifrado import cifrar, descifrar
+from core.campos import campo
 from core.models.base import ModeloBase
 
 PERMISOS_PLATAFORMA = (
@@ -225,8 +226,8 @@ class AnuncioGlobal(ModeloBase):
         ADVERTENCIA = "advertencia", "Advertencia"
         MANTENIMIENTO = "mantenimiento", "Mantenimiento"
 
-    titulo = models.CharField("título", max_length=140)
-    mensaje = models.TextField("mensaje", max_length=2000)
+    titulo = campo("texto", "título")
+    mensaje = campo("texto_largo", "mensaje")
     tipo = models.CharField("tipo", max_length=20, choices=Tipo.choices, default=Tipo.INFO)
     inicia_en = models.DateTimeField("vigente desde", default=timezone.now)
     vence_en = models.DateTimeField("vigente hasta", null=True, blank=True)

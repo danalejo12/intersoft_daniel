@@ -333,9 +333,11 @@ class RegistroEmpresaCajaNegraTests(Base):
                 self.caso("telefono", valor, valido, nombre)
 
     def test_vl_telefono(self):
+        # Longitud con dígitos dentro de 7 a 15: 20 caracteres = «+» + 15 dígitos + 4 espacios
+        valores = {6: "333333", 7: "3333333", 20: "+333 333 333 333 333", 21: "+33-3-333 333 333 333"}
         for largo, valido in ((6, False), (7, True), (20, True), (21, False)):
             with self.subTest(largo=largo):
-                self.caso("telefono", "3" * largo, valido, f"VL teléfono de {largo}")
+                self.caso("telefono", valores[largo], valido, f"VL teléfono de {largo}")
 
     def test_pe_direccion(self):
         for valor, valido, nombre in (
@@ -418,7 +420,8 @@ class RegistroProductoCajaNegraTests(Base):
         self.assertAcepta(otra, self.url, producto(codigo="REP-1"), "PE8 válida: mismo código en otro negocio")
 
     def test_vl_codigo(self):
-        for largo, valido in ((1, True), (30, True), (31, False)):
+        # LIMITES["codigo"] = (1, 40)
+        for largo, valido in ((1, True), (40, True), (41, False)):
             with self.subTest(largo=largo):
                 self.caso("codigo", "C" * largo, valido, f"VL código de {largo}")
 
@@ -438,9 +441,10 @@ class RegistroProductoCajaNegraTests(Base):
                 self.caso("nombre", "n" * largo, valido, f"VL nombre de {largo}")
 
     def test_vl_descripcion(self):
-        for largo, valido in ((0, True), (4999, True), (5000, True), (5001, False)):
+        # LIMITES["texto_largo"] = (10, 500); texto variado para no chocar con la regla de «texto repetitivo»
+        for largo, valido in ((0, True), (9, False), (10, True), (500, True), (501, False)):
             with self.subTest(largo=largo):
-                self.caso("descripcion", "d" * largo, valido, f"VL descripción de {largo}")
+                self.caso("descripcion", ("abcde" * 101)[:largo], valido, f"VL descripción de {largo}")
 
     def test_fn_descripcion_gigante_no_bloquea_el_servidor(self):
         """CP-15: 1 millón de caracteres se rechaza con un mensaje, sin colgarse."""

@@ -5,6 +5,7 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Q
 
+from ..campos import campo
 from .base import ModeloTenant
 
 
@@ -20,7 +21,7 @@ class TurnoCaja(ModeloTenant):
     efectivo_esperado = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
     efectivo_contado = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
     diferencia = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
-    observaciones = models.TextField(blank=True, max_length=2000)
+    observaciones = campo("texto_largo", blank=True)
 
     class Meta:
         verbose_name = "turno de caja"
@@ -57,7 +58,7 @@ class PagoCaja(ModeloTenant):
     monto = models.DecimalField(max_digits=14, decimal_places=2)  # lo que se abona a la venta
     recibido = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)  # solo efectivo
     cambio = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0"))
-    referencia = models.CharField(max_length=60, blank=True)  # comprobante de tarjeta o transferencia
+    referencia = campo("referencia", blank=True)  # comprobante de tarjeta o transferencia
 
     class Meta:
         verbose_name = "pago de caja"

@@ -89,7 +89,7 @@ class RevisionUIPlataformaTests(TestCase):
         CuponPlan.objects.create(codigo="BIENVENIDA", valor=Decimal("10"))
         FeatureFlag.objects.create(empresa=cls.negocio, codigo="multisede", habilitado=True)
         cls.pqrs = radicar_pqrs(autor=dueno, tipo=PQRS.Tipo.PETICION, flujo=PQRS.Flujo.NEGOCIO_INTERSOFT,
-                                asunto="Ayuda con facturas", descripcion="No sé cómo anular", empresa=cls.negocio)
+                                asunto="Ayuda con facturas", descripcion="No sé cómo anular una factura", empresa=cls.negocio)
         cls.error = ErrorRegistrado.objects.create(huella="h1", tipo_excepcion="ValueError", mensaje="falló",
                                                    archivo="core/views.py", linea=10, url="/panel/")
         ComentarioWidget.objects.create(empresa=cls.negocio, usuario=dueno, util=False, comentario="Lento",

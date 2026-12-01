@@ -8,7 +8,7 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models.functions import Lower
 
-from ..validadores import validar_nombre_general, validar_nombre_persona, validar_usuario_del_correo
+from ..campos import campo, longitud_minima
 from .base import ModeloBase, ModeloTenant
 
 
@@ -19,13 +19,13 @@ class Usuario(AbstractUser):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     # Se redefinen para exigirlos (not null y not blank, también en la base de datos) y validar que sean
     # solo letras y espacios
-    first_name = models.CharField("nombres", max_length=150, validators=[validar_nombre_persona])
-    last_name = models.CharField("apellidos", max_length=150, validators=[validar_nombre_persona])
-    email = models.EmailField("correo electrónico", unique=True, validators=[validar_usuario_del_correo])
+    first_name = campo("nombre_persona", "nombres")  # reemplaza el 150 heredado de AbstractUser
+    last_name = campo("nombre_persona", "apellidos")
+    email = campo("correo", "correo electrónico", unique=True)
     foto = models.ImageField("foto de perfil", upload_to="perfiles/", blank=True, null=True)
-    telefono = models.CharField("teléfono", max_length=20, blank=True)
-    cargo = models.CharField("cargo o especialidad", max_length=80, blank=True)
-    descripcion = models.TextField("descripción", max_length=400, blank=True)
+    telefono = campo("telefono", "teléfono", blank=True)
+    cargo = campo("nombre_general", "cargo o especialidad", blank=True)
+    descripcion = campo("texto", "descripción", blank=True, multilinea=True)
 
     USERNAME_FIELD = "email"
     # Lo pide createsuperuser además de email y contraseña
@@ -40,6 +40,8 @@ class Usuario(AbstractUser):
             # Not blank en la base de datos: al menos un carácter que no sea espacio
             models.CheckConstraint(condition=models.Q(first_name__regex=r"\S"), name="ck_usuario_nombres_no_vacio"),
             models.CheckConstraint(condition=models.Q(last_name__regex=r"\S"), name="ck_usuario_apellidos_no_vacio"),
+            longitud_minima("first_name", "nombre_persona", "usuario"),
+            longitud_minima("last_name", "nombre_persona", "usuario"),
         ]
 
     def __str__(self):
@@ -64,8 +66,8 @@ class Permiso(ModeloBase):
 class Rol(ModeloTenant):
     """Cada empresa define sus propios roles a partir del catálogo de permisos."""
 
-    nombre = models.CharField(max_length=60, validators=[validar_nombre_general])
-    descripcion = models.CharField(max_length=200, blank=True)
+    nombre = campo("nombre_general")
+    descripcion = campo("texto", blank=True)
     es_admin = models.BooleanField(default=False)  # Acceso total dentro de su empresa.
     permisos = models.ManyToManyField(Permiso, blank=True, related_name="roles")
 

@@ -10,17 +10,9 @@ from django.utils import timezone
 
 from .. import limites
 from ..validadores import (
-    LIMITES,
-    validar_direccion,
     validar_nit,
-    validar_nombre_completo,
-    validar_nombre_general,
-    validar_nombre_negocio,
-    validar_referencia,
-    validar_texto,
-    validar_telefono,
-    validar_usuario_del_correo,
 )
+from ..campos import campo
 from .base import ModeloTenant
 
 
@@ -38,20 +30,20 @@ class RegistroERP(ModeloTenant):
 
     def clean(self):
         super().clean()
-        for campo in self._meta.fields:
-            if campo.is_relation and campo.name != "empresa" and getattr(self, campo.attname):
-                relacionado = getattr(self, campo.name)
+        for campo_modelo in self._meta.fields:
+            if campo_modelo.is_relation and campo_modelo.name != "empresa" and getattr(self, campo_modelo.attname):
+                relacionado = getattr(self, campo_modelo.name)
                 if hasattr(relacionado, "empresa_id") and relacionado.empresa_id != self.empresa_id:
-                    raise ValidationError({campo.name: "El registro no pertenece a esta empresa."})
+                    raise ValidationError({campo_modelo.name: "El registro no pertenece a esta empresa."})
 
 
 class Proveedor(RegistroERP):
     """Proveedor al que el negocio le compra mercancía."""
-    nombre = models.CharField(max_length=LIMITES["nombre_negocio"][1], validators=[validar_nombre_negocio])
-    documento = models.CharField(max_length=LIMITES["documento"][1], validators=[validar_nit])
-    email = models.EmailField(blank=True, validators=[validar_usuario_del_correo])
-    telefono = models.CharField(max_length=30, blank=True, validators=[validar_telefono])
-    direccion = models.CharField(max_length=250, blank=True, validators=[validar_direccion])
+    nombre = campo("nombre_negocio")
+    documento = campo("documento", validators=[validar_nit])
+    email = campo("correo", blank=True)
+    telefono = campo("telefono", blank=True)
+    direccion = campo("direccion", blank=True)
     activo = models.BooleanField(default=True)
 
     class Meta(RegistroERP.Meta):
@@ -65,7 +57,7 @@ class Proveedor(RegistroERP):
 class Compra(RegistroERP):
     """Compra a un proveedor; al recibirla entra la mercancía al kardex y se genera la cuenta por pagar."""
     proveedor = models.ForeignKey(Proveedor, on_delete=models.PROTECT)
-    referencia = models.CharField("Factura del proveedor", max_length=60)
+    referencia = campo("referencia", "Factura del proveedor")
     bodega = models.ForeignKey(
         "Bodega",
         on_delete=models.PROTECT,
@@ -80,7 +72,7 @@ class Compra(RegistroERP):
     subtotal = importe(editable=False)
     iva = importe(editable=False)
     total = importe(editable=False)
-    observaciones = models.TextField(blank=True, max_length=2000)
+    observaciones = campo("texto_largo", blank=True)
 
     class Meta(RegistroERP.Meta):
         constraints = [models.UniqueConstraint(fields=["empresa", "proveedor", "referencia"], name="uq_compra_referencia")]
@@ -109,7 +101,7 @@ class LineaCompra(RegistroERP):
 
 class CuentaTesoreria(RegistroERP):
     """Caja o cuenta bancaria del negocio donde entra y sale dinero (tesorería)."""
-    nombre = models.CharField(max_length=LIMITES["nombre_general"][1], validators=[validar_nombre_general])
+    nombre = campo("nombre_general")
     tipo = models.CharField(max_length=10, choices=[("caja", "Caja"), ("banco", "Banco")])
     activa = models.BooleanField(default=True)
 
@@ -124,8 +116,8 @@ class CuentaTesoreria(RegistroERP):
 class CuentaCartera(RegistroERP):
     """Cuenta por cobrar o por pagar (cartera) con su total, abonos y vencimiento."""
     tipo = models.CharField(max_length=10, choices=[("cobrar", "Por cobrar"), ("pagar", "Por pagar")])
-    tercero = models.CharField(max_length=LIMITES["nombre_negocio"][1], validators=[validar_nombre_negocio])
-    concepto = models.CharField(max_length=LIMITES["texto"][1], validators=[validar_texto])
+    tercero = campo("nombre_negocio")
+    concepto = campo("texto")
     fecha = models.DateField(default=timezone.localdate)
     vencimiento = models.DateField()
     total = importe()
@@ -156,10 +148,10 @@ class MovimientoTesoreria(RegistroERP):
     cuenta = models.ForeignKey(CuentaTesoreria, on_delete=models.PROTECT, related_name="movimientos")
     tipo = models.CharField(max_length=10, choices=[("ingreso", "Ingreso"), ("egreso", "Egreso")])
     fecha = models.DateField(default=timezone.localdate)
-    concepto = models.CharField(max_length=LIMITES["texto"][1], validators=[validar_texto])
+    concepto = campo("texto")
     monto = importe()
     cartera = models.ForeignKey(CuentaCartera, on_delete=models.PROTECT, null=True, blank=True, related_name="abonos")
-    referencia = models.CharField(max_length=LIMITES["referencia"][1], blank=True, validators=[validar_referencia])
+    referencia = campo("referencia", blank=True)
     conciliado = models.BooleanField(default=False)
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     operacion = models.UUIDField(unique=True, editable=False)
@@ -173,8 +165,8 @@ class MovimientoTesoreria(RegistroERP):
 
 class CuentaContable(RegistroERP):
     """Cuenta del plan de cuentas contable (PUC) del negocio."""
-    codigo = models.CharField(max_length=20)
-    nombre = models.CharField(max_length=LIMITES["nombre_general"][1], validators=[validar_nombre_general])
+    codigo = campo("codigo")
+    nombre = campo("nombre_general")
     naturaleza = models.CharField(max_length=10, choices=[("debito", "Débito"), ("credito", "Crédito")])
 
     class Meta(RegistroERP.Meta):
@@ -188,8 +180,8 @@ class CuentaContable(RegistroERP):
 class AsientoContable(RegistroERP):
     """Comprobante contable; al confirmarlo sus débitos y créditos deben cuadrar (partida doble)."""
     fecha = models.DateField(default=timezone.localdate)
-    concepto = models.CharField(max_length=LIMITES["texto"][1], validators=[validar_texto])
-    referencia = models.CharField(max_length=LIMITES["referencia"][1], blank=True, validators=[validar_referencia])
+    concepto = campo("texto")
+    referencia = campo("referencia", blank=True)
     confirmado = models.BooleanField(default=False, editable=False)
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
 
@@ -217,9 +209,9 @@ class LineaAsiento(RegistroERP):
 
 class Empleado(RegistroERP):
     """Empleado o profesional del negocio (nómina y agenda de servicios)."""
-    nombre = models.CharField(max_length=LIMITES["nombre_completo"][1], validators=[validar_nombre_completo])
-    documento = models.CharField(max_length=LIMITES["documento"][1])
-    cargo = models.CharField(max_length=LIMITES["nombre_general"][1], validators=[validar_nombre_general])
+    nombre = campo("nombre_completo")
+    documento = campo("documento")
+    cargo = campo("nombre_general")
     salario_base = importe()
     fecha_ingreso = models.DateField(default=timezone.localdate)
     activo = models.BooleanField(default=True)
@@ -249,7 +241,7 @@ class LiquidacionNomina(RegistroERP):
                                  help_text="Opcional. Se paga al empleado pero no aporta a salud ni pensión.")
     deducciones = importe()
     neto = importe(editable=False)
-    observaciones = models.TextField(blank=True, max_length=2000)
+    observaciones = campo("texto_largo", blank=True)
     aprobada = models.BooleanField(default=False, editable=False)
     cartera = models.OneToOneField(CuentaCartera, on_delete=models.PROTECT, null=True, blank=True, editable=False)
 
@@ -281,7 +273,7 @@ class OrdenProduccion(RegistroERP):
     cantidad = models.PositiveIntegerField(validators=limites.validadores_cantidad)
     fecha = models.DateField(default=timezone.localdate)
     completada = models.BooleanField(default=False, editable=False)
-    observaciones = models.TextField(blank=True, max_length=2000)
+    observaciones = campo("texto_largo", blank=True)
 
     class Meta(RegistroERP.Meta):
         constraints = [models.CheckConstraint(condition=Q(cantidad__gt=0), name="ck_produccion_cantidad")]
@@ -307,7 +299,7 @@ class InsumoProduccion(RegistroERP):
 
 class Servicio(RegistroERP):
     """Servicio que ofrece el negocio, con precio, IVA y duración (para la agenda)."""
-    nombre = models.CharField(max_length=LIMITES["nombre_general"][1], validators=[validar_nombre_general])
+    nombre = campo("nombre_general")
     precio = importe(validators=limites.validadores_precio)
     iva_porcentaje = models.DecimalField(max_digits=5, decimal_places=2, default=0)
     duracion_minutos = models.PositiveIntegerField(default=30, validators=[
@@ -331,7 +323,7 @@ class Cita(RegistroERP):
     estado = models.CharField(max_length=12, choices=[("pendiente", "Pendiente"), ("atendida", "Atendida"), ("cancelada", "Cancelada")], default="pendiente", editable=False)
     total = importe(editable=False)
     cartera = models.OneToOneField(CuentaCartera, on_delete=models.PROTECT, null=True, blank=True, editable=False)
-    observaciones = models.TextField(blank=True, max_length=2000)
+    observaciones = campo("texto_largo", blank=True)
 
     class Meta(RegistroERP.Meta):
         ordering = ["inicio"]
