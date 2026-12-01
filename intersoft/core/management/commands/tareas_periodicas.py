@@ -19,6 +19,7 @@ class Command(BaseCommand):
     )
 
     def add_arguments(self, parser):
+        """Define las opciones de ejecución única, bucle continuo, intervalo, forzado y filtro por tarea."""
         parser.add_argument("--bucle", action="store_true",
                             help="No termina: revisa las tareas cada --pausa segundos (contenedor scheduler).")
         parser.add_argument("--pausa", type=int, default=60, help="Segundos entre revisiones con --bucle.")
@@ -28,6 +29,7 @@ class Command(BaseCommand):
                             help="Limita la pasada a estas tareas.")
 
     def handle(self, *args, **options):
+        """Ejecuta las tareas periódicas pendientes una vez o en ciclo continuo según --bucle."""
         while True:
             resultados = ejecutar_pendientes(forzar=options["forzar"], solo=options["solo"])
             ejecutadas = {n: r for n, r in resultados.items() if r != "omitida"}

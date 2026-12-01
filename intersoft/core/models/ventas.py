@@ -81,6 +81,7 @@ class Factura(ModeloTenant):
         ]
 
     def __str__(self):
+        """Representación legible de la factura por su número consecutivo."""
         return f"Factura {self.numero}"
 
     @property
@@ -117,12 +118,15 @@ class DetalleFactura(ModeloTenant):
         ]
 
     def __str__(self):
+        """Representación legible de la línea de factura con cantidad y producto."""
         return f"{self.cantidad} × {self.producto}"
 
     @property
     def subtotal(self):
+        """Importe base de la línea sin IVA (precio unitario por cantidad)."""
         return self.precio_unitario * self.cantidad
 
     @property
     def valor_iva(self):
+        """Valor del IVA calculado sobre el subtotal de la línea."""
         return calcular_iva(self.subtotal, self.iva_porcentaje)

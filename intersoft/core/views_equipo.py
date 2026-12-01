@@ -31,6 +31,7 @@ def _puede_gestionar_equipo(membresia):
 class EquipoVerMixin(TenantMixin):
     """Exige poder ver el equipo (equipo.ver, equipo.gestionar o negocio.editar)."""
     def dispatch(self, request, *args, **kwargs):
+        """Deniega el acceso si la membresía no tiene permiso de visualización de equipo."""
         if request.user.is_authenticated and request.membresia and not _puede_ver_equipo(request.membresia):
             raise PermissionDenied("No tienes permiso para ver el equipo.")
         return super().dispatch(request, *args, **kwargs)
@@ -39,6 +40,7 @@ class EquipoVerMixin(TenantMixin):
 class EquipoGestionarMixin(TenantMixin):
     """Exige poder gestionar el equipo (equipo.gestionar o negocio.editar)."""
     def dispatch(self, request, *args, **kwargs):
+        """Deniega el acceso si la membresía no tiene permiso para administrar equipo y roles."""
         if request.user.is_authenticated and request.membresia and not _puede_gestionar_equipo(request.membresia):
             raise PermissionDenied("No tienes permiso para gestionar el equipo y los roles.")
         return super().dispatch(request, *args, **kwargs)
@@ -49,6 +51,8 @@ class EquipoView(EquipoVerMixin, View):
     template_name = "core/equipo/lista.html"
 
     def get(self, request):
+        """Sincroniza el catálogo de permisos y renderiza miembros y roles de la empresa."""
+        # Garantiza que cualquier permiso nuevo del código exista en BD antes de mostrar roles
         sincronizar_catalogo_permisos()
         empresa = request.empresa
         membresias = (
@@ -80,6 +84,7 @@ class MiembroCreateView(EquipoGestionarMixin, View):
     template_name = "core/equipo/miembro_form.html"
 
     def dispatch(self, request, *args, **kwargs):
+        """Verifica el límite de usuarios activos del plan antes de permitir crear otro miembro."""
         if (
             request.user.is_authenticated
             and getattr(request, "empresa", None) is not None
@@ -88,6 +93,7 @@ class MiembroCreateView(EquipoGestionarMixin, View):
         ):
             from suscripciones.exceptions import LimitePlanExcedido, verificar_limite
 
+            # Valida cupo de usuarios del plan vigente antes de mostrar o procesar el alta
             try:
                 verificar_limite(request.empresa, "usuarios")
             except LimitePlanExcedido as exc:
@@ -100,10 +106,12 @@ class MiembroCreateView(EquipoGestionarMixin, View):
         return super().dispatch(request, *args, **kwargs)
 
     def get(self, request):
+        """Muestra el formulario para agregar un nuevo miembro al equipo."""
         form = MiembroCrearForm(empresa=request.empresa)
         return render(request, self.template_name, {"form": form, "es_nuevo": True})
 
     def post(self, request):
+        """Valida y crea la membresía del nuevo integrante asignándole su rol."""
         form = MiembroCrearForm(request.POST, empresa=request.empresa)
         if form.is_valid():
             membresia = form.guardar()
@@ -122,12 +130,14 @@ class MiembroUpdateView(EquipoGestionarMixin, View):
     template_name = "core/equipo/miembro_form.html"
 
     def obtener(self, request, pk):
+        """Recupera la membresía solicitada dentro de la empresa activa."""
         return get_object_or_404(
             Membresia.objects.filter(empresa=request.empresa).select_related("usuario", "rol"),
             pk=pk,
         )
 
     def get(self, request, pk):
+        """Muestra el formulario de edición de rol y estado de la membresía."""
         membresia = self.obtener(request, pk)
         form = MiembroEditarForm(instance=membresia, empresa=request.empresa)
         return render(
@@ -137,10 +147,12 @@ class MiembroUpdateView(EquipoGestionarMixin, View):
         )
 
     def post(self, request, pk):
+        """Actualiza rol o estado de la membresía controlando el límite de usuarios al reactivar."""
         membresia = self.obtener(request, pk)
         estaba_activa = membresia.activa
         form = MiembroEditarForm(request.POST, instance=membresia, empresa=request.empresa)
         if form.is_valid():
+            # Solo valida cupo del plan cuando se reactiva una membresía previamente inactiva
             if not estaba_activa and form.cleaned_data.get("activa"):
                 from suscripciones.exceptions import LimitePlanExcedido, verificar_limite
 
@@ -167,10 +179,12 @@ class RolCreateView(EquipoGestionarMixin, View):
     template_name = "core/equipo/rol_form.html"
 
     def get(self, request):
+        """Muestra el formulario vacío para crear un rol personalizado."""
         form = RolForm(empresa=request.empresa)
         return render(request, self.template_name, {"form": form, "es_nuevo": True})
 
     def post(self, request):
+        """Valida y guarda el nuevo rol con los permisos seleccionados."""
         form = RolForm(request.POST, empresa=request.empresa)
         if form.is_valid():
             rol = form.save()
@@ -186,9 +200,11 @@ class RolUpdateView(EquipoGestionarMixin, View):
     template_name = "core/equipo/rol_form.html"
 
     def obtener(self, request, pk):
+        """Obtiene el rol perteneciente a la empresa activa."""
         return get_object_or_404(Rol.objects.de_empresa(request.empresa), pk=pk)
 
     def get(self, request, pk):
+        """Carga el formulario de edición para el rol indicado."""
         rol = self.obtener(request, pk)
         form = RolForm(instance=rol, empresa=request.empresa)
         return render(
@@ -198,6 +214,7 @@ class RolUpdateView(EquipoGestionarMixin, View):
         )
 
     def post(self, request, pk):
+        """Valida y actualiza el nombre y los permisos del rol."""
         rol = self.obtener(request, pk)
         form = RolForm(request.POST, instance=rol, empresa=request.empresa)
         if form.is_valid():
@@ -218,6 +235,7 @@ class RolDeleteView(EquipoGestionarMixin, View):
     http_method_names = ["post"]
 
     def post(self, request, pk):
+        """Elimina el rol solo si no tiene miembros asignados actualmente."""
         rol = get_object_or_404(Rol.objects.de_empresa(request.empresa), pk=pk)
         if rol.membresias.exists():
             messages.error(

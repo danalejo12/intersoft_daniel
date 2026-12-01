@@ -15,6 +15,7 @@ MAX_BYTES_CAPTURA = 5 * 1024 * 1024
 
 def validar_captura_soporte(archivo):
     """Valida que la captura sea una imagen real (por magic bytes) de máximo 5 MB."""
+    # Delega en el validador central para verificar firma binaria real y no solo extensión.
     from core.archivos_seguros import validar_firma_archivo
 
     validar_firma_archivo(archivo, permitir_pdf=False, max_bytes=MAX_BYTES_CAPTURA)
@@ -30,6 +31,7 @@ class ErrorRegistrado(ModeloBase):
         RESUELTO = "resuelto", "Resuelto"
         IGNORADO = "ignorado", "Ignorado"
 
+    # Hash SHA-256 (tipo + archivo + línea) usado como clave única de agrupación.
     huella = models.CharField("huella", max_length=64, unique=True)
     tipo_excepcion = models.CharField("tipo de excepción", max_length=120, db_index=True)
     mensaje = models.TextField("mensaje", blank=True)
@@ -70,6 +72,7 @@ class ErrorRegistrado(ModeloBase):
         ordering = ["-ultima_vez"]
 
     def __str__(self):
+        """Representación legible con tipo de excepción, ubicación y número de ocurrencias."""
         return f"{self.tipo_excepcion} ({self.archivo}:{self.linea}) × {self.contador}"
 
 
@@ -121,6 +124,7 @@ class ReporteProblema(ModeloBase):
         ordering = ["-creado_en"]
 
     def __str__(self):
+        """Representación legible con el usuario reportante y la URL de origen."""
         return f"Reporte {self.usuario or 'anónimo'} · {self.url[:60]}"
 
 
@@ -151,6 +155,7 @@ class ComentarioWidget(ModeloBase):
         ordering = ["-creado_en"]
 
     def __str__(self):
+        """Representación legible con marca de utilidad y pantalla de origen."""
         marca = "👍" if self.util else "👎"
         return f"{marca} {self.pantalla}"
 
@@ -183,6 +188,7 @@ class EncuestaNPS(ModeloBase):
         ordering = ["-creado_en"]
 
     def __str__(self):
+        """Representación legible con puntaje NPS y usuario."""
         return f"NPS {self.puntaje} · {self.usuario}"
 
 
@@ -224,6 +230,7 @@ class Idea(ModeloBase):
         ordering = ["-creado_en"]
 
     def __str__(self):
+        """Representación legible con título de la idea y estado actual."""
         return f"{self.titulo} ({self.get_estado_display()})"
 
 
@@ -240,6 +247,7 @@ class VotoIdea(ModeloBase):
     class Meta:
         verbose_name = "voto de idea"
         verbose_name_plural = "votos de ideas"
+        # Garantiza a nivel de base de datos que cada usuario vote una sola vez por idea.
         constraints = [
             models.UniqueConstraint(fields=["idea", "usuario"], name="uq_voto_idea_usuario"),
         ]

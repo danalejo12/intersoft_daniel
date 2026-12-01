@@ -33,6 +33,7 @@ class ClienteForm(forms.ModelForm):
         }
 
     def __init__(self, *args, empresa=None, **kwargs):
+        """Configura validadores de documento y teléfono y guarda la empresa para validar duplicados."""
         # La vista nos pasa la empresa activa para poder validar duplicados
         from django.core.validators import RegexValidator
 
@@ -65,11 +66,13 @@ class ClienteForm(forms.ModelForm):
         return validar_direccion(self.cleaned_data.get("direccion"))
 
     def clean_numero_documento(self):
+        """Normaliza el número de documento eliminando puntos y espacios."""
         # clean_<campo> valida UN campo. Normalizamos: "1.020.304 050" -> "1020304050"
         numero = self.cleaned_data["numero_documento"]
         return numero.replace(".", "").replace(" ", "")
 
     def clean(self):
+        """Valida el formato del documento según su tipo y verifica unicidad dentro de la empresa."""
         # clean() valida VARIOS campos juntos (tipo + número)
         datos = super().clean()
         tipo = datos.get("tipo_documento")
@@ -83,6 +86,7 @@ class ClienteForm(forms.ModelForm):
                 self.add_error("numero_documento", exc)
                 return datos
 
+        # Comprueba duplicados por tipo y número (para NIT compara también ignorando el guion del DV)
         if tipo and numero and self.empresa:
             qs = Cliente.objects.filter(empresa=self.empresa, tipo_documento=tipo).exclude(pk=self.instance.pk)
             existe = qs.filter(numero_documento=numero).exists()
@@ -121,6 +125,7 @@ class FacturaForm(forms.Form):
     )
 
     def __init__(self, *args, empresa, **kwargs):
+        """Carga únicamente los clientes activos pertenecientes a la empresa activa."""
         super().__init__(*args, **kwargs)
         # Solo clientes de la empresa activa: un id de otra empresa será "opción no válida"
         self.fields["cliente"].queryset = (
@@ -144,6 +149,7 @@ class LineaFacturaForm(forms.Form):
     )
 
     def __init__(self, *args, empresa, **kwargs):
+        """Limita los productos disponibles a la empresa activa y personaliza la etiqueta con stock."""
         super().__init__(*args, **kwargs)
         self.fields["producto"].queryset = (
             Producto.objects.de_empresa(empresa).filter(activo=True).order_by("nombre")
@@ -158,6 +164,7 @@ class BaseLineasFormSet(forms.BaseFormSet):
     """Validaciones que miran TODAS las filas juntas."""
 
     def clean(self):
+        """Impide repetir el mismo producto en más de una línea de la factura."""
         super().clean()
         if any(self.errors):          # si alguna fila ya tiene errores, no seguimos
             return
@@ -194,10 +201,12 @@ class CategoriaForm(forms.ModelForm):
         labels = {"nombre": "Nombre de la categoría"}
 
     def __init__(self, *args, empresa=None, **kwargs):
+        """Almacena la empresa activa para validar nombres de categoría duplicados."""
         super().__init__(*args, **kwargs)
         self.empresa = empresa
 
     def clean_nombre(self):
+        """Valida formato y unicidad del nombre de categoría dentro de la empresa."""
         nombre = validar_nombre_negocio(self.cleaned_data["nombre"])
         if not nombre:
             raise forms.ValidationError("El nombre de la categoría no puede estar vacío.")
@@ -223,6 +232,7 @@ class CampoVariasFotos(forms.ImageField):
     widget = EntradaVariasFotos(attrs={"accept": "image/jpeg,image/png,image/webp"})
 
     def clean(self, data, initial=None):
+        """Valida cada archivo de la lista como imagen válida y controla el límite de 5 MB."""
         archivos = data if isinstance(data, (list, tuple)) else ([data] if data else [])
         limpios = []
         for archivo in archivos:
@@ -236,6 +246,7 @@ class CampoVariasFotos(forms.ImageField):
 class FotoParaQuitar(forms.ModelMultipleChoiceField):
     """Casillas para marcar las fotos de la galería que se quieren quitar del producto."""
     def label_from_instance(self, foto):
+        """Devuelve la URL de la foto para renderizar su miniatura en la plantilla."""
         return foto.imagen.url  # la plantilla la muestra como miniatura
 
 
@@ -298,6 +309,7 @@ class ProductoForm(forms.ModelForm):
     ]
 
     def __init__(self, *args, empresa=None, **kwargs):
+        """Configura límites numéricos, filtra categorías de la empresa y oculta stock inicial al editar."""
         super().__init__(*args, **kwargs)
         self.empresa = empresa
         self.fields["peso_gramos"].required = False
@@ -323,6 +335,7 @@ class ProductoForm(forms.ModelForm):
             self.fields["quitar_fotos"].queryset = self.instance.fotos.all()
 
     def clean(self):
+        """Valida coherencia de precio de oferta y el límite máximo de fotos en galería."""
         datos = super().clean()
         precio = datos.get("precio")
         precio_anterior = datos.get("precio_anterior")
@@ -331,6 +344,7 @@ class ProductoForm(forms.ModelForm):
                 "precio_anterior",
                 "El precio anterior debe ser mayor que el precio actual para mostrar una oferta.",
             )
+        # Calcula el total resultante de fotos extra tras restar las marcadas para eliminar
         actuales = 0 if self.instance._state.adding else self.instance.fotos.count()
         quitadas = len(datos.get("quitar_fotos") or [])
         nuevas = len(datos.get("fotos_extra") or [])
@@ -339,15 +353,18 @@ class ProductoForm(forms.ModelForm):
         return datos
 
     def clean_stock_minimo(self):
+        """Garantiza que el stock mínimo sea un entero no negativo (0 por defecto)."""
         valor = self.cleaned_data.get("stock_minimo")
         if valor is not None and valor < 0:
             raise forms.ValidationError("El stock mínimo no puede ser negativo.")
         return valor or 0
 
     def clean_peso_gramos(self):
+        """Normaliza el peso vacío a 0 gramos."""
         return self.cleaned_data.get("peso_gramos") or 0
 
     def clean_imagen(self):
+        """Valida tamaño y firma binaria de la imagen principal, la sanitiza y limpia créditos si cambia."""
         from .archivos_seguros import sanitizar_imagen, validar_firma_archivo
 
         imagen = self.cleaned_data.get("imagen")
@@ -363,6 +380,7 @@ class ProductoForm(forms.ModelForm):
         return imagen
 
     def clean_codigo(self):
+        """Normaliza el SKU y valida que no esté duplicado dentro de la empresa."""
         # Normalizamos: " p-001 " -> "P-001", validamos formato SKU y unicidad en la empresa
         codigo = validar_codigo_comercial(self.cleaned_data["codigo"], ejemplo="P-001")
         existe = (
@@ -425,6 +443,7 @@ class DatosNegocioForm(forms.ModelForm):
         }
 
     def __init__(self, *args, **kwargs):
+        """Aplica requisitos legales de contacto y deja opcionales los campos de tarifas de envío."""
         from .forms_tienda import hacer_obligatorios_datos_legales  # evita una importación circular
 
         super().__init__(*args, **kwargs)
@@ -441,6 +460,7 @@ class DatosNegocioForm(forms.ModelForm):
         return validar_url_segura(self.cleaned_data.get("sitio_web"))
 
     def clean_logo(self):
+        """Valida peso y firma del logo subido y lo reescala de forma segura."""
         from .archivos_seguros import sanitizar_imagen, validar_firma_archivo
 
         archivo = self.cleaned_data.get("logo")
@@ -452,6 +472,7 @@ class DatosNegocioForm(forms.ModelForm):
         return archivo
 
     def save(self, commit=True):
+        """Guarda los datos de la empresa y borra el logo si se marcó quitarlo sin subir uno nuevo."""
         empresa = super().save(commit=False)
         if self.cleaned_data.get("quitar_logo") and not isinstance(self.cleaned_data.get("logo"), UploadedFile):
             empresa.logo = None
@@ -460,14 +481,17 @@ class DatosNegocioForm(forms.ModelForm):
         return empresa
 
     def clean_tarifa_envio_base(self):
+        """Devuelve 0 cuando la tarifa base de envío se deja vacía."""
         from decimal import Decimal
         return self.cleaned_data.get("tarifa_envio_base") or Decimal("0")
 
     def clean_tarifa_envio_por_kg(self):
+        """Devuelve 0 cuando el recargo por kilogramo se deja vacío."""
         from decimal import Decimal
         return self.cleaned_data.get("tarifa_envio_por_kg") or Decimal("0")
 
     def clean_envio_gratis_desde(self):
+        """Devuelve 0 cuando el umbral de envío gratis se deja vacío."""
         from decimal import Decimal
         return self.cleaned_data.get("envio_gratis_desde") or Decimal("0")
 
@@ -476,6 +500,7 @@ class MovimientoForm(forms.Form):
     """Entrada o ajuste de stock. Las SALIDAS solo ocurren al facturar."""
 
     def __init__(self, *args, empresa=None, **kwargs):
+        """Agrega selector de bodega cuando la empresa tiene más de una bodega activa."""
         super().__init__(*args, **kwargs)
         activas = Bodega.objects.filter(empresa=empresa, activa=True) if empresa else Bodega.objects.none()
         if activas.count() > 1:
@@ -501,6 +526,7 @@ class MovimientoForm(forms.Form):
     )
 
     def clean(self):
+        """Valida que las entradas sean positivas y los ajustes distintos de cero."""
         datos = super().clean()
         tipo = datos.get("tipo")
         cantidad = datos.get("cantidad")
@@ -572,6 +598,7 @@ class PerfilUsuarioForm(forms.ModelForm):
         return validar_nombre_negocio(self.cleaned_data.get("cargo"))
 
     def clean_foto(self):
+        """Valida tamaño y firma de la foto de perfil y la sanitiza antes de guardarla."""
         from .archivos_seguros import sanitizar_imagen, validar_firma_archivo
 
         archivo = self.cleaned_data.get("foto")
@@ -583,6 +610,7 @@ class PerfilUsuarioForm(forms.ModelForm):
         return archivo
 
     def save(self, commit=True):
+        """Guarda el perfil y elimina la foto actual si el usuario marcó quitarla."""
         usuario = super().save(commit=False)
         if self.cleaned_data.get("quitar_foto") and not isinstance(self.cleaned_data.get("foto"), UploadedFile):
             usuario.foto = None
@@ -619,12 +647,14 @@ class TrasladoForm(forms.Form):
     cantidad = forms.IntegerField(label="Cantidad", min_value=1, max_value=999999)
 
     def __init__(self, *args, empresa, **kwargs):
+        """Carga las bodegas activas de la empresa como opciones de origen y destino."""
         super().__init__(*args, **kwargs)
         activas = Bodega.objects.filter(empresa=empresa, activa=True)
         self.fields["origen"].queryset = activas
         self.fields["destino"].queryset = activas
 
     def clean(self):
+        """Impide registrar traslados donde la bodega de origen y destino sean la misma."""
         datos = super().clean()
         if datos.get("origen") and datos.get("origen") == datos.get("destino"):
             self.add_error("destino", "Elige una bodega distinta a la de origen.")

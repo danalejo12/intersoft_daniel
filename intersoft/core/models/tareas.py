@@ -21,4 +21,5 @@ class EjecucionTarea(ModeloBase):
         ordering = ["nombre"]
 
     def __str__(self):
+        """Representación legible de la tarea periódica por su nombre."""
         return self.nombre

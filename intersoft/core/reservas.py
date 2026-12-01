@@ -39,6 +39,7 @@ def _mover_stock(pedido, tipo, referencia):
 
 
 def hay_productos_inactivos(pedido):
+    """True si alguna línea del pedido corresponde a un producto desactivado."""
     return pedido.lineas.filter(producto__activo=False).exists()
 
 
@@ -164,6 +165,7 @@ def actualizar_envio_pedido(*, pedido, estado_envio, transportadora="", numero_g
     bloqueado.transportadora = (transportadora or "").strip()[:80]
     bloqueado.numero_guia = guia_limpia
     bloqueado.url_rastreo = url_limpia
+    # Conserva las fechas originales de envío y entrega si el estado se vuelve a guardar
     if estado_envio in (Pedido.EstadoEnvio.ENVIADO, Pedido.EstadoEnvio.ENTREGADO) and bloqueado.enviado_en is None:
         bloqueado.enviado_en = ahora
     if estado_envio == Pedido.EstadoEnvio.ENTREGADO and bloqueado.entregado_en is None:

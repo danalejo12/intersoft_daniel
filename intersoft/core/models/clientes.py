@@ -44,4 +44,5 @@ class Cliente(ModeloTenant):
         ]
 
     def __str__(self):
+        """Representación legible del cliente con nombre y documento."""
         return f"{self.nombre} ({self.tipo_documento} {self.numero_documento})"

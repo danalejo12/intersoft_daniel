@@ -56,6 +56,7 @@ def credenciales_intersoft() -> CredencialesWompi:
     from django.db import OperationalError, ProgrammingError
     from plataforma.models import ConfiguracionCobroPlataforma
 
+    # Prioriza credenciales configuradas en consola; si faltan, usa variables de entorno
     try:
         config = ConfiguracionCobroPlataforma.objects.filter(clave_unica=1, activa=True).first()
     except (OperationalError, ProgrammingError):
@@ -86,6 +87,7 @@ def credenciales_intersoft() -> CredencialesWompi:
 
 
 def es_plan_pago(plan: Plan) -> bool:
+    """Indica si el plan tiene costo mensual o anual mayor a cero."""
     return plan.precio_mensual > 0 or plan.precio_anual > 0
 
 
@@ -125,6 +127,7 @@ def cotizar(
             monto = (monto * (Decimal("100") - pct) / Decimal("100")).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
         else:
             monto = monto - cupon.valor.quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+        # Mantiene un monto mínimo cobrable de $1 COP y recalcula el descuento efectivo
         if monto < Decimal("1"):
             monto = Decimal("1")
         if precio > Decimal("0"):
@@ -204,11 +207,13 @@ def aplicar_transaccion(transaccion: dict, *, forzar_revision: bool = False) -> 
         cobro.transaccion_id = str(transaccion.get("id") or "")[:60]
         cobro.metodo_pago = str(transaccion.get("payment_method_type") or "")[:30]
         cobro.resuelto_en = ahora
+        # Verifica integridad de monto y moneda antes de activar el plan pagado
         if transaccion.get("amount_in_cents") != cobro.monto_centavos or transaccion.get("currency") != cobro.moneda:
             cobro.estado = Estado.REQUIERE_REVISION
             cobro.detalle = "Monto o moneda distintos a los del cobro"
             logger.critical("Cobro de plan %s: monto o moneda no coinciden; requiere revisión", cobro.referencia)
         else:
+            # Savepoint atómico: si falla el cambio de plan, se registra el cobro para revisión manual
             try:
                 with transaction.atomic():
                     cambiar_plan(
@@ -245,6 +250,7 @@ def sincronizar_cobro(cobro: CobroSuscripcion, *, transaccion_id: str = "", forz
     if cobro.estado == Estado.REQUIERE_REVISION and not forzar:
         return cobro
     ahora = timezone.now()
+    # Limita la frecuencia de consultas a Wompi y registra el timestamp antes de llamar la API
     if not forzar and cobro.ultima_consulta_en and ahora - cobro.ultima_consulta_en < ESPERA_ENTRE_CONSULTAS:
         return cobro
     CobroSuscripcion.objects.filter(pk=cobro.pk).update(ultima_consulta_en=ahora)

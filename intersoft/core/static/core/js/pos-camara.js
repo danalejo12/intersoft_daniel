@@ -1,3 +1,4 @@
+/* Escáner de códigos de barras y QR mediante cámara web y BarcodeDetector para el buscador del punto de venta (POS). */
 (function () {
   var btnAbrir = document.getElementById("pos-escanear-camara");
   var dialogo = document.getElementById("pos-camara-dialogo");
@@ -12,6 +13,10 @@
   var escaneando = false;
   var ultimoTick = 0;
 
+  /**
+   * Detiene el ciclo de detección y libera todas las pistas de video activas de la cámara.
+   * @returns {void}
+   */
   function detenerCamara() {
     escaneando = false;
     if (streamActivo) {
@@ -21,13 +26,22 @@
     video.srcObject = null;
   }
 
+  /**
+   * Detiene la cámara y cierra el diálogo modal del escáner si está abierto.
+   * @returns {void}
+   */
   function cerrar() {
     detenerCamara();
     if (dialogo.open) dialogo.close();
   }
 
+  /**
+   * Abre el modal, solicita permiso de cámara trasera e inicia el bucle de detección con BarcodeDetector.
+   * @returns {Promise<void>}
+   */
   async function iniciarEscaneo() {
     if (!dialogo.open) dialogo.showModal();
+    // Verifica disponibilidad de getUserMedia (requiere contexto seguro HTTPS o localhost)
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       if (estado) estado.textContent = "Este navegador o conexión no permite usar la cámara (requiere HTTPS).";
       return;
@@ -46,6 +60,7 @@
       return;
     }
 
+    // Valida soporte nativo de la API BarcodeDetector en el navegador
     if (!("BarcodeDetector" in window)) {
       if (estado) estado.textContent = "Cámara activa, pero este navegador no soporta detección automática de códigos (usa Chrome/Edge en Android).";
       return;
@@ -57,6 +72,11 @@
     escaneando = true;
     if (estado) estado.textContent = "Apunta el código de barras dentro del recuadro…";
 
+    /**
+     * Bucle animado limitado (~180 ms entre lecturas) que detecta códigos y los envía al buscador del POS.
+     * @param {number} ahora - Marca de tiempo provista por `requestAnimationFrame`.
+     * @returns {Promise<void>}
+     */
     async function ciclo(ahora) {
       if (!escaneando) return;
       if (ahora - ultimoTick >= 180 && video.readyState >= 2) {
@@ -66,6 +86,7 @@
           if (codigos && codigos.length > 0 && codigos[0].rawValue) {
             var valor = codigos[0].rawValue.trim();
             cerrar();
+            // Simula escritura y Enter sobre el campo de búsqueda para disparar la adición al carrito
             inputBuscar.value = valor;
             inputBuscar.focus();
             inputBuscar.dispatchEvent(new Event("input", { bubbles: true }));
@@ -79,7 +100,10 @@
     window.requestAnimationFrame(ciclo);
   }
 
+  /** Inicia la cámara y el escaneo al pulsar el botón del POS. */
   btnAbrir.addEventListener("click", iniciarEscaneo);
+  /** Cierra el modal y apaga la cámara al pulsar el botón cerrar. */
   if (btnCerrar) btnCerrar.addEventListener("click", cerrar);
+  /** Garantiza liberar la cámara si el usuario cierra el diálogo con Escape. */
   dialogo.addEventListener("close", detenerCamara);
 })();

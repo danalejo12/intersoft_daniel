@@ -62,6 +62,7 @@ class Empresa(ModeloBase):
         ordering = ["nombre"]
 
     def __str__(self):
+        """Representación legible de la empresa usando su nombre comercial."""
         return self.nombre
 
     @property
@@ -71,6 +72,7 @@ class Empresa(ModeloBase):
 
     @property
     def configuracion_pagos(self):
+        """Devuelve la configuración de pasarela de pagos asociada o None si no existe."""
         return getattr(self, "pasarela", None)
 
     @property

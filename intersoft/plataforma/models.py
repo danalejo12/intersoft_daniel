@@ -66,6 +66,7 @@ class RolPlataforma(ModeloBase):
 
     def generar_codigos_recuperacion(self, cantidad: int = 8) -> list[str]:
         """Genera códigos de recuperación de un solo uso, guarda solo sus hashes y devuelve los planos una vez."""
+        # Alfabeto sin caracteres ambiguos (I, O, 0, 1) para facilitar lectura manual.
         alfabeto = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
         planos = []
         hashes = []
@@ -86,6 +87,7 @@ class RolPlataforma(ModeloBase):
         hashes = list(self.totp_codigos_recuperacion or [])
         for idx, h in enumerate(hashes):
             if check_password(limpio, h):
+                # Elimina el hash usado para impedir su reutilización.
                 del hashes[idx]
                 self.totp_codigos_recuperacion = hashes
                 self.save(update_fields=["totp_codigos_recuperacion", "actualizado_en"])
@@ -98,6 +100,7 @@ class RolPlataforma(ModeloBase):
         ordering = ["usuario__email"]
 
     def __str__(self):
+        """Devuelve el usuario y el nombre legible de su rol interno."""
         return f"{self.usuario} · {self.get_rol_display()}"
 
     @property
@@ -138,6 +141,7 @@ class AuditoriaPlataforma(ModeloBase):
         ordering = ["-fecha", "-creado_en"]
 
     def __str__(self):
+        """Devuelve un resumen legible con acción, actor y fecha del evento."""
         return f"{self.accion} · {self.actor or 'Sistema'} ({self.fecha:%d/%m/%Y %H:%M})"
 
 
@@ -183,9 +187,11 @@ class ConfiguracionCobroPlataforma(ModeloBase):
         verbose_name_plural = "configuraciones de cobro de plataforma"
 
     def __str__(self):
+        """Devuelve el nombre legible del entorno Wompi configurado."""
         return f"Wompi Intersoft · {self.get_modo_display()}"
 
     def __repr__(self):
+        """Devuelve la representación técnica con modo y estado de activación."""
         return f"<ConfiguracionCobroPlataforma modo={self.modo} activa={self.activa}>"
 
     @classmethod
@@ -196,14 +202,17 @@ class ConfiguracionCobroPlataforma(ModeloBase):
 
     @property
     def llave_privada(self) -> str:
+        """Devuelve la llave privada de Wompi descifrada."""
         return descifrar(self.llave_privada_cifrada)
 
     @property
     def secreto_integridad(self) -> str:
+        """Devuelve el secreto de integridad de Wompi descifrado."""
         return descifrar(self.secreto_integridad_cifrado)
 
     @property
     def secreto_eventos(self) -> str:
+        """Devuelve el secreto de eventos (webhook) de Wompi descifrado."""
         return descifrar(self.secreto_eventos_cifrado)
 
     @sensitive_variables()
@@ -246,6 +255,7 @@ class AnuncioGlobal(ModeloBase):
         ordering = ["-inicia_en", "-creado_en"]
 
     def __str__(self):
+        """Devuelve el título y tipo legible del anuncio global."""
         return f"{self.titulo} ({self.get_tipo_display()})"
 
     @classmethod
@@ -259,6 +269,7 @@ class AnuncioGlobal(ModeloBase):
                 .order_by("-inicia_en")[:5]
             )
         except (OperationalError, ProgrammingError):
+            # Tolera consultas tempranas antes de aplicar migraciones de la tabla.
             return []
 
 
@@ -283,6 +294,7 @@ class FeatureFlag(ModeloBase):
         ]
 
     def __str__(self):
+        """Devuelve el negocio, código de función y estado ON/OFF del interruptor."""
         estado = "ON" if self.habilitado else "OFF"
         return f"{self.empresa} · {self.codigo} ({estado})"
 

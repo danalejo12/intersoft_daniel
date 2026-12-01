@@ -43,6 +43,7 @@ class Usuario(AbstractUser):
         ]
 
     def __str__(self):
+        """Representación legible del usuario usando nombre completo o correo."""
         return self.get_full_name() or self.email
 
 
@@ -58,6 +59,7 @@ class Permiso(ModeloBase):
         ordering = ["codigo"]
 
     def __str__(self):
+        """Representación legible del permiso por su código."""
         return self.codigo
 
 
@@ -78,6 +80,7 @@ class Rol(ModeloTenant):
         ]
 
     def __str__(self):
+        """Representación legible del rol por su nombre."""
         return self.nombre
 
 
@@ -100,17 +103,21 @@ class Membresia(ModeloBase):
         ]
 
     def __str__(self):
+        """Representación legible de la membresía con usuario, empresa y rol."""
         return f"{self.usuario} · {self.empresa} ({self.rol})"
 
     def clean(self):
+        """Valida que el rol asignado pertenezca a la misma empresa de la membresía."""
         # Regla de integridad: el rol debe pertenecer a la misma empresa de la membresía.
         if self.rol_id and self.empresa_id and self.rol.empresa_id != self.empresa_id:
             raise ValidationError({"rol": "El rol no pertenece a esta empresa."})
 
     @cached_property
     def codigos_permiso(self):
+        """Conjunto en caché con los códigos de permisos otorgados por el rol."""
         # Una sola consulta por petición; después se resuelve en memoria.
         return set(self.rol.permisos.values_list("codigo", flat=True))
 
     def tiene_permiso(self, codigo):
+        """Indica si el usuario posee el permiso solicitado (o si su rol es administrador)."""
         return self.rol.es_admin or codigo in self.codigos_permiso

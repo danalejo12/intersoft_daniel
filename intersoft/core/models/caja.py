@@ -35,10 +35,12 @@ class TurnoCaja(ModeloTenant):
         ]
 
     def __str__(self):
+        """Representación legible del turno con cajero y fecha de apertura."""
         return f"Caja de {self.cajero} · {self.creado_en:%d/%m/%Y %H:%M}"
 
     @property
     def abierto(self):
+        """Indica si el turno de caja continúa abierto (sin fecha de cierre)."""
         return self.cerrado_en is None
 
 
@@ -69,4 +71,5 @@ class PagoCaja(ModeloTenant):
         ]
 
     def __str__(self):
+        """Representación legible del pago con método y monto abonado."""
         return f"{self.get_metodo_display()} {self.monto}"

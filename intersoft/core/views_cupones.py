@@ -29,24 +29,29 @@ class CuponTiendaForm(forms.ModelForm):
         }
 
     def __init__(self, *args, **kwargs):
+        """Marca como opcionales el monto mínimo, límite de usos y fecha de vencimiento."""
         super().__init__(*args, **kwargs)
         self.fields["monto_minimo"].required = False
         self.fields["usos_maximos"].required = False
         self.fields["vence_en"].required = False
 
     def clean_codigo(self):
+        """Normaliza y valida que el código del cupón cumpla el formato comercial sin espacios."""
         codigo = validar_codigo_comercial(self.cleaned_data.get("codigo"), ejemplo="PROMO15")
         if not codigo:
             raise forms.ValidationError("Escribe un código sin espacios (ej.: PROMO15).")
         return codigo
 
     def clean_monto_minimo(self):
+        """Convierte un monto mínimo vacío en cero pesos."""
         return self.cleaned_data.get("monto_minimo") or Decimal("0.00")
 
     def clean(self):
+        """Valida que el porcentaje no supere 100% y que el vencimiento sea futuro."""
         datos = super().clean()
         tipo = datos.get("tipo")
         valor = datos.get("valor")
+        # Tope del 100% cuando el descuento es porcentual
         if tipo == CuponTienda.Tipo.PORCENTAJE and valor is not None and valor > Decimal("100"):
             self.add_error("valor", "Un descuento en porcentaje no puede superar el 100%.")
         vence = datos.get("vence_en")
@@ -74,11 +79,14 @@ class CuponesPanelView(PermisoRequeridoMixin, View):
         }
 
     def get(self, request):
+        """Renderiza el listado de cupones del negocio junto con métricas y formulario."""
         return render(request, self.template_name, self._contexto(request))
 
     def post(self, request):
+        """Atiende activación/desactivación, eliminación o creación atómica de cupones."""
         accion = request.POST.get("accion", "crear")
 
+        # Alternar estado activo/inactivo del cupón seleccionado
         if accion == "toggle":
             cupon = obtener_por_uuid_o_404(
                 CuponTienda.objects.de_empresa(request.empresa),
@@ -90,6 +98,7 @@ class CuponesPanelView(PermisoRequeridoMixin, View):
             messages.success(request, f"Cupón «{cupon.codigo}» {estado}.")
             return redirect("cupones_panel")
 
+        # Eliminar solo si el cupón nunca ha sido redimido para preservar historial
         if accion == "eliminar":
             cupon = obtener_por_uuid_o_404(
                 CuponTienda.objects.de_empresa(request.empresa),
@@ -109,6 +118,7 @@ class CuponesPanelView(PermisoRequeridoMixin, View):
 
         cupon = form.save(commit=False)
         cupon.empresa = request.empresa
+        # Captura códigos duplicados en la misma empresa usando transacción atómica
         try:
             with transaction.atomic():
                 cupon.save()

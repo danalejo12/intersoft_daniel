@@ -33,6 +33,7 @@ class MisPQRSListView(LoginRequiredMixin, View):
     template_name = "pqrs/comprador_lista.html"
 
     def get(self, request):
+        """Muestra el historial de PQRS radicadas por el usuario actual."""
         pqrs_lista = (
             PQRS.objects.filter(autor=request.user)
             .select_related("empresa", "pedido")
@@ -60,12 +61,15 @@ class RadicarPQRSCompradorView(LoginRequiredMixin, View):
         return initial
 
     def get(self, request):
+        """Renderiza el formulario de radicación con datos iniciales si viene de un pedido."""
         form = RadicarPQRSCompradorForm(usuario=request.user, initial=self._initial(request))
         return render(request, self.template_name, {"form": form})
 
     def post(self, request):
+        """Valida límite de frecuencia, procesa la radicación y redirige al detalle."""
         from core.rate_limit import respuesta_limite_excedido, verificar_limite
 
+        # Limita la frecuencia de radicación por usuario para evitar envíos masivos o spam.
         if not verificar_limite(request, ambito="pqrs_radicar", maximo=10, ventana_segundos=900, por_usuario=True):
             return respuesta_limite_excedido(
                 "Has radicado varias solicitudes en pocos minutos. Espera un momento antes de enviar otra."
@@ -97,6 +101,7 @@ class DetallePQRSCompradorView(LoginRequiredMixin, View):
     template_name = "pqrs/comprador_detalle.html"
 
     def _contexto(self, pqrs, msg_form=None, encuesta_form=None):
+        """Construye el contexto del detalle ocultando notas internas al comprador."""
         return {
             "pqrs": pqrs,
             "mensajes": pqrs.mensajes.filter(interno=False).select_related("autor"),
@@ -105,13 +110,16 @@ class DetallePQRSCompradorView(LoginRequiredMixin, View):
         }
 
     def get(self, request, pk):
+        """Muestra el detalle e hilo público de una PQRS perteneciente al comprador."""
         pqrs = get_object_or_404(PQRS.objects.select_related("empresa", "pedido"), pk=pk, autor=request.user)
         return render(request, self.template_name, self._contexto(pqrs))
 
     def post(self, request, pk):
+        """Procesa el envío de la encuesta de satisfacción o un nuevo mensaje público."""
         pqrs = get_object_or_404(PQRS.objects.select_related("empresa", "pedido"), pk=pk, autor=request.user)
         accion = (request.POST.get("accion") or "mensaje").strip()
 
+        # Bifurca según acción: encuesta de cierre o nuevo mensaje en el hilo.
         if accion == "encuesta":
             encuesta_form = EncuestaSatisfaccionForm(request.POST)
             if encuesta_form.is_valid():
@@ -124,6 +132,7 @@ class DetallePQRSCompradorView(LoginRequiredMixin, View):
                 return redirect("pqrs_detalle", pk=pqrs.pk)
             return render(request, self.template_name, self._contexto(pqrs, encuesta_form=encuesta_form))
 
+        # Impide agregar mensajes una vez cerrada la solicitud.
         if pqrs.estado == PQRS.Estado.CERRADA:
             messages.error(request, "Esta PQRS ya está cerrada y no admite nuevos mensajes.")
             return redirect("pqrs_detalle", pk=pqrs.pk)
@@ -149,6 +158,7 @@ class PanelPQRSListView(PermisoRequeridoMixin, View):
     template_name = "pqrs/panel_lista.html"
 
     def get(self, request):
+        """Lista las PQRS asociadas a la empresa activa del panel."""
         pqrs_lista = (
             PQRS.objects.filter(empresa=request.empresa)
             .select_related("autor", "pedido")
@@ -164,9 +174,11 @@ class PanelPQRSNuevaView(PermisoRequeridoMixin, View):
     template_name = "pqrs/panel_nueva.html"
 
     def get(self, request):
+        """Renderiza el formulario para radicar una PQRS hacia Intersoft."""
         return render(request, self.template_name, {"form": RadicarPQRSNegocioForm()})
 
     def post(self, request):
+        """Valida y radica una nueva PQRS de flujo A vinculada a la empresa del panel."""
         form = RadicarPQRSNegocioForm(request.POST, request.FILES)
         if form.is_valid():
             pqrs = radicar_pqrs(
@@ -205,6 +217,7 @@ class PanelPQRSDetalleView(PermisoRequeridoMixin, View):
         }
 
     def get(self, request, pk):
+        """Muestra el detalle de una PQRS filtrada por la empresa del usuario."""
         pqrs = get_object_or_404(
             PQRS.objects.select_related("autor", "pedido", "empresa"),
             pk=pk,
@@ -213,6 +226,7 @@ class PanelPQRSDetalleView(PermisoRequeridoMixin, View):
         return render(request, self.template_name, self._contexto(pqrs))
 
     def post(self, request, pk):
+        """Procesa encuesta (flujo A), cambio de estado (flujo B) o nuevo mensaje/nota."""
         pqrs = get_object_or_404(
             PQRS.objects.select_related("autor", "pedido", "empresa"),
             pk=pk,
@@ -221,6 +235,7 @@ class PanelPQRSDetalleView(PermisoRequeridoMixin, View):
         es_flujo_b = pqrs.flujo == PQRS.Flujo.COMPRADOR_NEGOCIO
         accion = (request.POST.get("accion") or "mensaje").strip()
 
+        # En flujo A el negocio actúa como solicitante y puede cerrar con encuesta.
         if accion == "encuesta" and not es_flujo_b:
             encuesta_form = EncuestaSatisfaccionForm(request.POST)
             if encuesta_form.is_valid():
@@ -233,6 +248,7 @@ class PanelPQRSDetalleView(PermisoRequeridoMixin, View):
                 return redirect("panel_pqrs_detalle", pk=pqrs.pk)
             return render(request, self.template_name, self._contexto(pqrs, encuesta_form=encuesta_form))
 
+        # En flujo B el negocio puede cambiar manualmente el estado dentro de valores permitidos.
         if accion == "cambiar_estado" and es_flujo_b:
             nuevo_estado = (request.POST.get("estado") or "").strip()
             if nuevo_estado in (PQRS.Estado.EN_TRAMITE, PQRS.Estado.RESPONDIDA, PQRS.Estado.CERRADA):
@@ -244,6 +260,7 @@ class PanelPQRSDetalleView(PermisoRequeridoMixin, View):
         if msg_form.is_valid():
             interno = bool(msg_form.cleaned_data.get("interno")) if es_flujo_b else False
             nuevo_estado = None
+            # Al responder públicamente en flujo B, pasa automáticamente a estado Respondida.
             if es_flujo_b and not interno and pqrs.estado in (PQRS.Estado.RADICADA, PQRS.Estado.EN_TRAMITE):
                 nuevo_estado = PQRS.Estado.RESPONDIDA
             agregar_mensaje_pqrs(
@@ -267,9 +284,11 @@ class PlataformaPQRSListView(PlataformaMixin, View):
     template_name = "pqrs/plataforma_lista.html"
 
     def get(self, request):
+        """Lista todas las PQRS con filtros por estado/flujo y prioridad visual a las escaladas."""
         estado = (request.GET.get("estado") or "").strip()
         flujo = (request.GET.get("flujo") or "").strip()
 
+        # Ordena primero las PQRS escaladas, luego por vencimiento más próximo.
         qs = (
             PQRS.objects.select_related("empresa", "autor", "asignado_a", "pedido")
             .annotate(
@@ -305,6 +324,7 @@ class PlataformaPQRSDetalleView(PlataformaMixin, View):
     template_name = "pqrs/plataforma_detalle.html"
 
     def _contexto(self, pqrs, msg_form=None, gestion_form=None):
+        """Construye el contexto completo de gestión de plataforma incluyendo notas internas."""
         return {
             "pqrs": pqrs,
             "mensajes": pqrs.mensajes.select_related("autor"),
@@ -320,13 +340,16 @@ class PlataformaPQRSDetalleView(PlataformaMixin, View):
         }
 
     def get(self, request, pk):
+        """Muestra el detalle global de una PQRS en la consola de plataforma."""
         pqrs = get_object_or_404(PQRS.objects.select_related("empresa", "autor", "asignado_a", "pedido"), pk=pk)
         return render(request, self.template_name, self._contexto(pqrs))
 
     def post(self, request, pk):
+        """Actualiza gestión (estado/prioridad/asignado) o registra respuesta con auditoría."""
         pqrs = get_object_or_404(PQRS.objects.select_related("empresa", "autor", "asignado_a", "pedido"), pk=pk)
         accion = (request.POST.get("accion") or "mensaje").strip()
 
+        # Bifurca entre actualización administrativa de la PQRS y envío de mensaje/nota.
         if accion == "gestionar":
             gestion_form = GestionPQRSPlataformaForm(request.POST)
             if gestion_form.is_valid():
@@ -358,6 +381,7 @@ class PlataformaPQRSDetalleView(PlataformaMixin, View):
         if msg_form.is_valid():
             interno = bool(msg_form.cleaned_data.get("interno"))
             nuevo_estado = None
+            # Una respuesta pública desde plataforma marca como Respondida cualquier PQRS pendiente o escalada.
             if not interno and pqrs.estado in (PQRS.Estado.RADICADA, PQRS.Estado.EN_TRAMITE, PQRS.Estado.ESCALADA):
                 nuevo_estado = PQRS.Estado.RESPONDIDA
             agregar_mensaje_pqrs(

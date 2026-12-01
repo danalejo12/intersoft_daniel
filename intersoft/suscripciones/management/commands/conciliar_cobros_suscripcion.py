@@ -11,6 +11,7 @@ class Command(BaseCommand):
     help = "Concilia con Wompi los cobros de planes pendientes. Es seguro ejecutarlo varias veces."
 
     def handle(self, *args, **options):
+        """Ejecuta la conciliación de cobros pendientes y muestra el resumen por consola."""
         resultados = conciliar_pendientes()
         self.stdout.write(
             f"Aprobados: {resultados['aprobado']} · Rechazados: {resultados['rechazado']} · "

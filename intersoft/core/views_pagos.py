@@ -20,15 +20,18 @@ PERMISO = "pagos.configurar"
 
 
 def configuracion_de(empresa) -> ConfiguracionPagos | None:
+    """Retorna la configuración de Wompi asociada a la empresa o None si aún no existe."""
     return ConfiguracionPagos.objects.de_empresa(empresa).first()
 
 
 def auditar(request, accion, campos=()):
+    """Registra una entrada en el log de auditoría de configuración de pagos."""
     AuditoriaPagos.objects.create(empresa=request.empresa, usuario=request.user,
                                   accion=accion, campos=list(campos))
 
 
 def bloquear_negocio(request):
+    """Adquiere un bloqueo de fila sobre la empresa para serializar cambios de pasarela."""
     Empresa.objects.select_for_update().get(pk=request.empresa.pk)
 
 
@@ -54,11 +57,13 @@ class PagosNegocioView(PagosBaseView):
     template_name = "core/negocio/pagos.html"
 
     def get(self, request, *args, **kwargs):
+        """Muestra la configuración actual de pagos y tarifas de la empresa."""
         config = configuracion_de(request.empresa)
         return self.mostrar(config, ConfiguracionPagosForm(instance=config))
 
     @transaction.atomic
     def post(self, request, *args, **kwargs):
+        """Guarda llaves cifradas o tarifas de Wompi rotando la revisión cuando cambian las llaves."""
         bloquear_negocio(request)
         config = configuracion_de(request.empresa) or ConfiguracionPagos(empresa=request.empresa)
         form = ConfiguracionPagosForm(request.POST, instance=config)
@@ -67,6 +72,7 @@ class PagosNegocioView(PagosBaseView):
         cambio_llaves = form.cambio_llaves
         config = form.save(commit=False)
         if cambio_llaves:
+            # Una nueva revisión invalida verificaciones previas en curso con llaves anteriores
             config.revision = uuid.uuid4()
         config.actualizada_por = request.user
         config.save()
@@ -92,6 +98,7 @@ class VerificarPagosView(PagosBaseView):
     http_method_names = ["post"]
 
     def post(self, request, *args, **kwargs):
+        """Valida las llaves contra la API de Wompi respetando cooldown y consistencia de revisión."""
         config = self.config_o_aviso()
         if config is None:
             return redirect("negocio_pagos")
@@ -111,6 +118,7 @@ class VerificarPagosView(PagosBaseView):
             return redirect("negocio_pagos")
         with transaction.atomic():
             bloquear_negocio(request)
+            # Solo persiste el resultado si nadie modificó las llaves ni lanzó otra verificación mientras consultábamos a Wompi
             actual = ConfiguracionPagos.objects.filter(pk=config.pk, revision=config.revision,
                                                        ultimo_intento_verificacion=ahora)
             if not actual.exists():
@@ -138,6 +146,7 @@ class ActivarPagosView(PagosBaseView):
 
     @transaction.atomic
     def post(self, request, *args, **kwargs):
+        """Habilita o pausa el cobro con la cuenta propia de Wompi si las llaves están verificadas."""
         bloquear_negocio(request)
         config = self.config_o_aviso()
         if config is None:
@@ -163,6 +172,7 @@ class EliminarPagosView(PagosBaseView):
 
     @transaction.atomic
     def post(self, request, *args, **kwargs):
+        """Elimina la configuración de llaves de Wompi del negocio y registra la auditoría."""
         bloquear_negocio(request)
         borrados, _ = ConfiguracionPagos.objects.de_empresa(request.empresa).delete()
         if borrados:

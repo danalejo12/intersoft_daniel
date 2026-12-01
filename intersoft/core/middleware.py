@@ -15,21 +15,25 @@ class _MembresiaSoporteVirtual:
     """Membresía virtual de solo sesión para que el equipo de soporte navegue el /panel/ de una empresa."""
 
     def __init__(self, empresa):
+        """Inicializa la membresía virtual asociada a la empresa inspeccionada y su rol de soporte."""
         self.empresa = empresa
         self.empresa_id = empresa.id
         self.rol = _RolSoporteVirtual()
 
     def tiene_permiso(self, _codigo: str) -> bool:
+        """Concede acceso de lectura a cualquier código de permiso del panel durante el modo soporte."""
         return True
 
 
 class TenantMiddleware:
     """Pone en cada petición la empresa activa (`request.empresa`) y la membresía del usuario en ella."""
     def __init__(self, get_response):
+        """Guarda el siguiente callable en la cadena de middlewares de Django."""
         # Django lo ejecuta UNA vez al arrancar el servidor
         self.get_response = get_response
 
     def __call__(self, request):
+        r"""Sanea bytes NUL en querystring, resuelve empresa/membresía o modo soporte y delega la petición."""
         # Limpieza transversal de bytes NUL (\x00) en querystring para evitar HTTP 500 en PostgreSQL (QA-01)
         if any("\x00" in k or any("\x00" in v for v in vals) for k, vals in request.GET.lists()):
             copia = request.GET.copy()
@@ -50,6 +54,7 @@ class TenantMiddleware:
         request.soporte_solo_lectura = False
 
         if request.user.is_authenticated:
+            # Prioriza modo soporte si el personal autorizado activó inspección de empresa
             if self._aplicar_modo_soporte(request):
                 if (
                     request.soporte_solo_lectura
@@ -128,12 +133,15 @@ class ContentSecurityPolicyMiddleware:
     """Agrega cabeceras de seguridad HTTP: CSP (sin 'unsafe-inline' en scripts), Permissions-Policy y COOP."""
 
     def __init__(self, get_response):
+        """Almacena el callable siguiente de la pila de middlewares."""
         self.get_response = get_response
 
     def __call__(self, request):
+        """Añade cabeceras de seguridad y CSP a respuestas HTML fuera de la documentación de API."""
         response = self.get_response(request)
         ruta = request.path_info or request.path
         tipo = (response.get("Content-Type") or "").lower()
+        # Aplica políticas de permisos, referencia y COOP únicamente sobre respuestas HTML
         if "text/html" in tipo:
             if "Permissions-Policy" not in response:
                 camara = "(self)" if ruta.startswith("/panel/pos/") else "()"

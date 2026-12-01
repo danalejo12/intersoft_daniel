@@ -11,6 +11,7 @@ def _sanitizar_detalle(detalle) -> dict:
     limpio = {}
     for k, v in detalle.items():
         clave_str = str(k).lower()
+        # Omite cualquier clave cuyo nombre sugiera credenciales o secretos.
         if any(p in clave_str for p in CLAVES_SENSIBLES):
             continue
         limpio[str(k)] = v
@@ -24,6 +25,7 @@ def _obtener_ip(request) -> str | None:
     from core.ratelimit import obtener_ip_cliente
 
     ip = obtener_ip_cliente(request)
+    # Normaliza direcciones vacías o comodín para almacenar NULL en el campo IP.
     return None if ip in ("", "0.0.0.0") else ip
 
 
@@ -38,6 +40,7 @@ def registrar(
     ip: str | None = None,
 ) -> AuditoriaPlataforma:
     """Registra una acción en la bitácora de auditoría sin almacenar secretos."""
+    # Trunca identificadores a la longitud máxima del modelo y sanitiza el payload JSON.
     return AuditoriaPlataforma.objects.create(
         actor=actor if getattr(actor, "is_authenticated", False) else None,
         accion=str(accion)[:80],

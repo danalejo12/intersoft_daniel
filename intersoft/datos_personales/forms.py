@@ -27,6 +27,7 @@ class SolicitudDatosForm(forms.ModelForm):
         widgets = {"detalle": forms.Textarea(attrs={"rows": 3, "maxlength": 2000})}
 
     def __init__(self, *args, **kwargs):
+        """Agrega un marcador inicial vacío al selector de tipo de solicitud."""
         super().__init__(*args, **kwargs)
         self.fields["tipo"].choices = [("", "Selecciona una opción")] + list(SolicitudDatos.Tipo.choices)
 

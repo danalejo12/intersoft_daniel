@@ -54,6 +54,7 @@ class RequiereFeature(BasePermission):
     """
 
     def __init__(self, feature: str):
+        """Configura el permiso con el código de funcionalidad requerida y el mensaje de error."""
         self.feature = feature
         self.message = {
             "code": "feature_not_available",
@@ -62,6 +63,7 @@ class RequiereFeature(BasePermission):
         }
 
     def __call__(self):
+        """Devuelve la instancia configurada para compatibilidad con permission_classes de DRF."""
         # DRF instancia cada elemento de permission_classes llamando `perm()`.
         # Al devolver `self`, `RequiereFeature("pos")` funciona tanto como clase en
         # `permission_classes = [RequiereFeature("pos")]` como instancia directa.

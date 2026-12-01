@@ -44,6 +44,7 @@ class DowngradeNoPermitido(ValidationError):
     """Se lanza cuando una empresa intenta bajar a un plan cuyos límites son menores a su uso actual."""
 
     def __init__(self, mensaje, *, excesos=None):
+        """Inicializa la excepción conservando el detalle de excesos por recurso."""
         super().__init__(mensaje)
         self.excesos = excesos or {}
 
@@ -320,6 +321,7 @@ def verificar_vencimientos() -> dict:
     activas_vencidas = 0
 
     for sub_id in vencidas_ids:
+        # Bloqueo por fila e idempotencia: revalida estado y fecha antes de migrar a gratis
         with transaction.atomic():
             sub = (
                 Suscripcion.objects.select_for_update()
@@ -399,6 +401,7 @@ def otorgar_cortesia(
         es_pago = plan_destino.precio_mensual > Decimal("0.00") or plan_destino.precio_anual > Decimal("0.00")
         suscripcion.plan = plan_destino
         suscripcion.estado = Suscripcion.Estado.ACTIVA
+        # Si se extiende el mismo plan vigente, suma días sobre su vencimiento actual
         if dias_num is not None:
             base = (
                 suscripcion.vence_en
@@ -481,6 +484,7 @@ def enviar_recordatorios_vencimiento(ahora=None, base_url: str = "") -> int:
         if dias_restantes not in DIAS_RECORDATORIO_VENCIMIENTO:
             continue
 
+        # Registra el envío antes de mandar correo para garantizar idempotencia entre corridas
         _, creado = RecordatorioVencimiento.objects.get_or_create(
             suscripcion=sub,
             dias_antes=dias_restantes,

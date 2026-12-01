@@ -26,6 +26,7 @@ class LimitePlanExcedido(APIException):
     default_code = "plan_limit_reached"
 
     def __init__(self, *, recurso: str, limite: int, plan_actual: str, plan_sugerido: str | None):
+        """Inicializa la excepción con el recurso, límite, plan actual y plan sugerido."""
         self.recurso = recurso
         self.limite = limite
         self.plan_actual = plan_actual

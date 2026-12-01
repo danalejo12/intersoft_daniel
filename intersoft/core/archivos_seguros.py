@@ -32,12 +32,16 @@ def _leer_cabecera(archivo, n: int = 16) -> bytes:
 
 def _firma_imagen_valida(cabecera: bytes) -> bool:
     """Comprueba magic bytes reales para JPEG, PNG, WEBP o GIF."""
+    # JPEG inicia con marcador SOI (FF D8 FF)
     if cabecera.startswith(b"\xff\xd8\xff"):
         return True
+    # PNG inicia con firma fija de 8 bytes
     if cabecera.startswith(b"\x89PNG\r\n\x1a\n"):
         return True
+    # GIF87a y GIF89a
     if cabecera.startswith((b"GIF87a", b"GIF89a")):
         return True
+    # WEBP usa contenedor RIFF con identificador WEBP en bytes 8..12
     if len(cabecera) >= 12 and cabecera[:4] == b"RIFF" and cabecera[8:12] == b"WEBP":
         return True
     return False
@@ -47,6 +51,7 @@ def validar_firma_archivo(archivo, *, permitir_pdf: bool = False, max_bytes: int
     """Valida extensión, tamaño y firma binaria real (magic bytes + Pillow) contra archivos falsificados."""
     if not archivo:
         return
+    # Validación temprana de extensión y tamaño antes de leer bytes
     nombre = getattr(archivo, "name", "") or ""
     ext = os.path.splitext(nombre)[1].lower()
     permitidas = EXTENSIONES_IMAGEN | (EXTENSIONES_PDF if permitir_pdf else set())
@@ -58,6 +63,7 @@ def validar_firma_archivo(archivo, *, permitir_pdf: bool = False, max_bytes: int
         mb = max_bytes // (1024 * 1024)
         raise ValidationError(f"El archivo supera el tamaño máximo permitido de {mb} MB.")
 
+    # Verificación de firma binaria real para evitar extensiones renombradas
     cabecera = _leer_cabecera(archivo, 16)
     if ext == ".pdf":
         if not cabecera.startswith(b"%PDF-"):
@@ -67,6 +73,7 @@ def validar_firma_archivo(archivo, *, permitir_pdf: bool = False, max_bytes: int
     if not _firma_imagen_valida(cabecera):
         raise ValidationError("El archivo no corresponde a una imagen real válida.")
 
+    # Decodificación estructural con Pillow y restauración del puntero original
     pos = archivo.tell() if hasattr(archivo, "tell") else 0
     try:
         if hasattr(archivo, "seek"):
@@ -87,6 +94,7 @@ def sanitizar_imagen(archivo, *, max_lado: int = 2000):
     nombre = getattr(archivo, "name", "") or "imagen.jpg"
     ext = os.path.splitext(nombre)[1].lower()
     formato = FORMATOS_PIL_POR_EXT.get(ext)
+    # Se omiten formatos no soportados y GIF para no perder animación de cuadros
     if not formato or formato == "GIF":
         return archivo
 
@@ -95,9 +103,11 @@ def sanitizar_imagen(archivo, *, max_lado: int = 2000):
         if hasattr(archivo, "seek"):
             archivo.seek(0)
         with Image.open(archivo) as original:
+            # Aplica orientación EXIF antes de recodificar sin metadatos
             limpia = ImageOps.exif_transpose(original)
             if limpia.width > max_lado or limpia.height > max_lado:
                 limpia.thumbnail((max_lado, max_lado), Image.Resampling.LANCZOS)
+            # JPEG no soporta canal alfa ni paleta indexada
             if formato == "JPEG" and limpia.mode not in ("RGB", "L"):
                 limpia = limpia.convert("RGB")
             salida = io.BytesIO()

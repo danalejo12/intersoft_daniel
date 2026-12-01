@@ -275,6 +275,7 @@ class ContrasenaSeguraValidator:
     def validate(self, password, user=None):
         """Lanza ValidationError si la contraseña es común en español, repetida o una secuencia."""
         texto = _normalizar(password or "")
+        # Quita números y símbolos para detectar palabras comunes camufladas (ej. «clave123»)
         base = re.sub(r"[^a-z]", "", texto)
         if texto in CONTRASENAS_COMUNES_ES or (len(base) >= 3 and base in CONTRASENAS_COMUNES_ES):
             raise ValidationError(
@@ -286,6 +287,7 @@ class ContrasenaSeguraValidator:
                 "La contraseña no puede repetir el mismo carácter. Mezcla letras, números y símbolos.",
                 code="contrasena_repetida",
             )
+        # Revisa secuencias directas o invertidas de 6 caracteres en teclado o alfanuméricas
         compacta = re.sub(r"[^a-z0-9]", "", texto)
         if len(compacta) >= 6 and any(compacta[:6] in sec or compacta[:6] in sec[::-1] for sec in self.SECUENCIAS):
             raise ValidationError(

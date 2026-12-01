@@ -31,6 +31,7 @@ def _ultimos_meses(ahora, cantidad: int = 6) -> list[tuple[int, int]]:
     anio = ahora.year
     mes = ahora.month
     resultado = []
+    # Retrocede mes a mes cruzando cambios de año y luego invierte el orden cronológico.
     for _ in range(cantidad):
         resultado.append((anio, mes))
         mes -= 1
@@ -47,6 +48,7 @@ def calcular_metricas_saas(ahora=None) -> dict:
     hace_30d = ahora - timedelta(days=30)
     en_7d = ahora + timedelta(days=7)
 
+    # Calcula el ingreso mensual recurrente (MRR) normalizando planes anuales y aplicando descuentos.
     suscripciones_pagas = (
         Suscripcion.objects.select_related("plan")
         .filter(empresa__activa=True, estado=Suscripcion.Estado.ACTIVA)
@@ -73,6 +75,7 @@ def calcular_metricas_saas(ahora=None) -> dict:
         estado=Suscripcion.Estado.TRIAL,
     ).count()
 
+    # Tasa de conversión de prueba a plan pago en los últimos 30 días sobre el universo total de trials.
     convertidos_ids = set(
         HistorialSuscripcion.objects.filter(
             fecha__gte=hace_30d,
@@ -105,6 +108,7 @@ def calcular_metricas_saas(ahora=None) -> dict:
         else Decimal("0.0")
     )
 
+    # Suscripciones en prueba o activas cuyo vencimiento ocurre dentro de los próximos 7 días.
     vencimientos_qs = (
         Suscripcion.objects.select_related("empresa", "plan")
         .filter(
@@ -118,6 +122,7 @@ def calcular_metricas_saas(ahora=None) -> dict:
     total_vencimientos_7d = vencimientos_qs.count()
     vencimientos_7d = list(vencimientos_qs[:20])
 
+    # Agrega cobros aprobados de los últimos 6 meses calendario usando fecha de resolución o creación.
     meses = _ultimos_meses(ahora, 6)
     primer_anio, primer_mes = meses[0]
     inicio_ventana = timezone.make_aware(
@@ -158,6 +163,7 @@ def calcular_metricas_saas(ahora=None) -> dict:
             }
         )
 
+    # Normaliza la altura porcentual de cada barra respecto al mes máximo (mínimo visible 6%).
     if max_ingreso > Decimal("0.00"):
         for item in ingresos_por_mes:
             if item["total"] > Decimal("0.00"):

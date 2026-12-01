@@ -28,6 +28,7 @@ class AutorizacionDatos(ModeloBase):
         ordering = ["-aceptada_en"]
 
     def __str__(self):
+        """Representación legible con titular, versión de política y estado."""
         estado = "revocada" if self.revocada_en else "vigente"
         return f"{self.usuario} · política {self.version_politica} · {estado}"
 
@@ -46,6 +47,7 @@ class SecuenciaSolicitudDatos(ModeloBase):
 def generar_radicado(anio=None) -> str:
     """Radicado único y consecutivo por año; seguro ante peticiones simultáneas."""
     anio = anio or timezone.localdate().year
+    # Bloquea la fila del año en transacción para evitar radicados duplicados bajo concurrencia.
     with transaction.atomic():
         secuencia, _ = SecuenciaSolicitudDatos.objects.select_for_update().get_or_create(anio=anio)
         secuencia.ultimo += 1
@@ -60,6 +62,8 @@ class SolicitudDatos(ModeloBase):
     Reclamos (actualizar, rectificar, revocar, suprimir): 15 días hábiles, prorrogables 8 (art. 15)."""
 
     class Tipo(models.TextChoices):
+        """Tipos de consulta o reclamo que puede radicar el titular."""
+
         CONOCER = "conocer", "Conocer qué datos tienen de mí"
         PRUEBA = "prueba", "Prueba de la autorización que di"
         ACTUALIZAR = "actualizar", "Actualizar mis datos"
@@ -68,6 +72,8 @@ class SolicitudDatos(ModeloBase):
         SUPRIMIR = "suprimir", "Suprimir (eliminar) mis datos"
 
     class Estado(models.TextChoices):
+        """Estados del flujo de atención de la solicitud."""
+
         RADICADA = "radicada", "Radicada"
         EN_TRAMITE = "en_tramite", "En trámite"
         RESPONDIDA = "respondida", "Respondida"
@@ -94,6 +100,7 @@ class SolicitudDatos(ModeloBase):
         ordering = ["-creado_en"]
 
     def __str__(self):
+        """Representación legible con radicado y tipo de solicitud."""
         return f"{self.radicado} · {self.get_tipo_display()}"
 
     @property

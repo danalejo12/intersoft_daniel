@@ -51,6 +51,7 @@ class Orden(ModeloBase):
         ordering = ["-creado_en"]
 
     def __str__(self):
+        """Representación legible de la orden con el prefijo de su UUID."""
         return f"Orden {str(self.pk)[:8]}"
 
 
@@ -94,10 +95,12 @@ class CuponTienda(ModeloTenant):
         ]
 
     def save(self, *args, **kwargs):
+        """Normaliza el código del cupón en mayúsculas y sin espacios antes de guardar."""
         self.codigo = (self.codigo or "").strip().upper()
         super().save(*args, **kwargs)
 
     def __str__(self):
+        """Representación legible del cupón con código y valor del descuento."""
         sufijo = f"{self.valor}%" if self.tipo == self.Tipo.PORCENTAJE else f"${self.valor}"
         return f"{self.codigo} ({sufijo})"
 
@@ -137,6 +140,7 @@ class CuponTienda(ModeloTenant):
         if total_productos <= 0:
             return Decimal("0.00")
         if self.tipo == self.Tipo.PORCENTAJE:
+            # Limita el porcentaje al 100 % para evitar descuentos mayores al subtotal.
             porcentaje = min(self.valor, Decimal("100"))
             bruto = (total_productos * porcentaje / Decimal("100")).quantize(CENTAVOS)
         else:
@@ -257,6 +261,7 @@ class Pedido(ModeloTenant):
         ]
 
     def __str__(self):
+        """Representación legible del pedido con número y nombre del comprador."""
         return f"Pedido {self.numero} de {self.nombre}"
 
     @property
@@ -277,6 +282,7 @@ class Pedido(ModeloTenant):
 
     @property
     def puede_renovar(self):
+        """Indica si el pedido de pago directo aún admite renovar su tiempo de reserva."""
         return (
             self.pago_directo and self.estado in (self.Estado.PENDIENTE, self.Estado.VENCIDO)
             and self.renovaciones < settings.PEDIDO_MAX_RENOVACIONES
@@ -284,6 +290,7 @@ class Pedido(ModeloTenant):
 
     @property
     def primer_nombre(self):
+        """Primer nombre del comprador para personalizar mensajes y saludos."""
         return self.nombre.split()[0]
 
     @property
@@ -303,6 +310,7 @@ class Pedido(ModeloTenant):
             return ""
         clave = _normalizar_transportadora(self.transportadora)
         plantilla = TRANSPORTADORAS_RASTREO.get(clave)
+        # Si no hay coincidencia exacta, busca si el nombre conocido está contenido en la cadena.
         if not plantilla:
             for nombre, url in TRANSPORTADORAS_RASTREO.items():
                 if nombre in clave:
@@ -348,6 +356,7 @@ class DetallePedido(ModeloTenant):
         ]
 
     def __str__(self):
+        """Representación legible de la línea con cantidad y producto."""
         return f"{self.cantidad} × {self.producto}"
 
 
@@ -369,6 +378,7 @@ class Comentario(ModeloTenant):
         ]
 
     def __str__(self):
+        """Representación legible del comentario con producto y calificación."""
         return f"{self.producto} · {self.calificacion}/5"
 
     @property
@@ -400,6 +410,7 @@ class Favorito(ModeloBase):
         ]
 
     def __str__(self):
+        """Representación legible del favorito con usuario y producto."""
         return f"{self.usuario} ♥ {self.producto}"
 
 
@@ -424,6 +435,7 @@ class ItemCarrito(ModeloBase):
         ]
 
     def __str__(self):
+        """Representación legible del ítem del carrito con usuario, cantidad y producto."""
         return f"{self.usuario} · {self.cantidad} × {self.producto}"
 
 
@@ -457,5 +469,6 @@ class AvisoStock(ModeloBase):
         ]
 
     def __str__(self):
+        """Representación legible de la suscripción de aviso de stock."""
         return f"Aviso stock {self.producto} → {self.email}"
 

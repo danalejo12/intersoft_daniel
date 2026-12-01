@@ -78,6 +78,7 @@ def sumar_dias_habiles(inicio: datetime, dias_habiles: int, festivos=None) -> da
         return inicio
     actual = inicio
     restantes = dias_habiles
+    # Avanza día calendario a día calendario descontando solo los hábiles.
     while restantes > 0:
         actual += timedelta(days=1)
         if es_dia_habil(actual.date(), festivos=festivos):
@@ -90,6 +91,7 @@ def dias_habiles_restantes(fecha_limite: datetime, ahora: datetime | None = None
     ahora = ahora or timezone.now()
     if ahora > fecha_limite:
         return -1
+    # Compara fechas locales para contar días completos entre hoy y el límite.
     hoy = timezone.localdate(ahora)
     limite = timezone.localdate(fecha_limite)
     if hoy >= limite:
@@ -105,6 +107,7 @@ def dias_habiles_restantes(fecha_limite: datetime, ahora: datetime | None = None
 
 def semaforo_pqrs(pqrs, ahora: datetime | None = None, festivos=None) -> str:
     """Devuelve 'verde', 'amarillo' (<=2 días hábiles) o 'rojo' (vencida)."""
+    # Las PQRS ya respondidas o cerradas siempre muestran estado verde.
     if pqrs.estado in ("respondida", "cerrada"):
         return "verde"
     ahora = ahora or timezone.now()

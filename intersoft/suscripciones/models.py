@@ -63,6 +63,7 @@ class Plan(ModeloBase):
         ordering = ["orden", "precio_mensual"]
 
     def __str__(self):
+        """Devuelve el nombre y código del plan."""
         return f"{self.nombre} ({self.codigo})"
 
 
@@ -127,6 +128,7 @@ class Suscripcion(ModeloBase):
         ordering = ["-creado_en"]
 
     def __str__(self):
+        """Devuelve una representación legible con empresa, plan y estado."""
         return f"{self.empresa} · {self.plan.nombre} ({self.estado})"
 
     def puede(self, feature: str) -> bool:
@@ -136,6 +138,7 @@ class Suscripcion(ModeloBase):
         from django.db import OperationalError, ProgrammingError
         from plataforma.models import FeatureFlag
 
+        # Prioriza la anulación por empresa (FeatureFlag) antes de consultar las features del plan
         try:
             flag = FeatureFlag.objects.filter(empresa_id=self.empresa_id, codigo=feature).only("habilitado").first()
             if flag is not None:
@@ -201,6 +204,7 @@ class HistorialSuscripcion(ModeloBase):
         ordering = ["-fecha", "-creado_en"]
 
     def __str__(self):
+        """Devuelve la transición de plan y estado asociada a la empresa."""
         anterior = self.plan_anterior.codigo if self.plan_anterior else "ninguno"
         return f"{self.suscripcion.empresa} · {anterior} -> {self.plan_nuevo.codigo} ({self.estado_nuevo})"
 
@@ -256,10 +260,12 @@ class CobroSuscripcion(ModeloBase):
         indexes = [models.Index(fields=["empresa", "-creado_en"], name="ix_cobro_sus_empresa_fecha")]
 
     def __str__(self):
+        """Devuelve la referencia, empresa, plan y estado del cobro."""
         return f"{self.referencia} · {self.empresa} · {self.plan.codigo} ({self.estado})"
 
     @property
     def monto_centavos(self) -> int:
+        """Convierte el monto en pesos a centavos enteros para Wompi."""
         return int((self.monto * 100).to_integral_value())
 
 
@@ -278,6 +284,7 @@ class ConfiguracionSuscripciones(ModeloBase):
         verbose_name_plural = "configuraciones de suscripciones"
 
     def __str__(self):
+        """Devuelve la configuración actual con el tope de cupos de fundador."""
         return f"Configuración de suscripciones (cupos fundador: {self.cupos_fundador})"
 
     @classmethod
@@ -326,9 +333,11 @@ class CuponPlan(ModeloBase):
         ordering = ["-creado_en"]
 
     def __str__(self):
+        """Devuelve el código del cupón junto con su tipo y valor."""
         return f"{self.codigo} ({self.get_tipo_display()}: {self.valor})"
 
     def save(self, *args, **kwargs):
+        """Normaliza el código en mayúsculas y sin espacios antes de guardar."""
         self.codigo = (self.codigo or "").strip().upper()
         super().save(*args, **kwargs)
 

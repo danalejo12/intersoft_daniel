@@ -16,6 +16,7 @@ from .models import Pedido
 
 
 def _puede_reembolsar(membresia):
+    """Indica si la membresía cuenta con algún permiso habilitado para reembolsos o dispersión."""
     return any(
         membresia.tiene_permiso(p)
         for p in ("facturas.anular", "ventas.anular", "tesoreria.gestionar")
@@ -23,6 +24,7 @@ def _puede_reembolsar(membresia):
 
 
 def _puede_gestionar_envio(membresia):
+    """Indica si la membresía puede actualizar el estado logístico y guía de despacho."""
     return any(
         membresia.tiene_permiso(p)
         for p in ("ventas.crear", "inventario.movimientos", "facturas.anular", "ventas.anular")
@@ -35,6 +37,7 @@ class AccesoPedidosPanelMixin(TenantMixin):
     permisos_requeridos = ("ventas.ver", "inventario.movimientos")
 
     def dispatch(self, request, *args, **kwargs):
+        """Valida que la membresía posea al menos uno de los permisos requeridos para el panel de pedidos."""
         membresia = getattr(request, "membresia", None)
         if membresia and not any(membresia.tiene_permiso(p) for p in self.permisos_requeridos):
             raise PermissionDenied("No tienes permiso para esta acción.")
@@ -49,6 +52,7 @@ class PedidoPanelListView(AccesoPedidosPanelMixin, ListView):
     paginate_by = 20
 
     def get_queryset(self):
+        """Obtiene los pedidos de la empresa filtrando por estado de pago, envío y búsqueda."""
         queryset = (
             super()
             .get_queryset()
@@ -77,10 +81,12 @@ class PedidoPanelListView(AccesoPedidosPanelMixin, ListView):
         return queryset
 
     def get_context_data(self, **kwargs):
+        """Calcula resumen financiero de liquidación, conteos operativos y filtros activos."""
         contexto = super().get_context_data(**kwargs)
         empresa = self.request.empresa
         todos = Pedido.objects.de_empresa(empresa)
         pagados = todos.filter(estado=Pedido.Estado.PAGADO)
+        # Agrega totales de pedidos pagados para el tablero de liquidación del comercio
         resumen = pagados.aggregate(
             bruto=Sum("total"),
             subtotal=Sum("subtotal"),
@@ -130,6 +136,7 @@ class PedidoPanelExportarExcelView(AccesoPedidosPanelMixin, View):
     """Exporta a Excel (.xlsx) los pedidos del marketplace filtrados."""
 
     def get(self, request):
+        """Reutiliza los filtros del listado para generar y descargar el Excel de pedidos."""
         vista = PedidoPanelListView()
         vista.request = request
         pedidos = vista.get_queryset()
@@ -149,6 +156,7 @@ class PedidoPanelDetailView(AccesoPedidosPanelMixin, DetailView):
     context_object_name = "pedido"
 
     def get_queryset(self):
+        """Precarga relaciones del pedido, líneas con producto e intentos de pago."""
         return (
             super()
             .get_queryset()
@@ -157,6 +165,7 @@ class PedidoPanelDetailView(AccesoPedidosPanelMixin, DetailView):
         )
 
     def get_context_data(self, **kwargs):
+        """Incluye capacidades de reembolso/envío y catálogos de estados para formularios."""
         contexto = super().get_context_data(**kwargs)
         membresia = self.request.membresia
         contexto["puede_reembolsar"] = _puede_reembolsar(membresia)
@@ -166,6 +175,7 @@ class PedidoPanelDetailView(AccesoPedidosPanelMixin, DetailView):
         return contexto
 
     def post(self, request, *args, **kwargs):
+        """Procesa acciones de reembolso, actualización de envío o registro de dispersión."""
         pedido = self.get_object()
         membresia = request.membresia
         accion = (request.POST.get("accion") or "").strip()

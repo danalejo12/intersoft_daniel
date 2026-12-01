@@ -19,6 +19,7 @@ class IdsPropiosMixin:
     prefijo_ids = ""
 
     def __init__(self, *args, **kwargs):
+        """Configura `auto_id` con el prefijo del formulario para evitar colisiones de IDs en el DOM."""
         if self.prefijo_ids:
             kwargs.setdefault("auto_id", f"{self.prefijo_ids}_%s")
         super().__init__(*args, **kwargs)
@@ -84,11 +85,13 @@ class ConfiguracionCobroPlataformaForm(IdsPropiosMixin, forms.ModelForm):
         }
 
     def clean(self):
+        """Valida formato y coherencia de entorno de las llaves y exige los campos obligatorios al activar cobros."""
         datos = super().clean()
         modo = datos.get("modo")
         publica = (datos.get("llave_publica") or "").strip()
         datos["llave_publica"] = publica
 
+        # Verifica que la llave pública tenga prefijo válido y coincida con el modo elegido.
         if publica:
             modo_pub = modo_de_llave("llave_publica", publica)
             if modo_pub is None:
@@ -96,6 +99,7 @@ class ConfiguracionCobroPlataformaForm(IdsPropiosMixin, forms.ModelForm):
             elif modo and modo_pub != modo:
                 self.add_error("llave_publica", f"La llave pública no corresponde al modo {modo}.")
 
+        # Valida únicamente los secretos ingresados (vacío conserva el secreto cifrado previo).
         for campo in ("llave_privada", "secreto_integridad", "secreto_eventos"):
             valor = (datos.get(campo) or "").strip()
             datos[campo] = valor
@@ -106,6 +110,7 @@ class ConfiguracionCobroPlataformaForm(IdsPropiosMixin, forms.ModelForm):
                 elif modo and modo_val != modo:
                     self.add_error(campo, f"Este secreto no corresponde al modo {modo}.")
 
+        # Al activar el cobro de planes exige llave pública y secreto de integridad nuevo o ya guardado.
         if datos.get("activa"):
             if not publica:
                 self.add_error("llave_publica", "Ingresa la llave pública para activar los cobros.")
@@ -172,6 +177,7 @@ class PlanPlataformaForm(IdsPropiosMixin, forms.ModelForm):
         fields = ["nombre", "precio_mensual", "precio_anual", "comision_porcentaje", "activo"]
 
     def __init__(self, *args, **kwargs):
+        """Carga límites y funcionalidades actuales del plan como valores iniciales del formulario."""
         super().__init__(*args, **kwargs)
         plan = self.instance
         if plan and plan.pk:
@@ -180,12 +186,14 @@ class PlanPlataformaForm(IdsPropiosMixin, forms.ModelForm):
             self.fields["limite_usuarios"].initial = limites.get("usuarios")
             actuales = list(plan.features or [])
             conocidas = {codigo for codigo, _ in FEATURES_DISPONIBLES}
+            # Conserva funcionalidades personalizadas que no figuren en el catálogo estándar.
             extra = [(f, f) for f in actuales if f not in conocidas]
             if extra:
                 self.fields["features"].choices = list(FEATURES_DISPONIBLES) + extra
             self.fields["features"].initial = actuales
 
     def clean(self):
+        """Impide cobrar por el plan gratuito o desactivarlo."""
         datos = super().clean()
         if self.instance and self.instance.codigo == "gratis":
             precio_m = datos.get("precio_mensual")
@@ -267,6 +275,7 @@ class CortesiaPlataformaForm(IdsPropiosMixin, forms.Form):
     )
 
     def clean(self):
+        """Valida que el motivo no esté vacío y que se especifique al menos días gratis o un plan."""
         datos = super().clean()
         motivo = (datos.get("motivo") or "").strip()
         datos["motivo"] = motivo
@@ -303,11 +312,13 @@ class AnuncioGlobalForm(IdsPropiosMixin, forms.ModelForm):
         }
 
     def __init__(self, *args, **kwargs):
+        """Marca las fechas de vigencia como opcionales en el formulario de anuncio."""
         super().__init__(*args, **kwargs)
         self.fields["inicia_en"].required = False
         self.fields["vence_en"].required = False
 
     def clean_inicia_en(self):
+        """Asigna la fecha y hora actual cuando no se especifica inicio de vigencia."""
         from django.utils import timezone
 
         return self.cleaned_data.get("inicia_en") or timezone.now()
@@ -327,11 +338,13 @@ class CuponPlanForm(IdsPropiosMixin, forms.ModelForm):
         }
 
     def __init__(self, *args, **kwargs):
+        """Marca las fechas de vigencia del cupón como opcionales en el formulario."""
         super().__init__(*args, **kwargs)
         self.fields["inicia_en"].required = False
         self.fields["vence_en"].required = False
 
     def clean_inicia_en(self):
+        """Asigna la fecha y hora actual si no se especifica fecha de inicio del cupón."""
         from django.utils import timezone
 
         return self.cleaned_data.get("inicia_en") or timezone.now()
@@ -349,6 +362,7 @@ class FeatureFlagForm(IdsPropiosMixin, forms.ModelForm):
         fields = ["empresa", "codigo", "habilitado"]
 
     def __init__(self, *args, **kwargs):
+        """Personaliza la etiqueta vacía del selector de negocio."""
         super().__init__(*args, **kwargs)
         self.fields["empresa"].empty_label = "Selecciona un negocio"
 

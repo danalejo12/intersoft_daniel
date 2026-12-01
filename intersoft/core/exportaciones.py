@@ -47,6 +47,7 @@ def generar_factura_pdf(factura) -> bytes:
     estilo_celda = ParagraphStyle("Celda", parent=estilos["Normal"], fontSize=9, leading=12)
 
     empresa = factura.empresa
+    # Usa los datos congelados en la factura si existen, con respaldo del maestro actual
     emisor_nombre = factura.empresa_nombre or empresa.nombre
     emisor_nit = factura.empresa_nit or empresa.nit
     emisor_dir = factura.empresa_direccion or empresa.direccion or "Sin dirección registrada"
@@ -57,6 +58,7 @@ def generar_factura_pdf(factura) -> bytes:
 
     elementos = []
 
+    # Encabezado con datos fiscales del emisor a la izquierda y metadatos de factura a la derecha
     cabecera = Table(
         [
             [
@@ -159,6 +161,7 @@ def generar_factura_pdf(factura) -> bytes:
     )
     elementos.append(tabla_totales)
 
+    # Bloque de validación electrónica DIAN cuando la factura posee CUFE o CUDE
     if factura.cufe or factura.cude_nota_credito:
         elementos.append(Spacer(1, 14))
         texto_dian = "<b>Validación Electrónica DIAN</b><br/>"
@@ -208,11 +211,13 @@ def generar_reporte_erp_excel(*, empresa, cartera=None, cuentas=None, balance=No
             max_len = max((len(str(c.value or "")) for c in col), default=10)
             ws.column_dimensions[col[0].column_letter].width = min(45, max(14, max_len + 4))
 
+    # Secciones condicionales según los permisos financieros del usuario
     if cartera is not None:
         ws = wb.create_sheet("Cartera")
         ws.append(["Tipo de cartera", "Saldo pendiente (COP)"])
         _estilizar_cabecera(ws)
         for item in cartera:
+            # Sanitiza texto de usuario para prevenir inyección de fórmulas en Excel
             ws.append([sanitizar_celda_hoja(item["tipo"]), float(item["total"] or 0)])
         for row in ws.iter_rows(min_row=2, min_col=2, max_col=2):
             row[0].number_format = '"$ "#,##0'
@@ -256,6 +261,7 @@ def generar_ticket_pos_pdf(factura) -> bytes:
     """Genera el ticket POS en formato PDF (80mm) con ReportLab."""
     buffer = io.BytesIO()
     ancho = 80 * mm
+    # Altura dinámica del rollo térmico según cantidad de líneas y pagos registrados
     detalles = list(factura.detalles.select_related("producto"))
     pagos = list(factura.pagos_caja.all())
     alto = max(140 * mm, (110 + len(detalles) * 14 + len(pagos) * 10) * mm)
@@ -319,6 +325,7 @@ def _libro_excel_con_cabecera(titulo_hoja: str, encabezados: list[str], filas: l
     """Construye un libro .xlsx estilizado con encabezados, autoajuste y formato moneda COP."""
     wb = Workbook()
     ws = wb.active
+    # Título de hoja limitado a 31 caracteres por especificación OOXML de Excel
     ws.title = titulo_hoja[:31]
     ws.append(encabezados)
 
@@ -332,11 +339,13 @@ def _libro_excel_con_cabecera(titulo_hoja: str, encabezados: list[str], filas: l
     for fila in filas:
         ws.append(fila)
 
+    # Aplica formato numérico de moneda COP en las columnas indicadas (base 1)
     for row in ws.iter_rows(min_row=2):
         for idx in cols_moneda:
             if idx - 1 < len(row):
                 row[idx - 1].number_format = '"$ "#,##0'
 
+    # Autoajusta el ancho de cada columna dentro de un rango legible
     for col in ws.columns:
         max_len = max((len(str(c.value or "")) for c in col), default=10)
         ws.column_dimensions[col[0].column_letter].width = min(45, max(12, max_len + 4))
@@ -451,6 +460,7 @@ def generar_catalogo_pdf(empresa, productos, url_tienda: str = "") -> bytes:
     if url_tienda:
         datos_negocio.append(f"<font color='#1D4ED8'>{escape(url_tienda)}</font>")
 
+    # Genera código QR vectorial escalado al cuadro de cabecera si se entregó la URL pública
     celda_qr = Paragraph("", estilo_qr_pie)
     if url_tienda:
         widget_qr = qr.QrCodeWidget(url_tienda)

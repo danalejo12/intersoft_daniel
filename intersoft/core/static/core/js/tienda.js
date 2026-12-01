@@ -1,27 +1,47 @@
-/* Solo mejora la experiencia: sin este archivo todos los formularios siguen funcionando. */
+/* Mejoras progresivas del Marketplace público (tienda).
+   Sin este archivo todos los formularios y enlaces siguen funcionando normalmente.
+   Incluye sombra dinámica de barra, aparición escalonada de tarjetas, avisos y carrito AJAX,
+   controles de cantidad, prevención de doble envío, sondeo de pago Wompi, modo día/noche,
+   desplegables, autoenvío de ordenamiento, galería, autocompletado accesible y filtro de categorías. */
+
+/**
+ * Inicializa todos los módulos interactivos de la tienda pública.
+ */
 (function () {
   "use strict";
 
   var sinMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // ---------- Sombra de la barra y aparición de tarjetas ----------
+  /**
+   * Activa la sombra en la barra superior cuando el centinela sale del viewport.
+   */
   function iniciarBarra() {
     var barra = document.querySelector(".barra");
     var centinela = document.getElementById("centinela-barra");
     if (!barra || !centinela || !("IntersectionObserver" in window)) {
       return;
     }
+    /**
+     * Observa el centinela superior para alternar la clase .con-sombra en la barra.
+     */
     new IntersectionObserver(function (entradas) {
       barra.classList.toggle("con-sombra", !entradas[0].isIntersecting);
     }).observe(centinela);
   }
 
+  /**
+   * Anima la entrada escalonada de tarjetas al hacerse visibles en pantalla.
+   */
   function iniciarTarjetas() {
     if (sinMovimiento || !("IntersectionObserver" in window)) {
       return;
     }
     var RETRASO_MS = 60;
     var MAXIMO_ESCALONES = 7;
+    /**
+     * Aplica un retardo escalonado a cada tarjeta que entra en pantalla y deja de observarla.
+     */
     var observador = new IntersectionObserver(function (entradas, observer) {
       var orden = 0;
       entradas.forEach(function (entrada) {
@@ -42,6 +62,11 @@
   }
 
   // ---------- Avisos flotantes ----------
+  /**
+   * Muestra una notificación flotante temporal y agrega enlace al carrito si la acción fue exitosa.
+   * @param {string} mensaje - Texto informativo o de error.
+   * @param {boolean} correcto - Indica si la operación tuvo éxito.
+   */
   function avisar(mensaje, correcto) {
     var contenedor = document.getElementById("avisos");
     if (!contenedor) {
@@ -62,6 +87,10 @@
     window.setTimeout(function () { aviso.remove(); }, 4500);
   }
 
+  /**
+   * Actualiza la insignia numérica del carrito en la barra y reinicia su animación de rebote.
+   * @param {number} cantidad - Total de unidades en el carrito.
+   */
   function pintarCarrito(cantidad) {
     var contador = document.querySelector("[data-carrito-cantidad]");
     if (!contador) {
@@ -75,7 +104,14 @@
   }
 
   // ---------- Añadir al carrito sin salir de la página ----------
+  /**
+   * Intercepta los formularios [data-agregar] para añadir al carrito vía fetch sin recargar.
+   */
   function iniciarAgregar() {
+    /**
+     * Envía por AJAX los formularios de agregar al carrito (excepto "comprar ahora").
+     * @param {SubmitEvent} evento - Evento submit delegado en el documento.
+     */
     document.addEventListener("submit", function (evento) {
       var formulario = evento.target;
       if (!formulario.matches("[data-agregar]")) {
@@ -113,10 +149,17 @@
   }
 
   // ---------- Botones + y − ----------
+  /**
+   * Vincula los selectores de cantidad [data-cantidad] con sus botones + / − y autoenvío en carrito.
+   */
   function iniciarCantidades() {
     document.querySelectorAll("[data-cantidad]").forEach(function (selector) {
       var campo = selector.querySelector("input");
       var formulario = selector.closest("form");
+      /**
+       * Ajusta la cantidad dentro del rango permitido [0..99] y dispara el evento change.
+       * @param {number} diferencia - Incremento o decremento (+1 o -1).
+       */
       function cambiar(diferencia) {
         var valor = Math.min(Math.max((parseInt(campo.value, 10) || 1) + diferencia, 0), 99);
         // Solo en el carrito se puede llegar a 0, que significa quitar el producto
@@ -126,16 +169,31 @@
         campo.value = valor;
         campo.dispatchEvent(new Event("change", { bubbles: true }));
       }
+      /**
+       * Disminuye en una unidad la cantidad del campo.
+       */
       selector.querySelector("[data-menos]").addEventListener("click", function () { cambiar(-1); });
+      /**
+       * Aumenta en una unidad la cantidad del campo.
+       */
       selector.querySelector("[data-mas]").addEventListener("click", function () { cambiar(1); });
       if (formulario.matches("[data-auto-enviar]")) {
+        /**
+         * Envía automáticamente la actualización de cantidad en la vista del carrito.
+         */
         campo.addEventListener("change", function () { formulario.submit(); });
       }
     });
   }
 
   // ---------- Evita crear dos pedidos con un doble clic ----------
+  /**
+   * Deshabilita el botón de envío en formularios [data-un-envio] tras iniciar el submit.
+   */
   function iniciarEnvioUnico() {
+    /**
+     * Desactiva el botón de envío tras el submit para evitar pedidos duplicados por doble clic.
+     */
     document.querySelectorAll("[data-un-envio]").forEach(function (formulario) {
       formulario.addEventListener("submit", function () {
         var boton = formulario.querySelector("button[type=submit]");
@@ -148,6 +206,9 @@
   }
 
   // ---------- Espera el resultado del pago mientras se paga en la pestaña de Wompi ----------
+  /**
+   * Realiza sondeo periódico del estado del pedido mientras el cliente paga en Wompi.
+   */
   function iniciarEsperaPago() {
     var zona = document.querySelector("[data-esperar-pago]");
     if (!zona) {
@@ -160,6 +221,9 @@
     var inicio = 0;
     var consultando = false;
 
+    /**
+     * Consulta al servidor el estado actual del pago y recarga si cambió respecto al inicial.
+     */
     function consultar() {
       if (consultando) {
         return;
@@ -176,6 +240,9 @@
         .finally(function () { consultando = false; });
     }
 
+    /**
+     * Inicia el temporizador de sondeo hasta un máximo de 15 minutos.
+     */
     function vigilar() {
       if (temporizador) {
         return;
@@ -192,6 +259,7 @@
     }
 
     var formulario = document.querySelector("[data-pagar]");
+    // Al enviar el formulario hacia Wompi, muestra el texto de espera e inicia el sondeo
     if (formulario) {
       formulario.addEventListener("submit", function () {
         var texto = document.querySelector("[data-espera-texto]");
@@ -202,6 +270,9 @@
       });
     }
     // Al volver de la pestaña de Wompi se revisa de inmediato, sin esperar la siguiente vuelta
+    /**
+     * Consulta el estado del pago apenas la pestaña vuelve a ser visible.
+     */
     document.addEventListener("visibilitychange", function () {
       if (!document.hidden && temporizador) {
         consultar();
@@ -214,17 +285,26 @@
 
   // ---------- Modo día / noche ----------
   // El tema inicial lo pone un script en <head> (sin parpadeo); aquí solo se cambia y se recuerda.
+  /**
+   * Gestiona el interruptor de modo día/noche en la tienda y persiste la elección en localStorage.
+   */
   function iniciarTema() {
     var raiz = document.documentElement;
     var boton = document.querySelector("[data-tema-boton]");
     if (!boton) {
       return;
     }
+    /**
+     * Sincroniza el estado aria-checked y el título accesible del botón de tema.
+     */
     function pintar() {
       var oscuro = raiz.getAttribute("data-tema") === "oscuro";
       boton.setAttribute("aria-checked", oscuro ? "true" : "false");
       boton.title = oscuro ? "Cambiar a modo día" : "Cambiar a modo noche";
     }
+    /**
+     * Alterna el tema activo con transición temporal y guarda la preferencia.
+     */
     boton.addEventListener("click", function () {
       var nuevo = raiz.getAttribute("data-tema") === "oscuro" ? "claro" : "oscuro";
       if (!sinMovimiento) {
@@ -239,8 +319,15 @@
   }
 
   // ---------- Menús desplegables (<details>): se cierran al hacer clic fuera o con Esc ----------
+  /**
+   * Cierra los elementos <details data-desplegable> al hacer clic fuera o pulsar Escape.
+   */
   function iniciarDesplegables() {
     var menus = document.querySelectorAll("[data-desplegable]");
+    /**
+     * Cierra cualquier menú desplegable abierto si el clic ocurrió fuera de él.
+     * @param {MouseEvent} evento - Evento de clic en el documento.
+     */
     document.addEventListener("click", function (evento) {
       menus.forEach(function (menu) {
         if (menu.open && !menu.contains(evento.target)) {
@@ -248,6 +335,10 @@
         }
       });
     });
+    /**
+     * Cierra menús desplegables abiertos al pulsar Escape y devuelve el foco al summary.
+     * @param {KeyboardEvent} evento - Evento de teclado en el documento.
+     */
     document.addEventListener("keydown", function (evento) {
       if (evento.key !== "Escape") {
         return;
@@ -262,13 +353,22 @@
   }
 
   // ---------- "Ordenar por" se aplica al elegir, sin botón ----------
+  /**
+   * Envía automáticamente el formulario cuando cambia un selector dentro de [data-autoenvio].
+   */
   function iniciarAutoenvio() {
     document.querySelectorAll("[data-autoenvio] select").forEach(function (selector) {
+      /**
+       * Dispara el envío del formulario padre al cambiar la opción de ordenamiento.
+       */
       selector.addEventListener("change", function () { selector.form.submit(); });
     });
   }
 
   // ---------- Galería: la miniatura elegida pasa a la foto grande ----------
+  /**
+   * Cambia la imagen principal del producto al hacer clic en sus miniaturas.
+   */
   function iniciarGaleria() {
     var principal = document.querySelector("[data-galeria-principal]");
     if (!principal) {
@@ -276,6 +376,10 @@
     }
     var miniaturas = document.querySelectorAll("[data-galeria-foto]");
     miniaturas.forEach(function (mini) {
+      /**
+       * Actualiza la miniatura activa y realiza la transición hacia la nueva imagen principal.
+       * @param {MouseEvent} evento - Evento de clic sobre la miniatura.
+       */
       mini.addEventListener("click", function (evento) {
         evento.preventDefault();
         miniaturas.forEach(function (m) { m.removeAttribute("aria-current"); });
@@ -290,6 +394,9 @@
   }
 
   // ---------- Sugerencias del buscador (autocompletar accesible) ----------
+  /**
+   * Inicializa el autocompletado accesible para el buscador de productos y tiendas.
+   */
   function iniciarSugerencias() {
     var formulario = document.querySelector("[data-sugerencias]");
     if (!formulario || !window.fetch) {
@@ -303,13 +410,24 @@
     var pedido = 0;
     var activa = -1;
 
+    /**
+     * Obtiene todas las opciones actualmente renderizadas en la lista de sugerencias.
+     * @returns {NodeListOf<Element>} Elementos con role="option".
+     */
     function opciones() { return lista.querySelectorAll('[role="option"]'); }
+    /**
+     * Oculta el panel de sugerencias y limpia los atributos ARIA de selección activa.
+     */
     function cerrar() {
       lista.hidden = true;
       campo.setAttribute("aria-expanded", "false");
       campo.removeAttribute("aria-activedescendant");
       activa = -1;
     }
+    /**
+     * Marca una opción como activa de forma circular para navegación por teclado.
+     * @param {number} indice - Índice objetivo dentro de las opciones visibles.
+     */
     function marcar(indice) {
       var todas = opciones();
       if (!todas.length) { return; }
@@ -318,6 +436,13 @@
       campo.setAttribute("aria-activedescendant", todas[activa].id);
       todas[activa].scrollIntoView({ block: "nearest" });
     }
+    /**
+     * Crea un enlace de opción accesible para el listado de autocompletado.
+     * @param {string} id - Identificador único de la opción.
+     * @param {string} enlace - URL de destino.
+     * @param {Function} contenido - Callback encargado de poblar el nodo <a>.
+     * @returns {HTMLAnchorElement} Elemento de opción construido.
+     */
     function opcion(id, enlace, contenido) {
       var a = document.createElement("a");
       a.id = id;
@@ -328,6 +453,11 @@
       contenido(a);
       return a;
     }
+    /**
+     * Construye el encabezado de sección dentro del desplegable de sugerencias.
+     * @param {string} texto - Título de la sección (Productos o Tiendas).
+     * @returns {HTMLParagraphElement} Elemento de encabezado.
+     */
     function titulo(texto) {
       var t = document.createElement("p");
       t.className = "sugerencias-titulo";
@@ -335,6 +465,10 @@
       return t;
     }
     // Todo se arma con textContent: los nombres nunca se interpretan como HTML
+    /**
+     * Renderiza los grupos de productos, tiendas y el enlace de búsqueda completa.
+     * @param {{productos: Array<Object>, negocios: Array<Object>}} datos - Respuesta del servidor.
+     */
     function pintar(datos) {
       lista.textContent = "";
       if (datos.productos.length) {
@@ -382,19 +516,30 @@
       campo.setAttribute("aria-expanded", "true");
       activa = -1;
     }
+    /**
+     * Consulta sugerencias al servidor descartando respuestas de peticiones obsoletas.
+     */
     function buscar() {
       var q = campo.value.trim();
       if (q.length < 2) { cerrar(); return; }
+      // El contador incremental evita condiciones de carrera si una respuesta lenta llega tarde
       var numero = ++pedido;
       fetch(url + "?q=" + encodeURIComponent(q), { headers: { "X-Requested-With": "XMLHttpRequest" } })
         .then(function (r) { return r.json(); })
         .then(function (datos) { if (numero === pedido) { pintar(datos); } })
         .catch(cerrar);
     }
+    /**
+     * Programa la búsqueda con retardo al escribir en el campo principal.
+     */
     campo.addEventListener("input", function () {
       window.clearTimeout(temporizador);
       temporizador = window.setTimeout(buscar, ESPERA_MS);
     });
+    /**
+     * Controla navegación con flechas, Escape y Enter sobre las sugerencias desplegadas.
+     * @param {KeyboardEvent} e - Evento de teclado en el campo de búsqueda.
+     */
     campo.addEventListener("keydown", function (e) {
       if (lista.hidden) { return; }
       if (e.key === "ArrowDown") { e.preventDefault(); marcar(activa + 1); }
@@ -402,6 +547,10 @@
       else if (e.key === "Escape") { cerrar(); }
       else if (e.key === "Enter" && activa >= 0) { e.preventDefault(); window.location.href = opciones()[activa].href; }
     });
+    /**
+     * Cierra la lista de sugerencias si el usuario hace clic fuera del formulario de búsqueda.
+     * @param {MouseEvent} e - Evento de clic en el documento.
+     */
     document.addEventListener("click", function (e) { if (!formulario.contains(e.target)) { cerrar(); } });
   }
 
@@ -420,12 +569,19 @@
 
 
 /* Selector moderno de categorías en el buscador */
+/**
+ * Sincroniza el menú de filtro por categoría con el campo oculto y envía el formulario al elegir.
+ */
 (function () {
   var hidden = document.getElementById("buscador-categoria");
   var menu = document.querySelector(".buscador-filtro-menu");
   if (!hidden || !menu) return;
   var texto = menu.querySelector("[data-filtro-texto]");
   var form = menu.closest("form");
+  /**
+   * Actualiza la categoría seleccionada, cierra el menú y envía el formulario de búsqueda.
+   * @param {MouseEvent} ev - Evento de clic dentro del menú de categorías.
+   */
   menu.addEventListener("click", function (ev) {
     var boton = ev.target.closest("[data-filtro-valor]");
     if (!boton) return;
@@ -441,7 +597,14 @@
 })();
 
 /* Confirmación declarativa en formularios de la tienda */
+/**
+ * Solicita confirmación antes de enviar formularios de tienda con el atributo data-confirmar.
+ */
 (function () {
+  /**
+   * Intercepta el envío y cancela la acción si el usuario rechaza el diálogo de confirmación.
+   * @param {SubmitEvent} ev - Evento submit delegado.
+   */
   document.addEventListener("submit", function (ev) {
     var form = ev.target;
     if (!(form instanceof HTMLFormElement)) return;
@@ -454,7 +617,14 @@
 
 
 // Fase 2: feedback de carga en formularios de checkout (evita doble envío)
+/**
+ * Añade estado visual de carga y bloqueo de doble envío en formularios de checkout.
+ */
 (function () {
+  /**
+   * Marca el botón submit con .cargando y aria-busy para evitar envíos repetidos.
+   * @param {SubmitEvent} ev - Evento submit delegado en el documento.
+   */
   document.addEventListener("submit", function (ev) {
     var form = ev.target;
     if (!(form instanceof HTMLFormElement) || !form.hasAttribute("data-un-envio")) return;

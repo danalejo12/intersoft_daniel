@@ -17,6 +17,7 @@ from .models import Bodega, Comentario, DetallePedido, Empresa, Existencia, Pedi
 
 
 def empresas_publicas():
+    """Empresas activas disponibles en el marketplace con su configuración de pasarela precargada."""
     return Empresa.objects.filter(activa=True).select_related("pasarela")
 
 
@@ -25,6 +26,7 @@ def disponible_en_linea():
     Si esa bodega es la Principal, suma también el stock que aún no está en ninguna bodega
     (productos creados con stock inicial). Un negocio sin bodegas vende de su total."""
     def suma(filtro):
+        """Subconsulta que suma las existencias de un producto según el filtro de bodega."""
         return Coalesce(Subquery(
             Existencia.objects.filter(producto=OuterRef("pk"), **filtro).order_by()
             .values("producto").annotate(t=Sum("cantidad")).values("t"),
@@ -32,6 +34,7 @@ def disponible_en_linea():
 
     bodega_linea = Bodega.objects.filter(empresa=OuterRef("empresa"), vende_en_linea=True, activa=True)
     en_linea = suma({"bodega__vende_en_linea": True, "bodega__activa": True})
+    # Stock histórico previo a la creación de bodegas: diferencia entre el total y lo asignado
     sin_asignar = Greatest(F("stock") - suma({}), Value(0))
     return Case(
         When(~Exists(bodega_linea), then=F("stock")),
@@ -42,6 +45,7 @@ def disponible_en_linea():
 
 
 def productos_publicos():
+    """Productos activos y publicados de negocios activos que cumplen los datos mínimos legales."""
     return (
         Producto.objects
         .filter(activo=True, publicado=True, empresa__activa=True)
@@ -55,6 +59,7 @@ def productos_publicos():
 
 
 def negocios_con_productos():
+    """Empresas públicas que tienen al menos un producto publicado en el catálogo."""
     return empresas_publicas().filter(pk__in=productos_publicos().values("empresa"))
 
 
@@ -95,6 +100,7 @@ def unidades_vendidas():
 
 
 def con_valoraciones(productos):
+    """Anota en cada producto el promedio de calificación, número de opiniones y ventas recientes."""
     return productos.annotate(
         promedio=Avg("comentarios__calificacion"),
         num_opiniones=Count("comentarios"),
@@ -109,6 +115,7 @@ def ordenar(productos, orden):
         output_field=DecimalField(max_digits=16, decimal_places=4),
     )
     if orden in ("precio_menor", "precio_mayor"):
+        # Despeja el monto cobrado al comprador cuando el negocio traslada la comisión de Wompi
         factor = 1 + Decimal(settings.WOMPI_TARIFA_IVA) / 100
         cobrado = (precio_con_iva + F("empresa__pasarela__tarifa_fija") * factor) / (
             1 - F("empresa__pasarela__tarifa_porcentaje") / 100 * factor)

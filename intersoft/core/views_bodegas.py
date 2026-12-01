@@ -19,6 +19,7 @@ class BodegaListView(PermisoRequeridoMixin, View):
     permiso_requerido = "inventario.ver"
 
     def get(self, request):
+        """Lista las bodegas de la empresa anotando unidades totales y productos con existencia."""
         lista = (
             Bodega.objects.de_empresa(request.empresa)
             .annotate(
@@ -43,9 +44,11 @@ class BodegaFormView(PermisoRequeridoMixin, View):
     permiso_requerido = "inventario.editar"
 
     def objeto(self, pk):
+        """Obtiene la bodega de la empresa activa según su PK o retorna None si se está creando."""
         return get_object_or_404(Bodega.objects.de_empresa(self.request.empresa), pk=pk) if pk else None
 
     def get(self, request, pk=None):
+        """Renderiza el formulario de creación o edición de bodega con sus valores iniciales."""
         bodega = self.objeto(pk)
         inicial = {}
         if bodega:
@@ -54,6 +57,7 @@ class BodegaFormView(PermisoRequeridoMixin, View):
         return render(request, "core/bodegas/form.html", {"form": BodegaForm(initial=inicial), "bodega": bodega})
 
     def post(self, request, pk=None):
+        """Valida y guarda la bodega delegando en el servicio de bodegas."""
         bodega = self.objeto(pk)
         form = BodegaForm(request.POST)
         if form.is_valid():
@@ -75,6 +79,7 @@ class BodegaDesactivarView(PermisoRequeridoMixin, View):
     http_method_names = ["post"]
 
     def post(self, request, pk):
+        """Desactiva una bodega activa de la empresa siempre que cumpla las reglas del negocio."""
         bodega = get_object_or_404(Bodega.objects.de_empresa(request.empresa), pk=pk, activa=True)
         try:
             bodegas.desactivar_bodega(empresa=request.empresa, bodega=bodega)
@@ -90,6 +95,7 @@ class TrasladoView(PermisoRequeridoMixin, View):
     permiso_requerido = "inventario.movimientos"
 
     def producto(self, pk):
+        """Recupera el producto activo de la empresa para el traslado."""
         return get_object_or_404(Producto, pk=pk, empresa=self.request.empresa, activo=True)
 
     def mostrar(self, producto, form):
@@ -101,13 +107,16 @@ class TrasladoView(PermisoRequeridoMixin, View):
         })
 
     def get(self, request, pk):
+        """Muestra el formulario vacío para trasladar existencias del producto indicado."""
         producto = self.producto(pk)
         return self.mostrar(producto, TrasladoForm(empresa=request.empresa))
 
     def post(self, request, pk):
+        """Registra un traslado inmediato o en tránsito entre bodegas según lo seleccionado."""
         producto = self.producto(pk)
         form = TrasladoForm(request.POST, empresa=request.empresa)
         if form.is_valid():
+            # El envío en tránsito descuenta de origen y queda pendiente de confirmar en destino
             en_transito = bool(request.POST.get("en_transito"))
             try:
                 if en_transito:
@@ -138,6 +147,7 @@ class TrasladosTransitoListView(PermisoRequeridoMixin, View):
     permiso_requerido = "inventario.ver"
 
     def get(self, request):
+        """Renderiza los últimos 100 traslados entre bodegas de la empresa."""
         traslados = TrasladoBodega.objects.filter(empresa=request.empresa).select_related(
             "producto", "origen", "destino", "enviado_por", "recibido_por"
         )[:100]
@@ -158,6 +168,7 @@ class ConfirmarTrasladoView(PermisoRequeridoMixin, View):
     http_method_names = ["post"]
 
     def post(self, request, pk):
+        """Marca como recibido un traslado en tránsito y suma las unidades en la bodega destino."""
         try:
             traslado = bodegas.confirmar_traslado(empresa=request.empresa, pk=pk, usuario=request.user)
             messages.success(
@@ -183,12 +194,15 @@ class ConteoFisicoView(PermisoRequeridoMixin, View):
         return {"bodega": bodega, "filas": filas}
 
     def get(self, request, pk):
+        """Muestra la hoja de conteo físico con las existencias actuales del sistema en la bodega."""
         bodega = get_object_or_404(Bodega.objects.de_empresa(request.empresa), pk=pk, activa=True)
         return render(request, self.template_name, self._contexto(request, bodega))
 
     def post(self, request, pk):
+        """Procesa las cantidades contadas y genera los ajustes masivos de inventario."""
         bodega = get_object_or_404(Bodega.objects.de_empresa(request.empresa), pk=pk, activa=True)
         conteos = {}
+        # Extrae los campos conteo_<id> no vacíos validando que sean enteros
         for clave, valor in request.POST.items():
             if not clave.startswith("conteo_") or valor in (None, ""):
                 continue
@@ -226,10 +240,12 @@ class ImportarProductosExcelView(PermisoRequeridoMixin, View):
     template_name = "core/productos/importar.html"
 
     def get(self, request):
+        """Muestra el formulario de carga de Excel con las bodegas activas disponibles."""
         bodegas_activas = Bodega.objects.de_empresa(request.empresa).filter(activa=True)
         return render(request, self.template_name, {"bodegas": bodegas_activas, "errores": []})
 
     def post(self, request):
+        """Valida el archivo .xlsx recibido y ejecuta la importación masiva de productos."""
         bodegas_activas = Bodega.objects.de_empresa(request.empresa).filter(activa=True)
         archivo = request.FILES.get("archivo")
         if not archivo:
@@ -241,6 +257,7 @@ class ImportarProductosExcelView(PermisoRequeridoMixin, View):
                     "errores": [{"fila": 1, "error": "Selecciona un archivo .xlsx."}],
                 },
             )
+        # Bodega destino opcional donde se cargará el stock inicial importado
         bodega_id = request.POST.get("bodega")
         bodega = (
             Bodega.objects.de_empresa(request.empresa).filter(pk=bodega_id, activa=True).first()

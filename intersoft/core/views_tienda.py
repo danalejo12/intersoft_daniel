@@ -57,6 +57,7 @@ class MarketplaceView(ListView):
         return valor
 
     def get_queryset(self):
+        """Aplica filtros públicos de búsqueda, categoría, precio, stock y calificación, y ordena."""
         self.q = self.request.GET.get("q", "").strip()[:100]
         self.categorias = categorias_publicas()
         categoria = self.request.GET.get("categoria", "").strip()
@@ -89,6 +90,7 @@ class MarketplaceView(ListView):
         return ordenar(qs, self.orden)
 
     def get_context_data(self, **kwargs):
+        """Agrega filtros activos, negocios destacados y fotos de vitrina al contexto del marketplace."""
         contexto = super().get_context_data(**kwargs)
         contexto.update({
             "q": self.q,
@@ -124,10 +126,12 @@ class TiendaNegocioView(ListView):
     paginate_by = 24
 
     def get_queryset(self):
+        """Carga el negocio público por slug y retorna sus productos con valoraciones."""
         self.negocio = get_object_or_404(empresas_publicas(), slug=self.kwargs["slug"])
         return con_valoraciones(productos_publicos().filter(empresa=self.negocio)).order_by("nombre", "id")
 
     def get_context_data(self, **kwargs):
+        """Incluye el objeto del negocio en el contexto de su tienda pública."""
         contexto = super().get_context_data(**kwargs)
         contexto["negocio"] = self.negocio
         return contexto
@@ -139,9 +143,11 @@ class ProductoPublicoView(DetailView):
     context_object_name = "producto"
 
     def get_queryset(self):
+        """Restringe el detalle únicamente a productos publicados en el marketplace."""
         return productos_publicos()
 
     def get_context_data(self, **kwargs):
+        """Agrega comentarios, promedio de calificación, estado de favorito y productos relacionados."""
         from .models import Favorito
 
         contexto = super().get_context_data(**kwargs)
@@ -156,6 +162,7 @@ class ProductoPublicoView(DetailView):
         else:
             contexto["es_favorito"] = False
 
+        # Completa hasta 4 productos relacionados priorizando la misma categoría y luego la misma tienda
         relacionados = []
         base_rel = con_valoraciones(productos_publicos().exclude(pk=self.object.pk))
         if self.object.categoria_id:
@@ -176,6 +183,7 @@ class AvisoStockCreateView(View):
     http_method_names = ["post"]
 
     def post(self, request, pk):
+        """Valida rate limit y correo electrónico, y registra el aviso pendiente si no hay stock."""
         from django.core.exceptions import ValidationError
         from django.core.validators import validate_email
 
@@ -223,15 +231,18 @@ class RegistroCompradorView(FormView):
     form_class = RegistroCompradorForm
 
     def _ir_al_destino(self):
+        """Redirige a la URL segura solicitada o al marketplace principal."""
         # HttpResponseRedirect y no redirect(): el destino viene del usuario y no es un nombre de ruta
         return HttpResponseRedirect(destino_seguro(self.request) or reverse("marketplace"))
 
     def dispatch(self, request, *args, **kwargs):
+        """Evita mostrar el registro si el usuario ya inició sesión."""
         if request.user.is_authenticated:
             return self._ir_al_destino()
         return super().dispatch(request, *args, **kwargs)
 
     def post(self, request, *args, **kwargs):
+        """Aplica limitación de tasa por conexión antes de procesar el formulario de registro."""
         from .rate_limit import respuesta_limite_excedido, verificar_limite
 
         if not verificar_limite(request, ambito="registro", maximo=10, ventana_segundos=900):
@@ -241,6 +252,7 @@ class RegistroCompradorView(FormView):
         return super().post(request, *args, **kwargs)
 
     def form_valid(self, form):
+        """Crea el usuario, registra su autorización de datos, envía bienvenida e inicia sesión."""
         # Con django-axes hay dos backends: se indica el que de verdad autentica
         from datos_personales.services import registrar_autorizacion
 
@@ -255,6 +267,7 @@ class RegistroCompradorView(FormView):
         return self._ir_al_destino()
 
     def get_context_data(self, **kwargs):
+        """Incluye el destino seguro de redirección para mantenerlo en el formulario."""
         contexto = super().get_context_data(**kwargs)
         contexto["next"] = destino_seguro(self.request)
         return contexto
@@ -269,6 +282,7 @@ class RegistrarNegocioView(LoginRequiredMixin, FormView):
     form_class = RegistroNegocioForm
 
     def form_valid(self, form):
+        """Crea la empresa con su membresía administradora y la activa en la sesión."""
         empresa = registrar_negocio(usuario=self.request.user, datos=form.cleaned_data)
         self.request.session["empresa_id"] = str(empresa.pk)  # la sesión solo guarda texto, no UUID
         messages.success(self.request, f"¡Listo! {empresa.nombre} ya está registrado.")
@@ -276,6 +290,7 @@ class RegistrarNegocioView(LoginRequiredMixin, FormView):
 
 
 def despues_de_login(request):
+    """Redirige al dashboard si la cuenta pertenece a una empresa o al marketplace en caso contrario."""
     return redirect("dashboard" if request.empresa else "marketplace")
 
 

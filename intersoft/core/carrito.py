@@ -66,6 +66,7 @@ def fusionar_en_bd(usuario, items_por_id):
     """Fusiona un diccionario {producto_id: cantidad} en los ItemCarrito del usuario."""
     if not items_por_id:
         return
+    # Filtra únicamente UUIDs válidos y existentes en BD para ignorar claves corruptas en sesión
     ids_validos = [str(k).strip() for k in items_por_id.keys() if es_uuid_valido(k)]
     if not ids_validos:
         return
@@ -84,6 +85,7 @@ def fusionar_en_bd(usuario, items_por_id):
         if qty <= 0:
             continue
         item = actuales.get(clave_str)
+        # Suma cantidades respetando el tope máximo por producto
         if item is not None:
             nueva = min(item.cantidad + qty, MAXIMO_POR_PRODUCTO)
             if nueva != item.cantidad:
@@ -230,6 +232,7 @@ def grupos(request):
     avisos = []
     por_negocio = {}
 
+    # Limpia productos inactivos/sin stock y ajusta cantidades que superen el disponible actual
     for clave, cantidad in list(datos.items()):
         if not es_uuid_valido(clave):
             if usuario is None:
@@ -260,6 +263,7 @@ def grupos(request):
             avisos.append(f"Ajustamos la cantidad de {producto.nombre} a las unidades disponibles.")
         por_negocio.setdefault(producto.empresa_id, []).append(_linea(producto, cantidad))
 
+    # Consolida totales, envío y cargo de pasarela por cada negocio participante
     resultado = []
     for lineas in por_negocio.values():
         lineas.sort(key=lambda linea: linea["producto"].nombre.lower())
