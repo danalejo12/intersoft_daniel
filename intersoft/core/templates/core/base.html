@@ -3,19 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>{% block titulo %}Intersoft{% endblock %}</title>
-  <meta name="theme-color" content="#0b1020">
+  <meta name="theme-color" content="#2563eb">
   <link rel="manifest" href="{% static 'core/manifest.webmanifest' %}">
   <link rel="icon" type="image/png" sizes="64x64" href="{% static 'core/img/favicon.png' %}">
   <link rel="shortcut icon" href="{% static 'core/img/favicon.ico' %}">
   <link rel="apple-touch-icon" sizes="192x192" href="{% static 'core/img/icono-app.png' %}">
   {# Menú lateral con nombres visibles por defecto; se recuerda si el usuario lo contrae #}
   <script src="{% static 'core/js/tema-init.js' %}"></script>
-  <script src="{% static 'core/js/dock-init.js' %}"></script>
-  <link rel="stylesheet" href="{% static 'core/css/app.css' %}?v=36">
+  <script src="{% static 'core/js/dock-init.js' %}?v=2"></script>
+  <link rel="stylesheet" href="{% static 'core/css/tokens.css' %}?v=1">
+  <link rel="stylesheet" href="{% static 'core/css/app.css' %}?v=37">
   <link rel="stylesheet" href="{% static 'core/css/soporte-widget.css' %}?v=5">
+  <link rel="stylesheet" href="{% static 'core/css/figma-panel.css' %}?v=16">
 </head>
 <body>
+<a class="saltar-contenido" href="#contenido-principal">Saltar al contenido</a>
 {% include "core/includes/bienvenida.html" %}
 
 {% if user.is_authenticated %}
@@ -46,6 +50,9 @@
     {% if nav_permisos.ver_pedidos %}
     <a href="{% url 'pedidos_panel_lista' %}" data-label="Pedidos web" aria-label="Pedidos web" class="{% if 'pedidos_panel' in ruta %}activo{% endif %}">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13" rx="1.5"/><path d="M16 8h4l3 3v5h-7V8Z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+    </a>
+    <a href="{% url 'cupones_panel' %}" data-label="Cupones" aria-label="Cupones de tienda" class="{% if ruta == 'cupones_panel' %}activo{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="m9 15 6-6"/><circle cx="9.5" cy="9.5" r=".5" fill="currentColor"/><circle cx="14.5" cy="14.5" r=".5" fill="currentColor"/></svg>
     </a>
     {% endif %}
     {% if nav_permisos.ver_clientes %}
@@ -141,9 +148,12 @@
       </form>
       {% endif %}
 
-      {# Sin JavaScript busca productos; con JavaScript abre el buscador global (Ctrl + K) #}
-      <form class="busqueda" method="get" action="{% url 'productos_lista' %}" role="search">
-        <input type="search" name="q" placeholder="Buscar o ir a…" aria-label="Buscar o ir a una sección (Ctrl + K)" aria-keyshortcuts="Control+K" data-paleta-abrir>
+      {# Sin JavaScript busca según la sección actual; con JavaScript abre el buscador global (Ctrl + K) #}
+      <form class="busqueda" method="get" role="search" action="{% if 'clientes' in ruta %}{% url 'clientes_lista' %}{% elif 'categorias' in ruta %}{% url 'categorias_lista' %}{% elif 'facturas' in ruta %}{% url 'facturas_lista' %}{% elif 'pedidos_panel' in ruta %}{% url 'pedidos_panel_lista' %}{% elif 'panel_pqrs' in ruta %}{% url 'panel_pqrs_lista' %}{% else %}{% url 'productos_lista' %}{% endif %}">
+        <svg class="busqueda-icono" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" name="q" value="{{ request.GET.q|default:'' }}" autocomplete="off"
+               placeholder="{% if 'clientes' in ruta %}Buscar clientes…{% elif 'categorias' in ruta %}Buscar categorías…{% elif 'facturas' in ruta %}Buscar facturas…{% elif 'pedidos_panel' in ruta %}Buscar pedidos…{% elif 'panel_pqrs' in ruta %}Buscar PQRS…{% else %}Buscar o ir a…{% endif %}"
+               aria-label="Buscar o ir a una sección (Ctrl + K)" aria-keyshortcuts="Control+K" data-paleta-abrir>
         <kbd class="busqueda-atajo" aria-hidden="true">Ctrl K</kbd>
       </form>
 
@@ -238,81 +248,14 @@
       {% endif %}
 
       {% block contenido %}{% endblock %}
-
     </main>
 
 {% if user.is_authenticated %}
   </div>
-      {% if user.is_authenticated and request.empresa %}
-        {# Menú de ayuda (☰) en la columna derecha, fuera del contenido; cerrado por defecto #}
-        <details class="soporte-flotante">
-          <summary class="soporte-flotante-boton" aria-label="Ayuda y comentarios">
-            <svg class="icono-abrir" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-            <svg class="icono-cerrar" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
-            {% if soporte_mostrar_nps %}<span class="soporte-flotante-punto" aria-hidden="true"></span>{% endif %}
-          </summary>
-        <section class="tarjeta soporte-pie" aria-label="Soporte y calificación de experiencia">
-          <div class="soporte-fila">
-            <div class="soporte-acciones">
-              <a class="boton secundario" href="{% url 'soporte_reportar_problema' %}?url={{ request.get_full_path|urlencode }}">Reportar un problema</a>
-              <a class="boton secundario" href="{% url 'soporte_ideas' %}">Ideas y votos</a>
-            </div>
-
-            <form method="post" action="{% url 'soporte_comentario' %}" class="soporte-util-form">
-              {% csrf_token %}
-              <input type="hidden" name="pantalla" value="{{ request.get_full_path }}">
-              <span class="nota">¿Te resultó útil esta pantalla?</span>
-              <input type="text" name="comentario" placeholder="Comentario opcional..." aria-label="Comentario opcional sobre esta pantalla">
-              <button type="submit" name="util" value="1" class="boton secundario soporte-btn-voto positivo" aria-label="Sí, me resultó útil">
-                <span aria-hidden="true">👍</span> <span>Sí</span>
-              </button>
-              <button type="submit" name="util" value="0" class="boton secundario soporte-btn-voto negativo" aria-label="No me resultó útil">
-                <span aria-hidden="true">👎</span> <span>No</span>
-              </button>
-            </form>
-          </div>
-
-          {% if soporte_mostrar_nps %}
-            <form method="post" action="{% url 'soporte_nps' %}" class="nps-caja" id="nps-form">
-              {% csrf_token %}
-              <input type="hidden" name="pantalla" value="{{ request.get_full_path }}">
-              <div class="nps-cabecera">
-                <span class="nps-titulo" id="nps-pregunta">¿Qué tanto recomendarías InterSoft a otro negocio?</span>
-                <span class="nps-estado" id="nps-estado" aria-live="polite">Elige un puntaje de 0 a 10</span>
-              </div>
-
-              <div class="nps-escala" role="radiogroup" aria-labelledby="nps-pregunta">
-                <div class="nps-item" data-grupo="detractor"><input class="nps-radio" type="radio" name="puntaje" id="nps-0" value="0" required><label class="nps-opcion" for="nps-0">0</label></div>
-                <div class="nps-item" data-grupo="detractor"><input class="nps-radio" type="radio" name="puntaje" id="nps-1" value="1"><label class="nps-opcion" for="nps-1">1</label></div>
-                <div class="nps-item" data-grupo="detractor"><input class="nps-radio" type="radio" name="puntaje" id="nps-2" value="2"><label class="nps-opcion" for="nps-2">2</label></div>
-                <div class="nps-item" data-grupo="detractor"><input class="nps-radio" type="radio" name="puntaje" id="nps-3" value="3"><label class="nps-opcion" for="nps-3">3</label></div>
-                <div class="nps-item" data-grupo="detractor"><input class="nps-radio" type="radio" name="puntaje" id="nps-4" value="4"><label class="nps-opcion" for="nps-4">4</label></div>
-                <div class="nps-item" data-grupo="detractor"><input class="nps-radio" type="radio" name="puntaje" id="nps-5" value="5"><label class="nps-opcion" for="nps-5">5</label></div>
-                <div class="nps-item" data-grupo="detractor"><input class="nps-radio" type="radio" name="puntaje" id="nps-6" value="6"><label class="nps-opcion" for="nps-6">6</label></div>
-                <div class="nps-item" data-grupo="pasivo"><input class="nps-radio" type="radio" name="puntaje" id="nps-7" value="7"><label class="nps-opcion" for="nps-7">7</label></div>
-                <div class="nps-item" data-grupo="pasivo"><input class="nps-radio" type="radio" name="puntaje" id="nps-8" value="8"><label class="nps-opcion" for="nps-8">8</label></div>
-                <div class="nps-item" data-grupo="promotor"><input class="nps-radio" type="radio" name="puntaje" id="nps-9" value="9"><label class="nps-opcion" for="nps-9">9</label></div>
-                <div class="nps-item" data-grupo="promotor"><input class="nps-radio" type="radio" name="puntaje" id="nps-10" value="10"><label class="nps-opcion" for="nps-10">10</label></div>
-              </div>
-
-              <div class="nps-leyenda" aria-hidden="true">
-                <span>0 · Nada probable</span>
-                <span>10 · Muy probable</span>
-              </div>
-
-              <div class="nps-pie-form">
-                <input type="text" name="comentario" id="nps-comentario" placeholder="¿Por qué elegiste ese puntaje? (opcional)" aria-label="Motivo de tu calificación NPS">
-                <button type="submit" class="boton">Enviar calificación</button>
-              </div>
-            </form>
-          {% endif %}
-        </section>
-        </details>
-      {% endif %}
 </div>
 {% endif %}
 
-<script defer src="{% static 'core/js/app.js' %}?v=7"></script>
+<script defer src="{% static 'core/js/app.js' %}?v=8"></script>
 <script defer src="{% static 'core/js/tema.js' %}?v=1"></script>
 {% if user.is_authenticated and request.empresa %}
   {% include "core/includes/paleta_panel.html" %}

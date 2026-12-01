@@ -3,14 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>{% block titulo %}Consola de Plataforma · Intersoft{% endblock %}</title>
   <link rel="icon" type="image/png" sizes="64x64" href="{% static 'core/img/favicon.png' %}">
   <link rel="shortcut icon" href="{% static 'core/img/favicon.ico' %}">
   <script src="{% static 'core/js/tema-init.js' %}"></script>
-  <script src="{% static 'core/js/dock-init.js' %}"></script>
-  <link rel="stylesheet" href="{% static 'core/css/app.css' %}?v=35">
+  <script src="{% static 'core/js/dock-init.js' %}?v=2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
+  <link rel="stylesheet" href="{% static 'core/css/tokens.css' %}?v=1">
+  <link rel="stylesheet" href="{% static 'core/css/app.css' %}?v=37">
+  <link rel="stylesheet" href="{% static 'core/css/figma-panel.css' %}?v=15">
 </head>
 <body>
+<a class="saltar-contenido" href="#contenido-principal">Saltar al contenido</a>
 {% with ruta=request.resolver_match.url_name rol=request.rol_plataforma %}
 <div class="escena">
   <nav class="dock" aria-label="Menú de plataforma">
@@ -115,7 +122,7 @@
       </div>
     </header>
 
-    <main>
+    <main id="contenido-principal" tabindex="-1">
       {% for mensaje in messages %}
         <div class="mensaje {{ mensaje.tags }}">{{ mensaje }}</div>
       {% endfor %}

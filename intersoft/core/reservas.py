@@ -5,9 +5,10 @@ Quien llama debe tener bloqueado el pedido (select_for_update) dentro de una tra
 import logging
 
 from django.db import transaction
+from django.db.models import F
 from django.utils import timezone
 
-from .models import MovimientoInventario, Pedido
+from .models import CuponTienda, MovimientoInventario, Pedido
 from .notificaciones import (
     notificar_envio_actualizado,
     notificar_negocio_pedido_pagado,
@@ -49,10 +50,14 @@ def reservar_stock(pedido):
 
 
 def liberar_pedido(pedido, nuevo_estado):
-    """Devuelve el stock reservado. Solo un pedido pendiente tiene reserva."""
+    """Devuelve el stock reservado y libera el cupón si aplica. Solo un pedido pendiente tiene reserva."""
     if pedido.estado != Estado.PENDIENTE:
         raise ValueError("Este pedido no tiene una reserva activa.")
     _mover_stock(pedido, MovimientoInventario.Tipo.ENTRADA, f"Liberación pedido {pedido.numero}")
+    if pedido.cupon_id:
+        CuponTienda.objects.filter(pk=pedido.cupon_id, usos_actuales__gt=0).update(
+            usos_actuales=F("usos_actuales") - 1
+        )
     pedido.estado = nuevo_estado
     pedido.save(update_fields=["estado", "actualizado_en"])
 
@@ -128,18 +133,37 @@ def registrar_reembolso(*, pedido, usuario, referencia, nota=""):
 
 
 @transaction.atomic
-def actualizar_envio_pedido(*, pedido, estado_envio, transportadora="", numero_guia=""):
+def actualizar_envio_pedido(*, pedido, estado_envio, transportadora="", numero_guia="", url_rastreo=""):
     """Actualiza el estado logístico y datos de guía de un pedido pagado."""
+    from django.core.exceptions import ValidationError
+
+    from .validadores import validar_numero_guia, validar_url_segura
+
     bloqueado = Pedido.objects.select_for_update().get(pk=pedido.pk)
     if bloqueado.estado != Estado.PAGADO:
         raise ValueError("Solo se puede gestionar el envío de pedidos pagados.")
     if estado_envio not in Pedido.EstadoEnvio.values:
         raise ValueError("Estado de envío no válido.")
 
+    url_limpia = (url_rastreo or "").strip()[:300]
+    if url_limpia:
+        try:
+            url_limpia = validar_url_segura(url_limpia)
+        except ValidationError as exc:
+            raise ValueError("La URL de rastreo debe ser un enlace válido (http:// o https://).") from exc
+
+    guia_limpia = (numero_guia or "").strip()[:80]
+    if guia_limpia:
+        try:
+            guia_limpia = validar_numero_guia(guia_limpia)
+        except ValidationError as exc:
+            raise ValueError(exc.messages[0]) from exc
+
     ahora = timezone.now()
     bloqueado.estado_envio = estado_envio
     bloqueado.transportadora = (transportadora or "").strip()[:80]
-    bloqueado.numero_guia = (numero_guia or "").strip()[:80]
+    bloqueado.numero_guia = guia_limpia
+    bloqueado.url_rastreo = url_limpia
     if estado_envio in (Pedido.EstadoEnvio.ENVIADO, Pedido.EstadoEnvio.ENTREGADO) and bloqueado.enviado_en is None:
         bloqueado.enviado_en = ahora
     if estado_envio == Pedido.EstadoEnvio.ENTREGADO and bloqueado.entregado_en is None:
@@ -150,6 +174,7 @@ def actualizar_envio_pedido(*, pedido, estado_envio, transportadora="", numero_g
             "estado_envio",
             "transportadora",
             "numero_guia",
+            "url_rastreo",
             "enviado_en",
             "entregado_en",
             "actualizado_en",

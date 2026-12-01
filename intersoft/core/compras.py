@@ -4,18 +4,20 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models import F
 from django.utils import timezone
 
 from . import limites
 from . import bodegas, reservas
 from .impuestos import CENTAVOS, calcular_iva
-from .models import Comentario, DetallePedido, Orden, Pago, Pedido, Producto
+from .models import Comentario, CuponTienda, DetallePedido, Orden, Pago, Pedido, Producto
 from .pagos import PagoNoPermitido, ResultadoWompi, revisar_en_wompi, sincronizar_pago
 from .pasarelas import PasarelaNoDisponible, configuracion_activa, credenciales_negocio
 from .services import StockInsuficiente, siguiente_consecutivo
 from .tarifas import cargo_pasarela
 
 Estado = Pedido.Estado
+MINIMO_COBRABLE_WOMPI = Decimal("1500.00")
 
 
 class OperacionNoPermitida(Exception):
@@ -40,13 +42,47 @@ def calcular_costo_envio(*, negocio, total_productos, peso_total_gramos=0):
     return (base + por_kg * kilos).quantize(CENTAVOS)
 
 
+def evaluar_cupon(*, negocio, codigo, total_productos):
+    """Valida un código de cupón de tienda sin modificar usos; devuelve (cupon, descuento)."""
+    limpio = (codigo or "").strip().upper()
+    if not limpio:
+        return None, Decimal("0.00")
+    cupon = CuponTienda.objects.filter(empresa=negocio, codigo=limpio).first()
+    if cupon is None:
+        raise OperacionNoPermitida("El cupón ingresado no existe para este negocio.")
+    try:
+        cupon.validar_para(total_productos)
+    except ValueError as error:
+        raise OperacionNoPermitida(str(error)) from None
+    descuento = cupon.calcular_descuento(total_productos)
+    if total_productos - descuento < MINIMO_COBRABLE_WOMPI:
+        raise OperacionNoPermitida(
+            "El descuento deja el pedido por debajo del mínimo cobrable en Wompi ($ 1.500). "
+            "Agrega más productos o usa otro cupón."
+        )
+    return cupon, descuento
+
+
 @transaction.atomic
-def crear_pedido(*, usuario, negocio, lineas, datos):
+def crear_pedido(*, usuario, negocio, lineas, datos, codigo_cupon=""):
     """Crea el pedido con precios congelados y reserva el stock: todo o nada. No crea factura."""
     try:
         credenciales_negocio(negocio.pk)
     except PasarelaNoDisponible as error:
         raise PagoNoPermitido(str(error)) from None
+
+    max_pendientes = getattr(settings, "PEDIDO_MAX_PENDIENTES_POR_COMPRADOR", 5)
+    if max_pendientes > 0:
+        pendientes_activos = Pedido.objects.filter(
+            comprador=usuario,
+            estado=Estado.PENDIENTE,
+            expira_en__gt=timezone.now(),
+        ).count()
+        if pendientes_activos >= max_pendientes:
+            raise OperacionNoPermitida(
+                "Tienes varios pedidos pendientes de pago. Completa o cancela alguno antes de crear uno nuevo."
+            )
+
     config = configuracion_activa(negocio.pk)
     # Productos primero y empresa después, el mismo orden de crear_factura, para evitar bloqueos cruzados
     cantidades = {linea["producto"].pk: linea["cantidad"] for linea in lineas}
@@ -69,13 +105,37 @@ def crear_pedido(*, usuario, negocio, lineas, datos):
 
     subtotal_redondeado = subtotal.quantize(CENTAVOS)
     total_productos = (subtotal_redondeado + iva).quantize(CENTAVOS)
+
+    cupon_aplicado = None
+    descuento = Decimal("0.00")
+    codigo_limpio = (codigo_cupon or "").strip().upper()
+    if codigo_limpio:
+        cupon_aplicado = (
+            CuponTienda.objects.select_for_update()
+            .filter(empresa=negocio, codigo=codigo_limpio)
+            .first()
+        )
+        if cupon_aplicado is None:
+            raise OperacionNoPermitida("El cupón ingresado no existe para este negocio.")
+        try:
+            cupon_aplicado.validar_para(total_productos)
+        except ValueError as error:
+            raise OperacionNoPermitida(str(error)) from None
+        descuento = cupon_aplicado.calcular_descuento(total_productos)
+
+    total_productos_neto = max(total_productos - descuento, Decimal("0.00")).quantize(CENTAVOS)
     costo_envio = calcular_costo_envio(
         negocio=negocio,
-        total_productos=total_productos,
+        total_productos=total_productos_neto,
         peso_total_gramos=peso_total_gramos,
     )
-    antes_de_pasarela = (total_productos + costo_envio).quantize(CENTAVOS)
-    cargo = cargo_pasarela(antes_de_pasarela, config=config)
+    antes_de_pasarela = (total_productos_neto + costo_envio).quantize(CENTAVOS)
+    if cupon_aplicado is not None and antes_de_pasarela < MINIMO_COBRABLE_WOMPI:
+        raise OperacionNoPermitida(
+            "El descuento deja el pedido por debajo del mínimo cobrable en Wompi ($ 1.500). "
+            "Agrega más productos o usa otro cupón."
+        )
+    cargo = cargo_pasarela(antes_de_pasarela, config=config) if antes_de_pasarela > 0 else Decimal("0.00")
     total = (antes_de_pasarela + cargo).quantize(CENTAVOS)
     limites.verificar_total(total, "El total del pedido")
     comision_porcentaje = Decimal("0.00")
@@ -92,6 +152,9 @@ def crear_pedido(*, usuario, negocio, lineas, datos):
         expira_en=_nuevo_vencimiento(),
         subtotal=subtotal_redondeado,
         iva=iva,
+        cupon=cupon_aplicado,
+        cupon_codigo=cupon_aplicado.codigo if cupon_aplicado else "",
+        descuento=descuento,
         costo_envio=costo_envio,
         cargo_pasarela=cargo,
         total=total,
@@ -109,6 +172,8 @@ def crear_pedido(*, usuario, negocio, lineas, datos):
         direccion=datos["direccion"],
         indicaciones=datos["indicaciones"],
     )
+    if cupon_aplicado is not None:
+        CuponTienda.objects.filter(pk=cupon_aplicado.pk).update(usos_actuales=F("usos_actuales") + 1)
     for producto in productos:
         DetallePedido.objects.create(
             empresa=negocio,

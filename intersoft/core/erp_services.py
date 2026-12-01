@@ -184,8 +184,8 @@ def reservar_cita(cita):
         raise ValidationError("El cliente, profesional y servicio deben estar activos.")
     try:
         cita.fin = cita.inicio + timedelta(minutes=cita.servicio.duracion_minutos)
-    except OverflowError as error:
-        raise ValidationError("La fecha y hora de la cita superan el rango permitido.") from error
+    except OverflowError as exc:
+        raise ValidationError("La fecha y duración de la cita exceden el rango permitido.") from exc
     if Cita.objects.filter(empresa=cita.empresa, empleado=cita.empleado, estado="pendiente",
                            inicio__lt=cita.fin, fin__gt=cita.inicio).exclude(pk=cita.pk).exists():
         raise ValidationError("El profesional ya tiene una cita en ese horario.")

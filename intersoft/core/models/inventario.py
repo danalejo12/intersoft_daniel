@@ -50,6 +50,14 @@ class Producto(ModeloTenant):
     # Límite: un texto gigante pegado congela el navegador (prueba CP-15)
     descripcion = models.TextField(blank=True, max_length=5000)
     precio = models.DecimalField(max_digits=12, decimal_places=2, validators=limites.validadores_precio)
+    precio_anterior = models.DecimalField(
+        "precio anterior (oferta)",
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=limites.validadores_precio,
+    )
     iva_porcentaje = models.DecimalField(
         "IVA (%)",
         max_digits=5,
@@ -84,6 +92,10 @@ class Producto(ModeloTenant):
             models.CheckConstraint(condition=Q(stock__gte=0), name="ck_producto_stock_no_negativo"),
             models.CheckConstraint(condition=Q(precio__gte=0), name="ck_producto_precio_no_negativo"),
             models.CheckConstraint(
+                condition=Q(precio_anterior__isnull=True) | Q(precio_anterior__gte=0),
+                name="ck_producto_precio_anterior_no_negativo",
+            ),
+            models.CheckConstraint(
                 condition=Q(iva_porcentaje__gte=0) & Q(iva_porcentaje__lte=100),
                 name="ck_producto_iva_rango",
             ),
@@ -113,6 +125,26 @@ class Producto(ModeloTenant):
     def precio_marketplace(self):
         """Lo que paga el comprador por una unidad: precio, IVA y cargo de la pasarela."""
         return self.precio_con_iva + self.cargo_pasarela
+
+    @property
+    def tiene_oferta(self):
+        """Indica si el producto tiene un precio anterior mayor al actual para mostrar descuento."""
+        return bool(self.precio_anterior and self.precio_anterior > self.precio)
+
+    @property
+    def porcentaje_descuento(self):
+        """Porcentaje entero de ahorro respecto al precio anterior (0 si no hay oferta)."""
+        if not self.tiene_oferta:
+            return 0
+        return max(1, min(99, round((Decimal("1") - (self.precio / self.precio_anterior)) * 100)))
+
+    @property
+    def precio_anterior_marketplace(self):
+        """Precio anterior equivalente en marketplace (con IVA y pasarela) para comparación transparente."""
+        if not self.tiene_oferta:
+            return None
+        con_iva = self.precio_anterior + calcular_iva(self.precio_anterior, self.iva_porcentaje)
+        return con_iva + cargo_pasarela(con_iva, config=self.empresa.configuracion_pagos)
 
 
 FOTOS_EXTRA_MAXIMO = 8  # Galería: fotos además de la principal

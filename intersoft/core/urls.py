@@ -6,12 +6,13 @@ from django.views.generic import TemplateView
 from pqrs import views as views_pqrs
 from suscripciones import views_panel as views_suscripciones_panel
 
-from . import views, views_bodegas, views_compra, views_equipo, views_erp, views_facturas, views_pagos, views_pedidos_panel, views_pos, views_tienda
+from . import views, views_bodegas, views_compra, views_cupones, views_equipo, views_erp, views_facturas, views_pagos, views_pedidos_panel, views_pos, views_tienda
 
 # Todo lo que exige negocio vive bajo panel/. Los nombres de ruta no cambian.
 panel_urlpatterns = [
     path("", views.DashboardView.as_view(), name="dashboard"),
     path("negocio/", views.DatosNegocioView.as_view(), name="negocio_datos"),
+    path("negocio/qr.svg", views.NegocioQRView.as_view(), name="negocio_qr"),
     path("suscripcion/", views_suscripciones_panel.SuscripcionPanelView.as_view(), name="suscripcion_panel"),
     path("suscripcion/cobros/<uuid:pk>/", views_suscripciones_panel.CobroSuscripcionView.as_view(),
          name="suscripcion_cobro"),
@@ -54,6 +55,7 @@ panel_urlpatterns = [
     path("categorias/<uuid:pk>/editar/", views.CategoriaUpdateView.as_view(), name="categorias_editar"),
     path("categorias/<uuid:pk>/eliminar/", views.CategoriaDeleteView.as_view(), name="categorias_eliminar"),
     path("productos/", views.ProductoListView.as_view(), name="productos_lista"),
+    path("productos/catalogo.pdf", views.ProductoCatalogoPDFView.as_view(), name="productos_catalogo_pdf"),
     path("productos/nuevo/", views.ProductoCreateView.as_view(), name="productos_crear"),
     path("productos/<uuid:pk>/", views.ProductoKardexView.as_view(), name="productos_kardex"),
     path("productos/<uuid:pk>/editar/", views.ProductoUpdateView.as_view(), name="productos_editar"),
@@ -72,6 +74,7 @@ panel_urlpatterns = [
     path("pedidos/", views_pedidos_panel.PedidoPanelListView.as_view(), name="pedidos_panel_lista"),
     path("pedidos/exportar/", views_pedidos_panel.PedidoPanelExportarExcelView.as_view(), name="pedidos_panel_exportar"),
     path("pedidos/<uuid:pk>/", views_pedidos_panel.PedidoPanelDetailView.as_view(), name="pedidos_panel_detalle"),
+    path("cupones/", views_cupones.CuponesPanelView.as_view(), name="cupones_panel"),
     path("pqrs/", views_pqrs.PanelPQRSListView.as_view(), name="panel_pqrs_lista"),
     path("pqrs/nueva/", views_pqrs.PanelPQRSNuevaView.as_view(), name="panel_pqrs_nueva"),
     path("pqrs/<uuid:pk>/", views_pqrs.PanelPQRSDetalleView.as_view(), name="panel_pqrs_detalle"),
@@ -138,6 +141,11 @@ urlpatterns = [
     ),
     path("favoritos/", views_compra.FavoritosListView.as_view(), name="favoritos_lista"),
     path("favoritos/<uuid:pk>/toggle/", views_compra.ToggleFavoritoView.as_view(), name="favorito_toggle"),
+    path(
+        "tienda/producto/<uuid:pk>/avisar-stock/",
+        views_tienda.AvisoStockCreateView.as_view(),
+        name="producto_avisar_stock",
+    ),
 
     # Páginas legales públicas
     path("terminos/", TemplateView.as_view(template_name="core/tienda/legal/terminos.html"), name="legal_terminos"),
@@ -151,6 +159,11 @@ urlpatterns = [
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
     path("entrar/", views_tienda.despues_de_login, name="despues_login"),
     path("perfil/", views.PerfilView.as_view(), name="perfil"),
+    path(
+        "perfil/cerrar-otras-sesiones/",
+        views.CerrarOtrasSesionesView.as_view(),
+        name="perfil_cerrar_otras_sesiones",
+    ),
     path(
         "recuperar-contrasena/",
         views.RecuperarContrasenaView.as_view(),

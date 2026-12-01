@@ -96,6 +96,10 @@
         <form class="ordenar" method="get" action="#titulo-productos" data-autoenvio>
           {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
           {% if categoria_activa %}<input type="hidden" name="categoria" value="{{ categoria_activa }}">{% endif %}
+          {% if precio_min %}<input type="hidden" name="precio_min" value="{{ precio_min }}">{% endif %}
+          {% if precio_max %}<input type="hidden" name="precio_max" value="{{ precio_max }}">{% endif %}
+          {% if solo_disponibles %}<input type="hidden" name="disponible" value="1">{% endif %}
+          {% if rating_min %}<input type="hidden" name="rating" value="{{ rating_min }}">{% endif %}
           <label for="orden">Ordenar por:</label>
           <select id="orden" name="orden">
             {% for clave, etiqueta in ordenes.items %}<option value="{{ clave }}" {% if clave == orden %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}
@@ -103,6 +107,33 @@
           <noscript><button type="submit" class="boton boton-claro">Aplicar</button></noscript>
         </form>
       </div>
+      <form class="filtros-avanzados" method="get" action="#titulo-productos" aria-label="Filtros avanzados del catálogo">
+        {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
+        {% if categoria_activa %}<input type="hidden" name="categoria" value="{{ categoria_activa }}">{% endif %}
+        {% if orden and orden != "relevancia" %}<input type="hidden" name="orden" value="{{ orden }}">{% endif %}
+        <label class="filtro-campo">
+          <span>Precio mín.</span>
+          <input type="number" name="precio_min" min="0" step="100" value="{{ precio_min }}" placeholder="0">
+        </label>
+        <label class="filtro-campo">
+          <span>Precio máx.</span>
+          <input type="number" name="precio_max" min="0" step="100" value="{{ precio_max }}" placeholder="Sin tope">
+        </label>
+        <label class="filtro-campo">
+          <span>Calificación</span>
+          <select name="rating">
+            <option value="">Cualquiera</option>
+            <option value="4" {% if rating_min == "4" %}selected{% endif %}>4★ o más</option>
+            <option value="3" {% if rating_min == "3" %}selected{% endif %}>3★ o más</option>
+          </select>
+        </label>
+        <label class="filtro-check">
+          <input type="checkbox" name="disponible" value="1" {% if solo_disponibles %}checked{% endif %}>
+          <span>Solo disponibles</span>
+        </label>
+        <button type="submit" class="boton boton-claro">Filtrar</button>
+        {% if filtrando %}<a class="enlace" href="{% url 'marketplace' %}#titulo-productos">Limpiar</a>{% endif %}
+      </form>
     </div>
 
     {% if productos %}

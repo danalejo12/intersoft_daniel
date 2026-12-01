@@ -180,10 +180,11 @@
   });
 })();
 
-// Menú lateral: expandir (íconos con nombre) o contraer (solo íconos). Se recuerda en el navegador.
+// Menú lateral: se superpone suavemente sin mover el contenido y solo aplica en la página actual.
 (() => {
   const boton = document.querySelector("[data-dock-expandir]");
-  if (!boton) return;
+  const dock = document.querySelector(".dock");
+  if (!boton || !dock) return;
   const raiz = document.documentElement;
   const pintar = () => {
     const abierto = raiz.classList.contains("dock-abierto");
@@ -192,9 +193,42 @@
     boton.setAttribute("aria-label", texto);
     boton.title = texto;
   };
-  boton.addEventListener("click", () => {
-    const abierto = raiz.classList.toggle("dock-abierto");
-    try { localStorage.setItem("intersoft-dock", abierto ? "abierto" : "cerrado"); } catch (e) { /* modo privado */ }
+  boton.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    raiz.classList.toggle("dock-abierto");
+    pintar();
+  });
+  document.addEventListener("click", (ev) => {
+    if (raiz.classList.contains("dock-abierto") && !dock.contains(ev.target)) {
+      raiz.classList.remove("dock-abierto");
+      pintar();
+    }
+  });
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape" && raiz.classList.contains("dock-abierto")) {
+      raiz.classList.remove("dock-abierto");
+      pintar();
+    }
+  });
+  pintar();
+})();
+
+// Toggle de tema Claro / Oscuro sincronizado con el Marketplace (intersoft-tema)
+(() => {
+  const btn = document.querySelector("[data-panel-tema]");
+  if (!btn) return;
+  const root = document.documentElement;
+  const lbl = btn.querySelector("[data-panel-tema-label]");
+  const pintar = () => {
+    const oscuro = root.getAttribute("data-tema") === "oscuro";
+    btn.setAttribute("aria-pressed", String(oscuro));
+    btn.setAttribute("aria-label", oscuro ? "Cambiar a tema claro" : "Cambiar a tema oscuro");
+    if (lbl) lbl.textContent = oscuro ? "Oscuro" : "Claro";
+  };
+  btn.addEventListener("click", () => {
+    const siguiente = root.getAttribute("data-tema") === "oscuro" ? "claro" : "oscuro";
+    root.setAttribute("data-tema", siguiente);
+    try { localStorage.setItem("intersoft-tema", siguiente); } catch (e) {}
     pintar();
   });
   pintar();

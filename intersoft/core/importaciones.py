@@ -78,6 +78,11 @@ def importar_productos_excel(*, empresa, archivo, usuario, bodega=None) -> dict:
 
     if not filas:
         return {"creados": 0, "errores": [{"fila": 1, "error": "El archivo Excel está vacío."}]}
+    if len(filas) > 1001:
+        return {
+            "creados": 0,
+            "errores": [{"fila": 1, "error": "El archivo supera el máximo permitido de 1.000 productos por carga."}],
+        }
 
     encabezados = [_limpiar_texto(h).lower() for h in filas[0]]
     indice = {nombre: idx for idx, nombre in enumerate(encabezados) if nombre}
@@ -89,7 +94,8 @@ def importar_productos_excel(*, empresa, archivo, usuario, bodega=None) -> dict:
             }
 
     existentes = {
-        c.upper() for c in Producto.objects.filter(empresa=empresa).values_list("codigo", flat=True)
+        (c or "").strip().upper()
+        for c in Producto.objects.filter(empresa=empresa).values_list("codigo", flat=True)
     }
     vistos_archivo = set()
     errores = []
@@ -102,37 +108,44 @@ def importar_productos_excel(*, empresa, archivo, usuario, bodega=None) -> dict:
             return None
         return fila[pos]
 
+
+    from .validadores import validar_codigo_comercial, validar_nombre_negocio
+
     for num_fila, fila in enumerate(filas[1:], start=2):
         if all(c is None or _limpiar_texto(c) == "" for c in fila):
             continue
-        codigo = _limpiar_texto(_celda(fila, "codigo"))
+        codigo_crudo = _limpiar_texto(_celda(fila, "codigo"))
         nombre = _limpiar_texto(_celda(fila, "nombre"))
         categoria_nombre = _limpiar_texto(_celda(fila, "categoria")) or "General"
-        codigo_clave = codigo.upper()
 
         errores_fila = []
-        if not codigo:
+        codigo = ""
+        if not codigo_crudo:
             errores_fila.append("El código es obligatorio.")
-        elif len(codigo) > 30:
+        elif len(codigo_crudo) > 30:
             errores_fila.append("El código no puede superar 30 caracteres.")
-        elif codigo_clave in existentes:
-            errores_fila.append(f"El código '{codigo}' ya existe en el catálogo.")
-        elif codigo_clave in vistos_archivo:
-            errores_fila.append(f"El código '{codigo}' está duplicado en el archivo.")
-        # Mismas reglas que el formulario (pruebas CP-13 y CP-14): el Excel no se las salta
-        for modelo_val, campo, valor in (
-            (Producto, "codigo", codigo),
-            (Producto, "nombre", nombre),
-            (Categoria, "nombre", categoria_nombre),
-        ):
-            if not valor:
-                continue
+        else:
             try:
-                for validador in modelo_val._meta.get_field(campo).validators:
-                    validador(valor)
+                codigo = validar_codigo_comercial(codigo_crudo, ejemplo="P-001")
+            except ValidationError as exc:
+                errores_fila.append(exc.messages[0])
+            else:
+                if codigo in existentes:
+                    errores_fila.append(f"El código '{codigo}' ya existe en el catálogo.")
+                elif codigo in vistos_archivo:
+                    errores_fila.append(f"El código '{codigo}' está duplicado en el archivo.")
+
+        try:
+            categoria_nombre = validar_nombre_negocio(categoria_nombre)
+        except ValidationError as exc:
+            errores_fila.append(f"Categoría inválida: {exc.messages[0]}")
+
+        if nombre:
+            try:
+                for validador in Producto._meta.get_field("nombre").validators:
+                    validador(nombre)
             except ValidationError as error:
-                etiqueta = "Categoría" if modelo_val is Categoria else campo.capitalize()
-                errores_fila.append(f"{etiqueta} «{valor}»: {' '.join(error.messages)}")
+                errores_fila.append(f"Nombre «{nombre}»: {' '.join(error.messages)}")
 
         if not nombre:
             errores_fila.append("El nombre es obligatorio.")
@@ -183,7 +196,7 @@ def importar_productos_excel(*, empresa, archivo, usuario, bodega=None) -> dict:
             errores.append({"fila": num_fila, "error": " ".join(errores_fila)})
             continue
 
-        vistos_archivo.add(codigo_clave)
+        vistos_archivo.add(codigo)
         validados.append(
             {
                 "codigo": codigo,
@@ -200,20 +213,20 @@ def importar_productos_excel(*, empresa, archivo, usuario, bodega=None) -> dict:
     if errores:
         return {"creados": 0, "errores": errores}
 
-    if validados:
-        from suscripciones.services import crear_suscripcion_inicial, uso_actual
+    from suscripciones.exceptions import LimitePlanExcedido, verificar_limite
 
-        sub = crear_suscripcion_inicial(empresa)
-        tope_productos = (sub.plan.limites or {}).get("productos")
-        if tope_productos is not None and uso_actual(empresa)["productos"] + len(validados) > int(tope_productos):
+    if validados:
+        try:
+            verificar_limite(empresa, "productos", incremento=len(validados))
+        except LimitePlanExcedido as exc:
             return {
                 "creados": 0,
                 "errores": [
                     {
                         "fila": 1,
                         "error": (
-                            f"Tu plan actual ({sub.plan.nombre}) admite hasta {tope_productos} productos activos "
-                            f"y esta importación ({len(validados)}) superaría el cupo disponible."
+                            f"La importación ({len(validados)} productos) supera el cupo de tu plan "
+                            f"({exc.plan_actual}): admite hasta {exc.limite} productos activos."
                         ),
                     }
                 ],

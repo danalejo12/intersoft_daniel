@@ -562,7 +562,7 @@ class RegistroClienteYNombresCajaNegraTests(Base):
         for valor, valido, nombre in casos:
             for tipo in ("CC", "CE", "PP"):
                 with self.subTest(caso=nombre, tipo=tipo):
-                    numero = {"CC": f"5{self.contador:06d}", "CE": f"E{self.contador:05d}",
+                    numero = {"CC": f"5{self.contador:06d}", "CE": f"7{self.contador:05d}",
                               "PP": f"PA{self.contador:05d}"}[tipo]
                     datos = self.cliente(nombre=valor, tipo_documento=tipo, numero_documento=numero)
                     self.verificar(self.url, datos, "nombre", valido, f"{tipo} {nombre}")
@@ -598,8 +598,9 @@ class RegistroClienteYNombresCajaNegraTests(Base):
             ("NIT", "900123456-7", True, "PE NIT con dígito de verificación"),
             ("NIT", "900123456-77", False, "PE NIT con dos dígitos de verificación"),
             ("NIT", "9001A3456", False, "PE NIT con letra"),
-            ("CE", "E12345", True, "PE CE con letras y números"),
-            ("CE", "E-123", False, "PE CE con guion"),
+            ("CE", "123456", True, "PE CE solo números"),
+            ("CE", "E12345", False, "PE CE con letra"),
+            ("CE", "123-45", False, "PE CE con guion"),
             ("PP", "AB1234", True, "PE pasaporte"),
             ("PP", "AB12", False, "VL pasaporte de 4"),
         )

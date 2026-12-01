@@ -1,5 +1,14 @@
 {% extends "core/tienda/base.html" %}
 {% block titulo %}{{ negocio.nombre }} · Intersoft{% endblock %}
+{% block meta_og %}
+  <meta property="og:site_name" content="InterSoft">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{ negocio.nombre }} · Tienda en InterSoft">
+  <meta property="og:description" content="{{ negocio.descripcion|default:'Explora los productos disponibles y compra en línea con Wompi.'|truncatechars:160 }}">
+  <meta property="og:url" content="{{ request.build_absolute_uri }}">
+  {% if negocio.logo %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ negocio.logo.url }}">{% endif %}
+  <meta name="twitter:card" content="summary_large_image">
+{% endblock %}
 
 {% block contenido %}
   <p class="migas"><a href="{% url 'marketplace' %}">Marketplace</a> / {{ negocio.nombre }}</p>

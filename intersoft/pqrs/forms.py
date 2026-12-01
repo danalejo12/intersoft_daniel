@@ -2,6 +2,7 @@
 from django import forms
 
 from core.models import Empresa, Pedido, Usuario
+from core.validadores import validar_texto_util
 
 from .models import PQRS, MensajePQRS
 
@@ -23,7 +24,11 @@ class RadicarPQRSCompradorForm(forms.Form):
         empty_label="Selecciona un negocio (si no elegiste pedido)",
     )
     asunto = forms.CharField(label="Asunto", max_length=160)
-    descripcion = forms.CharField(label="Descripción", max_length=5000, widget=forms.Textarea(attrs={"rows": 4}))
+    descripcion = forms.CharField(
+        label="Descripción",
+        max_length=2000,
+        widget=forms.Textarea(attrs={"rows": 4, "maxlength": "2000"}),
+    )
     adjunto = forms.FileField(
         label="Adjunto (imagen o PDF, máx. 5 MB)",
         required=False,
@@ -37,6 +42,14 @@ class RadicarPQRSCompradorForm(forms.Form):
                 .select_related("empresa")
                 .order_by("-creado_en")
             )
+
+    def clean_asunto(self):
+        """Rechaza asuntos vacíos o de puro relleno repetitivo."""
+        return validar_texto_util(self.cleaned_data["asunto"], min_caracteres=3)
+
+    def clean_descripcion(self):
+        """Rechaza descripciones vacías o de puro relleno repetitivo."""
+        return validar_texto_util(self.cleaned_data["descripcion"], min_caracteres=5)
 
     def clean(self):
         datos = super().clean()
@@ -59,11 +72,23 @@ class RadicarPQRSNegocioForm(forms.Form):
         initial=PQRS.Prioridad.MEDIA,
     )
     asunto = forms.CharField(label="Asunto", max_length=160)
-    descripcion = forms.CharField(label="Descripción", max_length=5000, widget=forms.Textarea(attrs={"rows": 4}))
+    descripcion = forms.CharField(
+        label="Descripción",
+        max_length=2000,
+        widget=forms.Textarea(attrs={"rows": 4, "maxlength": "2000"}),
+    )
     adjunto = forms.FileField(
         label="Adjunto (imagen o PDF, máx. 5 MB)",
         required=False,
     )
+
+    def clean_asunto(self):
+        """Rechaza asuntos vacíos o de puro relleno repetitivo."""
+        return validar_texto_util(self.cleaned_data["asunto"], min_caracteres=3)
+
+    def clean_descripcion(self):
+        """Rechaza descripciones vacías o de puro relleno repetitivo."""
+        return validar_texto_util(self.cleaned_data["descripcion"], min_caracteres=5)
 
 
 class MensajePQRSForm(forms.ModelForm):
@@ -80,6 +105,10 @@ class MensajePQRSForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         if not permitir_interno:
             self.fields.pop("interno", None)
+
+    def clean_texto(self):
+        """Rechaza respuestas vacías o de puro relleno repetitivo."""
+        return validar_texto_util(self.cleaned_data["texto"], min_caracteres=3)
 
 
 class EncuestaSatisfaccionForm(forms.Form):

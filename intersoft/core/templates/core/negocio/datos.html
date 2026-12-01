@@ -89,6 +89,19 @@
           <dt>Descripción pública del negocio</dt>
           <dd>{{ object.descripcion|default:"Agrega una descripción para contarle a tus clientes qué ofrece tu negocio."|linebreaksbr }}</dd>
         </div>
+        {% if object.datos_completos %}
+        <div class="perfil-dato perfil-dato-ancho">
+          <dt>Código QR de tu tienda</dt>
+          <dd style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:6px;">
+            <img src="{% url 'negocio_qr' %}" alt="Código QR de {{ object.nombre }}" width="132" height="132"
+                 style="background:#fff;padding:6px;border-radius:10px;border:1px solid var(--borde,#cbd5e1);">
+            <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start;">
+              <span class="nota" style="margin:0;">Comparte o imprime este QR para que tus clientes entren directo a tu tienda pública.</span>
+              <a class="boton secundario pequeno" href="{% url 'negocio_qr' %}?descargar=1">Descargar QR (SVG)</a>
+            </div>
+          </dd>
+        </div>
+        {% endif %}
       </dl>
     </article>
 

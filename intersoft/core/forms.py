@@ -6,6 +6,14 @@ from . import limites
 from .models import (
     FOTOS_EXTRA_MAXIMO, Bodega, Categoria, Cliente, Empresa, FotoProducto, MovimientoInventario, Producto, Usuario,
 )
+from .validadores import (
+    validar_codigo_comercial,
+    validar_direccion,
+    validar_documento_por_tipo,
+    validar_nombre_negocio,
+    validar_nombre_persona,
+    validar_url_segura,
+)
 
 IMAGEN_TAMANO_MAXIMO = 5 * 1024 * 1024  # 5 MB
 
@@ -27,12 +35,35 @@ class ClienteForm(forms.ModelForm):
 
     def __init__(self, *args, empresa=None, **kwargs):
         # La vista nos pasa la empresa activa para poder validar duplicados
+        from django.core.validators import RegexValidator
+
         super().__init__(*args, **kwargs)
         self.empresa = empresa
         # Opción vacía en español
         self.fields["tipo_documento"].choices = [("", "Selecciona el tipo")] + list(
             Cliente.TipoDocumento.choices
         )
+        self.fields["numero_documento"].validators.append(
+            RegexValidator(
+                r"^[0-9A-Za-z.\s-]+$",
+                "Escribe solo números, letras, puntos, espacios o guiones.",
+            )
+        )
+        self.fields["telefono"].validators.append(
+            RegexValidator(
+                r"^\+?[0-9\s-]{7,20}$",
+                "Escribe un teléfono válido (7 a 20 caracteres: números, espacios, guion o + al inicio).",
+            )
+        )
+        self.fields["telefono"].widget.attrs.update({"inputmode": "tel", "placeholder": "Ej.: 300 123 4567"})
+
+    def clean_nombre(self):
+        """Valida que el nombre del cliente use caracteres reales de persona o empresa."""
+        return validar_nombre_negocio(self.cleaned_data["nombre"])
+
+    def clean_direccion(self):
+        """Valida la dirección del cliente si se ingresa."""
+        return validar_direccion(self.cleaned_data.get("direccion"))
 
     def clean_numero_documento(self):
         # clean_<campo> valida UN campo. Normalizamos: "1.020.304 050" -> "1020304050"
@@ -45,14 +76,22 @@ class ClienteForm(forms.ModelForm):
         tipo = datos.get("tipo_documento")
         numero = datos.get("numero_documento")
 
+        if tipo and numero:
+            try:
+                numero = validar_documento_por_tipo(tipo, numero)
+                datos["numero_documento"] = numero
+            except forms.ValidationError as exc:
+                self.add_error("numero_documento", exc)
+                return datos
+
         if tipo and numero and self.empresa:
-            qs_dup = Cliente.objects.filter(empresa=self.empresa, tipo_documento=tipo).exclude(pk=self.instance.pk)
-            existe = qs_dup.filter(numero_documento=numero).exists()
-            if not existe and tipo == "NIT":
-                compacto = numero.replace("-", "")
+            qs = Cliente.objects.filter(empresa=self.empresa, tipo_documento=tipo).exclude(pk=self.instance.pk)
+            existe = qs.filter(numero_documento=numero).exists()
+            if not existe and tipo == Cliente.TipoDocumento.NIT:
+                sin_guion = numero.replace("-", "")
                 existe = any(
-                    n.replace("-", "") == compacto
-                    for n in qs_dup.values_list("numero_documento", flat=True)
+                    (doc or "").replace("-", "") == sin_guion
+                    for doc in qs.values_list("numero_documento", flat=True)
                 )
             if existe:
                 self.add_error("numero_documento", "Ya existe un cliente con este documento en tu empresa.")
@@ -93,8 +132,18 @@ class FacturaForm(forms.Form):
 class LineaFacturaForm(forms.Form):
     """Una fila de la factura: producto + cantidad."""
 
-    producto = forms.ModelChoiceField(queryset=Producto.objects.none(), label="Producto", empty_label="—")
-    cantidad = forms.IntegerField(min_value=1, max_value=limites.CANTIDAD_MAXIMA, label="Cantidad")
+    producto = forms.ModelChoiceField(
+        queryset=Producto.objects.none(),
+        label="Producto",
+        empty_label="—",
+        widget=forms.Select(attrs={"aria-label": "Producto"}),
+    )
+    cantidad = forms.IntegerField(
+        min_value=1,
+        max_value=limites.CANTIDAD_MAXIMA,
+        label="Cantidad",
+        widget=forms.NumberInput(attrs={"aria-label": "Cantidad"}),
+    )
 
     def __init__(self, *args, empresa, **kwargs):
         super().__init__(*args, **kwargs)
@@ -151,7 +200,7 @@ class CategoriaForm(forms.ModelForm):
         self.empresa = empresa
 
     def clean_nombre(self):
-        nombre = self.cleaned_data["nombre"].strip()
+        nombre = validar_nombre_negocio(self.cleaned_data["nombre"])
         if not nombre:
             raise forms.ValidationError("El nombre de la categoría no puede estar vacío.")
         if self.empresa is not None:
@@ -200,12 +249,13 @@ class ProductoForm(forms.ModelForm):
         model = Producto
         # "stock" NO está: el stock solo cambia con movimientos (kardex), nunca a mano
         fields = [
-            "codigo", "nombre", "categoria", "precio", "iva_porcentaje",
+            "codigo", "nombre", "categoria", "precio", "precio_anterior", "iva_porcentaje",
             "stock_minimo", "peso_gramos", "descripcion", "imagen", "publicado",
         ]
         labels = {
             "codigo": "Código",
             "categoria": "Categoría",
+            "precio_anterior": "Precio anterior (opcional, para oferta)",
             "iva_porcentaje": "IVA (%)",
             "stock_minimo": "Stock mínimo",
             "peso_gramos": "Peso por unidad (gramos)",
@@ -213,6 +263,7 @@ class ProductoForm(forms.ModelForm):
             "publicado": "Publicar en el marketplace",
         }
         help_texts = {
+            "precio_anterior": "Si es mayor al precio actual, el marketplace mostrará el precio tachado y el % de descuento.",
             "peso_gramos": "Opcional. Se usa para calcular el envío por peso (0 si no aplica).",
             "publicado": "Si lo marcas, cualquier persona podrá ver este producto en el catálogo.",
             "imagen": "JPG, PNG o WEBP, máximo 5 MB.",
@@ -244,7 +295,7 @@ class ProductoForm(forms.ModelForm):
 
     # Orden en que se muestran los campos
     field_order = [
-        "codigo", "nombre", "categoria", "precio", "iva_porcentaje",
+        "codigo", "nombre", "categoria", "precio", "precio_anterior", "iva_porcentaje",
         "stock_inicial", "stock_minimo", "peso_gramos", "descripcion", "imagen",
         "quitar_fotos", "fotos_extra", "publicado",
     ]
@@ -253,6 +304,13 @@ class ProductoForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.empresa = empresa
         self.fields["peso_gramos"].required = False
+        self.fields["stock_minimo"].min_value = 0
+        self.fields["stock_minimo"].widget.attrs["min"] = "0"
+        self.fields["precio"].widget.attrs["min"] = "0"
+        self.fields["precio_anterior"].required = False
+        self.fields["precio_anterior"].widget.attrs["min"] = "0"
+        self.fields["iva_porcentaje"].widget.attrs.update({"min": "0", "max": "100"})
+        self.fields["peso_gramos"].widget.attrs["min"] = "0"
         # Al EDITAR no se muestra: el stock de un producto existente solo cambia con movimientos.
         # _state.adding es True solo si el producto aún no está guardado en la base.
         if not self.instance._state.adding:
@@ -269,6 +327,13 @@ class ProductoForm(forms.ModelForm):
 
     def clean(self):
         datos = super().clean()
+        precio = datos.get("precio")
+        precio_anterior = datos.get("precio_anterior")
+        if precio_anterior is not None and precio is not None and precio_anterior <= precio:
+            self.add_error(
+                "precio_anterior",
+                "El precio anterior debe ser mayor que el precio actual para mostrar una oferta.",
+            )
         actuales = 0 if self.instance._state.adding else self.instance.fotos.count()
         quitadas = len(datos.get("quitar_fotos") or [])
         nuevas = len(datos.get("fotos_extra") or [])
@@ -276,13 +341,24 @@ class ProductoForm(forms.ModelForm):
             self.add_error("fotos_extra", f"La galería admite hasta {FOTOS_EXTRA_MAXIMO} fotos además de la principal.")
         return datos
 
+    def clean_stock_minimo(self):
+        valor = self.cleaned_data.get("stock_minimo")
+        if valor is not None and valor < 0:
+            raise forms.ValidationError("El stock mínimo no puede ser negativo.")
+        return valor or 0
+
     def clean_peso_gramos(self):
         return self.cleaned_data.get("peso_gramos") or 0
 
     def clean_imagen(self):
+        from .archivos_seguros import sanitizar_imagen, validar_firma_archivo
+
         imagen = self.cleaned_data.get("imagen")
-        if isinstance(imagen, UploadedFile) and imagen.size > IMAGEN_TAMANO_MAXIMO:
-            raise forms.ValidationError("La imagen no puede pesar más de 5 MB.")
+        if isinstance(imagen, UploadedFile):
+            if imagen.size > IMAGEN_TAMANO_MAXIMO:
+                raise forms.ValidationError("La imagen no puede pesar más de 5 MB.")
+            validar_firma_archivo(imagen, permitir_pdf=False, max_bytes=IMAGEN_TAMANO_MAXIMO)
+            imagen = sanitizar_imagen(imagen)
         # False = el usuario marcó "limpiar". Si la foto cambia, el crédito de la anterior ya no aplica
         if imagen is False or isinstance(imagen, UploadedFile):
             self.instance.imagen_credito = ""
@@ -290,8 +366,8 @@ class ProductoForm(forms.ModelForm):
         return imagen
 
     def clean_codigo(self):
-        # Normalizamos: " p-001 " -> "P-001", y validamos que no se repita en la empresa
-        codigo = self.cleaned_data["codigo"].strip().upper()
+        # Normalizamos: " p-001 " -> "P-001", validamos formato SKU y unicidad en la empresa
+        codigo = validar_codigo_comercial(self.cleaned_data["codigo"], ejemplo="P-001")
         existe = (
             Producto.objects
             .filter(empresa=self.empresa, codigo=codigo)
@@ -359,10 +435,23 @@ class DatosNegocioForm(forms.ModelForm):
         for campo in ("tarifa_envio_base", "tarifa_envio_por_kg", "envio_gratis_desde"):
             self.fields[campo].required = False
 
+    def clean_direccion(self):
+        """Valida la dirección pública de notificaciones del negocio."""
+        return validar_direccion(self.cleaned_data.get("direccion"))
+
+    def clean_sitio_web(self):
+        """Exige esquema seguro http:// o https:// en el sitio web del negocio."""
+        return validar_url_segura(self.cleaned_data.get("sitio_web"))
+
     def clean_logo(self):
+        from .archivos_seguros import sanitizar_imagen, validar_firma_archivo
+
         archivo = self.cleaned_data.get("logo")
-        if isinstance(archivo, UploadedFile) and archivo.size > IMAGEN_TAMANO_MAXIMO:
-            raise forms.ValidationError("El logo no puede superar los 5 MB.")
+        if isinstance(archivo, UploadedFile):
+            if archivo.size > IMAGEN_TAMANO_MAXIMO:
+                raise forms.ValidationError("El logo no puede superar los 5 MB.")
+            validar_firma_archivo(archivo, permitir_pdf=False, max_bytes=IMAGEN_TAMANO_MAXIMO)
+            return sanitizar_imagen(archivo, max_lado=1024)
         return archivo
 
     def save(self, commit=True):
@@ -452,20 +541,34 @@ class PerfilUsuarioForm(forms.ModelForm):
                 attrs={"rows": 4, "placeholder": "Cuéntanos brevemente sobre ti, tu rol o tu experiencia..."}
             ),
             "cargo": forms.TextInput(attrs={"placeholder": "Ej. Administrador, Asesor comercial, Contador..."}),
-            "telefono": forms.TextInput(attrs={"placeholder": "Ej. 300 123 4567"}),
+            "telefono": forms.TextInput(attrs={"placeholder": "Ej. 300 123 4567", "inputmode": "tel"}),
         }
         help_texts = {
             "foto": "Formatos JPG, PNG o WebP · Tamaño máximo 5 MB.",
         }
 
+    def __init__(self, *args, **kwargs):
+        """Agrega validación de formato al teléfono de contacto opcional."""
+        from django.core.validators import RegexValidator
+
+        super().__init__(*args, **kwargs)
+        self.fields["telefono"].validators.append(
+            RegexValidator(
+                r"^\+?[0-9\s-]{7,20}$",
+                "Escribe un teléfono válido (7 a 20 caracteres: números, espacios, guion o + al inicio).",
+            )
+        )
+
     def clean_first_name(self):
-        valor = (self.cleaned_data.get("first_name") or "").strip()
+        """Valida que el nombre del usuario no esté vacío y solo use caracteres reales."""
+        valor = validar_nombre_persona(self.cleaned_data.get("first_name"))
         if not valor:
             raise forms.ValidationError("Ingresa tu nombre.")
         return valor
 
     def clean_last_name(self):
-        valor = (self.cleaned_data.get("last_name") or "").strip()
+        """Valida que los apellidos sean obligatorios y usen caracteres reales de persona."""
+        valor = validar_nombre_persona(self.cleaned_data.get("last_name"))
         if not valor:
             raise forms.ValidationError("Ingresa tus apellidos.")
         return valor
@@ -477,11 +580,19 @@ class PerfilUsuarioForm(forms.ModelForm):
         if valor:
             validar_telefono(valor)
         return valor
+    def clean_cargo(self):
+        """Valida que el cargo o especialidad no contenga código ni símbolos inválidos."""
+        return validar_nombre_negocio(self.cleaned_data.get("cargo"))
 
     def clean_foto(self):
+        from .archivos_seguros import sanitizar_imagen, validar_firma_archivo
+
         archivo = self.cleaned_data.get("foto")
-        if isinstance(archivo, UploadedFile) and archivo.size > IMAGEN_TAMANO_MAXIMO:
-            raise forms.ValidationError("La foto no puede superar los 5 MB.")
+        if isinstance(archivo, UploadedFile):
+            if archivo.size > IMAGEN_TAMANO_MAXIMO:
+                raise forms.ValidationError("La foto no puede superar los 5 MB.")
+            validar_firma_archivo(archivo, permitir_pdf=False, max_bytes=IMAGEN_TAMANO_MAXIMO)
+            return sanitizar_imagen(archivo, max_lado=1024)
         return archivo
 
     def save(self, commit=True):
@@ -504,6 +615,14 @@ class BodegaForm(forms.Form):
         label="Vende en línea", required=False,
         help_text="El marketplace reserva el stock de esta bodega.",
     )
+
+    def clean_nombre(self):
+        """Valida el nombre de la bodega."""
+        return validar_nombre_negocio(self.cleaned_data["nombre"])
+
+    def clean_direccion(self):
+        """Valida la dirección de la bodega si se proporciona."""
+        return validar_direccion(self.cleaned_data.get("direccion"))
 
 
 class TrasladoForm(forms.Form):

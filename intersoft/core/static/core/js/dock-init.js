@@ -1,9 +1,4 @@
+// La barra lateral inicia contraída al cargar una página para que todas conserven el layout quieto.
 (function () {
-  try {
-    if (localStorage.getItem("intersoft-dock") !== "cerrado") {
-      document.documentElement.classList.add("dock-abierto");
-    }
-  } catch (e) {
-    document.documentElement.classList.add("dock-abierto");
-  }
+  document.documentElement.classList.remove("dock-abierto");
 })();

@@ -1,8 +1,6 @@
 """Modelos de errores automáticos, reportes de usuarios, comentarios, NPS e ideas."""
-import os
 
 from django.conf import settings
-from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
@@ -14,28 +12,10 @@ MAX_BYTES_CAPTURA = 5 * 1024 * 1024
 
 
 def validar_captura_soporte(archivo):
-    """Valida que la captura sea una imagen real permitida de máximo 5 MB."""
-    if not archivo:
-        return
-    ext = os.path.splitext(getattr(archivo, "name", "") or "")[1].lower()
-    if ext not in EXTENSIONES_CAPTURA:
-        raise ValidationError("Formato no permitido. Sube una imagen (JPG, PNG, WEBP o GIF).")
-    if archivo.size > MAX_BYTES_CAPTURA:
-        raise ValidationError("La captura supera el máximo permitido de 5 MB.")
-    from PIL import Image, UnidentifiedImageError
+    """Valida que la captura sea una imagen real (por magic bytes) de máximo 5 MB."""
+    from core.archivos_seguros import validar_firma_archivo
 
-    pos = archivo.tell() if hasattr(archivo, "tell") else 0
-    try:
-        with Image.open(archivo) as img:
-            formato = (img.format or "").upper()
-            img.verify()
-        if formato not in {"JPEG", "PNG", "WEBP", "GIF"}:
-            raise ValidationError("El archivo adjunto no es una imagen válida.")
-    except (UnidentifiedImageError, OSError, ValueError, SyntaxError) as exc:
-        raise ValidationError("El archivo adjunto no es una imagen válida o está dañado.") from exc
-    finally:
-        if hasattr(archivo, "seek"):
-            archivo.seek(pos)
+    validar_firma_archivo(archivo, permitir_pdf=False, max_bytes=MAX_BYTES_CAPTURA)
 
 
 class ErrorRegistrado(ModeloBase):

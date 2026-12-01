@@ -1,6 +1,8 @@
 """Compras del marketplace: pedidos con datos de envío y opiniones de productos."""
+import unicodedata
 from datetime import timedelta
 from decimal import Decimal
+from urllib.parse import quote
 
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
@@ -12,6 +14,28 @@ from .. import limites
 from ..validadores import validar_nombre_persona
 from .base import ModeloBase, ModeloTenant
 from .ventas import Factura
+
+# Enlaces oficiales de rastreo para transportadoras frecuentes en Colombia y envíos internacionales.
+TRANSPORTADORAS_RASTREO = {
+    "servientrega": "https://www.servientrega.com/wps/portal/rastreo-envio?guia={guia}",
+    "coordinadora": "https://coordinadora.com/rastreo/rastreo-de-guia/detalle-de-rastreo-de-guia/?guia={guia}",
+    "interrapidisimo": "https://www.interrapidisimo.com/sigue-tu-envio/?guia={guia}",
+    "inter rapidisimo": "https://www.interrapidisimo.com/sigue-tu-envio/?guia={guia}",
+    "envia": "https://envia.co/rastreo/?guia={guia}",
+    "tcc": "https://tcc.com.co/logistica/servicios-on-line/rastrear-envios/?remesa={guia}",
+    "deprisa": "https://www.deprisa.com/Tracking/?track={guia}",
+    "4-72": "https://www.4-72.com.co/Publicaciones/informacion_de_interes/rastreo_de_envios?guia={guia}",
+    "472": "https://www.4-72.com.co/Publicaciones/informacion_de_interes/rastreo_de_envios?guia={guia}",
+    "fedex": "https://www.fedex.com/fedextrack/?trknbr={guia}",
+    "dhl": "https://www.dhl.com/co-es/home/rastreo.html?tracking-id={guia}",
+}
+
+
+def _normalizar_transportadora(nombre: str) -> str:
+    """Minúsculas sin tildes ni espacios repetidos para empatar nombres de transportadora."""
+    sin_tildes = unicodedata.normalize("NFKD", (nombre or "").strip().lower())
+    limpio = "".join(c for c in sin_tildes if not unicodedata.combining(c))
+    return " ".join(limpio.split())
 
 
 class Orden(ModeloBase):
@@ -30,6 +54,94 @@ class Orden(ModeloBase):
 
     def __str__(self):
         return f"Orden {str(self.pk)[:8]}"
+
+
+class CuponTienda(ModeloTenant):
+    """Cupón de descuento propio de un negocio para compras en el marketplace."""
+
+    class Tipo(models.TextChoices):
+        """Tipos de descuento admitidos para un cupón de tienda: porcentaje o valor fijo."""
+        PORCENTAJE = "porcentaje", "Porcentaje (%)"
+        FIJO = "fijo", "Valor fijo ($)"
+
+    codigo = models.CharField("código", max_length=40)
+    tipo = models.CharField("tipo de descuento", max_length=15, choices=Tipo.choices, default=Tipo.PORCENTAJE)
+    valor = models.DecimalField(
+        "valor",
+        max_digits=12,
+        decimal_places=2,
+        validators=[MinValueValidator(Decimal("0.01"))],
+    )
+    monto_minimo = models.DecimalField(
+        "compra mínima",
+        max_digits=12,
+        decimal_places=2,
+        default=Decimal("0.00"),
+        validators=[MinValueValidator(Decimal("0.00"))],
+    )
+    usos_maximos = models.PositiveIntegerField("usos máximos", null=True, blank=True)
+    usos_actuales = models.PositiveIntegerField("usos actuales", default=0)
+    inicia_en = models.DateTimeField("inicia en", default=timezone.now)
+    vence_en = models.DateTimeField("vence en", null=True, blank=True)
+    activo = models.BooleanField("activo", default=True)
+
+    class Meta:
+        verbose_name = "cupón de tienda"
+        verbose_name_plural = "cupones de tienda"
+        ordering = ["-creado_en"]
+        constraints = [
+            models.UniqueConstraint(fields=["empresa", "codigo"], name="uq_cupon_tienda_codigo_por_empresa"),
+            models.CheckConstraint(condition=Q(valor__gt=0), name="ck_cupon_tienda_valor_positivo"),
+            models.CheckConstraint(condition=Q(monto_minimo__gte=0), name="ck_cupon_tienda_monto_minimo"),
+        ]
+
+    def save(self, *args, **kwargs):
+        self.codigo = (self.codigo or "").strip().upper()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        sufijo = f"{self.valor}%" if self.tipo == self.Tipo.PORCENTAJE else f"${self.valor}"
+        return f"{self.codigo} ({sufijo})"
+
+    @property
+    def esta_vigente(self) -> bool:
+        """Indica si el cupón está activo, dentro de fechas de vigencia y con usos disponibles."""
+        ahora = timezone.now()
+        if not self.activo:
+            return False
+        if self.inicia_en and ahora < self.inicia_en:
+            return False
+        if self.vence_en and ahora > self.vence_en:
+            return False
+        return not (self.usos_maximos is not None and self.usos_actuales >= self.usos_maximos)
+
+    def validar_para(self, total_productos: Decimal, ahora=None) -> None:
+        """Valida si el cupón puede aplicarse a una compra; lanza ValueError con motivo claro."""
+        ahora = ahora or timezone.now()
+        if not self.activo:
+            raise ValueError("Este cupón no está activo.")
+        if self.inicia_en and ahora < self.inicia_en:
+            raise ValueError("Este cupón aún no está vigente.")
+        if self.vence_en and ahora > self.vence_en:
+            raise ValueError("Este cupón ya venció.")
+        if self.usos_maximos is not None and self.usos_actuales >= self.usos_maximos:
+            raise ValueError("Este cupón alcanzó el límite máximo de usos.")
+        if self.monto_minimo and total_productos < self.monto_minimo:
+            minimo_txt = f"$ {self.monto_minimo:,.0f}".replace(",", ".")
+            raise ValueError(f"Este cupón requiere una compra mínima de {minimo_txt} en productos.")
+
+    def calcular_descuento(self, total_productos: Decimal) -> Decimal:
+        """Calcula el descuento en COP redondeado a centavos, nunca mayor al total de productos."""
+        from core.impuestos import CENTAVOS
+
+        if total_productos <= 0:
+            return Decimal("0.00")
+        if self.tipo == self.Tipo.PORCENTAJE:
+            porcentaje = min(self.valor, Decimal("100"))
+            bruto = (total_productos * porcentaje / Decimal("100")).quantize(CENTAVOS)
+        else:
+            bruto = self.valor.quantize(CENTAVOS)
+        return min(bruto, total_productos).quantize(CENTAVOS)
 
 
 class Pedido(ModeloTenant):
@@ -81,6 +193,15 @@ class Pedido(ModeloTenant):
     pago_directo = models.BooleanField(default=False)  # False conserva el historial del antiguo recaudador.
     subtotal = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0"))
     iva = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0"))
+    cupon = models.ForeignKey(
+        CuponTienda,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="pedidos",
+    )
+    cupon_codigo = models.CharField(max_length=40, blank=True)
+    descuento = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0"))
     costo_envio = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0"))
     # Comisión de Wompi que paga el comprador; Wompi la descuenta y no llega al negocio.
     cargo_pasarela = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0"))
@@ -99,6 +220,7 @@ class Pedido(ModeloTenant):
     )
     transportadora = models.CharField(max_length=80, blank=True)
     numero_guia = models.CharField(max_length=80, blank=True)
+    url_rastreo = models.URLField(max_length=300, blank=True)
     enviado_en = models.DateTimeField(null=True, blank=True)
     entregado_en = models.DateTimeField(null=True, blank=True)
     reembolsado_en = models.DateTimeField(null=True, blank=True)
@@ -169,6 +291,44 @@ class Pedido(ModeloTenant):
         """Texto del estado que ve el comprador (incluye el del último intento de pago)."""
         estado = self.estado_compra
         return self.ETIQUETAS_DEL_INTENTO.get(estado) or self.Estado(estado).label
+
+    @property
+    def enlace_rastreo(self) -> str:
+        """Enlace seguro (http/https) para rastrear el envío: personalizado o automático por transportadora."""
+        personalizado = (self.url_rastreo or "").strip()
+        if personalizado.startswith(("http://", "https://")):
+            return personalizado
+        guia = (self.numero_guia or "").strip()
+        if not guia or not self.transportadora:
+            return ""
+        clave = _normalizar_transportadora(self.transportadora)
+        plantilla = TRANSPORTADORAS_RASTREO.get(clave)
+        if not plantilla:
+            for nombre, url in TRANSPORTADORAS_RASTREO.items():
+                if nombre in clave:
+                    plantilla = url
+                    break
+        return plantilla.format(guia=quote(guia, safe="")) if plantilla else ""
+
+    @property
+    def enlace_whatsapp_envio(self) -> str:
+        """Enlace wa.me prellenado para avisar al comprador por WhatsApp el estado y guía de su pedido."""
+        from core.notificaciones import telefono_whatsapp
+
+        destino = telefono_whatsapp(self.telefono)
+        if not destino:
+            return ""
+        partes = [
+            f"Hola {self.primer_nombre}, te escribimos de {self.empresa.nombre}.",
+            f"Tu pedido #{self.numero} está en estado: {self.get_estado_envio_display()}.",
+        ]
+        if self.transportadora:
+            partes.append(f"Transportadora: {self.transportadora}.")
+        if self.numero_guia:
+            partes.append(f"Número de guía: {self.numero_guia}.")
+        if self.enlace_rastreo:
+            partes.append(f"Rastrea tu envío aquí: {self.enlace_rastreo}")
+        return f"https://wa.me/{destino}?text={quote(' '.join(partes))}"
 
 
 class DetallePedido(ModeloTenant):
@@ -241,4 +401,61 @@ class Favorito(ModeloBase):
 
     def __str__(self):
         return f"{self.usuario} ♥ {self.producto}"
+
+
+class ItemCarrito(ModeloBase):
+    """Línea persistente del carrito para usuarios autenticados (sincronizada entre dispositivos)."""
+
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="items_carrito"
+    )
+    producto = models.ForeignKey(
+        "Producto", on_delete=models.CASCADE, related_name="items_carrito"
+    )
+    cantidad = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+
+    class Meta:
+        verbose_name = "ítem de carrito"
+        verbose_name_plural = "ítems de carrito"
+        ordering = ["-actualizado_en"]
+        constraints = [
+            models.UniqueConstraint(fields=["usuario", "producto"], name="uq_item_carrito_usuario_producto"),
+            models.CheckConstraint(condition=Q(cantidad__gt=0), name="ck_item_carrito_cantidad_positiva"),
+        ]
+
+    def __str__(self):
+        return f"{self.usuario} · {self.cantidad} × {self.producto}"
+
+
+class AvisoStock(ModeloBase):
+    """Suscripción de un comprador para recibir aviso por correo cuando un producto vuelva a tener stock."""
+
+    producto = models.ForeignKey(
+        "Producto", on_delete=models.CASCADE, related_name="avisos_stock"
+    )
+    email = models.EmailField()
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="avisos_stock",
+    )
+    notificado = models.BooleanField(default=False)
+    notificado_en = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "aviso de stock"
+        verbose_name_plural = "avisos de stock"
+        ordering = ["-creado_en"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["producto", "email"],
+                condition=Q(notificado=False),
+                name="uq_aviso_stock_pendiente_producto_email",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Aviso stock {self.producto} → {self.email}"
 

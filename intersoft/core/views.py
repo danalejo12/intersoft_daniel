@@ -132,15 +132,52 @@ class DashboardView(TenantMixin, TemplateView):
             contexto["ventas_mes_anterior"] = ventas_mes_anterior
             contexto["variacion_mes_pct"] = variacion_pct
             contexto["facturas_mes"] = del_mes["cantidad"]
+            contexto["ticket_promedio_mes"] = (
+                round(ventas_mes / del_mes["cantidad"], 0) if del_mes["cantidad"] else 0
+            )
             contexto["ultimas_facturas"] = ventas.select_related("cliente").order_by("-numero")[:5]
             contexto["serie_meses"] = self.serie_meses(ventas, inicio_mes)
             contexto["serie_dias"] = self.serie_dias(ventas, ahora.date())
+
+            from django.db.models import DecimalField, ExpressionWrapper
+
+            from .models import CuponTienda, DetalleFactura, Pedido
+
+            desde_30 = ahora - timedelta(days=30)
+            detalles_30 = DetalleFactura.objects.filter(
+                factura__empresa=empresa,
+                factura__creado_en__gte=desde_30,
+            ).exclude(factura__estado=Factura.Estado.ANULADA)
+            if bodega_activa is not None:
+                detalles_30 = detalles_30.filter(factura__bodega=bodega_activa)
+            expr_subtotal = ExpressionWrapper(
+                F("cantidad") * F("precio_unitario"),
+                output_field=DecimalField(max_digits=14, decimal_places=2),
+            )
+            contexto["top_productos_mes"] = list(
+                detalles_30.values("producto__pk", "producto__nombre")
+                .annotate(unidades=Sum("cantidad"), total=Sum(expr_subtotal))
+                .order_by("-unidades", "-total")[:5]
+            )
+            cupones_empresa = CuponTienda.objects.de_empresa(empresa)
+            contexto["cupones_activos"] = sum(1 for c in cupones_empresa if c.esta_vigente)
+            contexto["cupones_usos"] = cupones_empresa.aggregate(u=Sum("usos_actuales"))["u"] or 0
+            contexto["cupones_descuento_total"] = (
+                Pedido.objects.filter(empresa=empresa, estado=Pedido.Estado.PAGADO)
+                .aggregate(d=Sum("descuento"))["d"]
+                or 0
+            )
         else:
             contexto["ventas_mes"] = 0
             contexto["ventas_mes_anterior"] = 0
             contexto["variacion_mes_pct"] = None
             contexto["facturas_mes"] = 0
+            contexto["ticket_promedio_mes"] = 0
             contexto["ultimas_facturas"] = []
+            contexto["top_productos_mes"] = []
+            contexto["cupones_activos"] = 0
+            contexto["cupones_usos"] = 0
+            contexto["cupones_descuento_total"] = 0
             contexto["serie_meses"] = {"etiquetas": [], "valores": []}
             contexto["serie_dias"] = {"etiquetas": [], "valores": []}
         contexto.update(self.contexto_bienvenida(empresa))
@@ -229,7 +266,38 @@ class DatosNegocioView(PermisoRequeridoMixin, SuccessMessageMixin, UpdateView):
 
         contexto = super().get_context_data(**kwargs)
         contexto["suscripcion_actual"] = crear_suscripcion_inicial(self.request.empresa)
+        contexto["url_tienda_publica"] = self.request.build_absolute_uri(
+            reverse("tienda_negocio", args=[self.request.empresa.slug])
+        )
         return contexto
+
+
+class NegocioQRView(PermisoRequeridoMixin, View):
+    """Genera el código QR en SVG de la tienda pública del negocio (visualizable o descargable)."""
+
+    permiso_requerido = "negocio.editar"
+    http_method_names = ["get"]
+
+    def get(self, request):
+        """Construye localmente el código QR SVG de la tienda y lo devuelve como respuesta HTTP."""
+        from django.http import HttpResponse
+        from reportlab.graphics import renderSVG
+        from reportlab.graphics.barcode import qr
+        from reportlab.graphics.shapes import Drawing
+
+        url_tienda = request.build_absolute_uri(reverse("tienda_negocio", args=[request.empresa.slug]))
+        widget = qr.QrCodeWidget(url_tienda)
+        bounds = widget.getBounds()
+        ancho = bounds[2] - bounds[0]
+        alto = bounds[3] - bounds[1]
+        tamano = 220
+        dibujo = Drawing(tamano, tamano, transform=[tamano / ancho, 0, 0, tamano / alto, 0, 0])
+        dibujo.add(widget)
+        svg = renderSVG.drawToString(dibujo)
+        resp = HttpResponse(svg, content_type="image/svg+xml; charset=utf-8")
+        if request.GET.get("descargar") == "1":
+            resp["Content-Disposition"] = f'attachment; filename="qr-tienda-{request.empresa.slug}.svg"'
+        return resp
 
     def form_valid(self, form):
         # Se salta TenantMixin.form_valid: Empresa no tiene campo empresa
@@ -345,12 +413,54 @@ class PerfilView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
         return contexto
 
 
+class CerrarOtrasSesionesView(LoginRequiredMixin, View):
+    """Cierra todas las demás sesiones activas del usuario manteniendo viva únicamente la actual."""
+
+    http_method_names = ["post"]
+
+    def post(self, request):
+        from django.contrib.sessions.models import Session
+        from django.shortcuts import redirect
+
+        uid_actual = str(request.user.pk)
+        clave_actual = request.session.session_key
+        claves_a_borrar = []
+        for sesion in Session.objects.filter(expire_date__gte=timezone.now()).iterator():
+            if sesion.session_key == clave_actual:
+                continue
+            try:
+                datos = sesion.get_decoded()
+            except Exception:
+                continue
+            if str(datos.get("_auth_user_id") or "") == uid_actual:
+                claves_a_borrar.append(sesion.session_key)
+        if claves_a_borrar:
+            Session.objects.filter(session_key__in=claves_a_borrar).delete()
+            messages.success(
+                request,
+                f"Se cerraron {len(claves_a_borrar)} sesión(es) activa(s) en otros dispositivos.",
+            )
+        else:
+            messages.info(request, "No tenías otras sesiones abiertas en otros dispositivos.")
+        return redirect("perfil")
+
+
 class RecuperarContrasenaView(auth_views.PasswordResetView):
     """Solicita restablecimiento de contraseña y, solo en DEBUG=True, guarda un acceso de prueba en sesión."""
 
     template_name = "core/auth/password_reset_form.html"
     email_template_name = "core/auth/password_reset_email.txt"
+    html_email_template_name = "core/auth/password_reset_email.html"
     subject_template_name = "core/auth/password_reset_subject.txt"
+
+    def post(self, request, *args, **kwargs):
+        from .rate_limit import respuesta_limite_excedido, verificar_limite
+
+        if not verificar_limite(request, ambito="recuperar_clave", maximo=6, ventana_segundos=900):
+            return respuesta_limite_excedido(
+                "Demasiadas solicitudes de recuperación de contraseña. Inténtalo de nuevo en 15 minutos."
+            )
+        return super().post(request, *args, **kwargs)
 
     def form_valid(self, form):
         respuesta = super().form_valid(form)
@@ -392,9 +502,34 @@ class ClienteDeleteView(EliminarLogicoView):
     url_lista = "clientes_lista"
 
 
+class ProductoCatalogoPDFView(PermisoRequeridoMixin, View):
+    """Exporta el catálogo activo del negocio en PDF listo para imprimir o compartir por WhatsApp."""
+
+    permiso_requerido = "inventario.ver"
+    http_method_names = ["get"]
+
+    def get(self, request):
+        """Genera y devuelve el catálogo PDF del negocio activo con enlace QR a su tienda."""
+        from django.http import HttpResponse
+        from .exportaciones import generar_catalogo_pdf
+
+        productos = (
+            Producto.objects.de_empresa(request.empresa)
+            .filter(activo=True)
+            .select_related("categoria")
+            .order_by("categoria__nombre", "nombre")[:500]
+        )
+        url_tienda = request.build_absolute_uri(reverse("tienda_negocio", args=[request.empresa.slug]))
+        pdf = generar_catalogo_pdf(request.empresa, productos, url_tienda=url_tienda)
+        respuesta = HttpResponse(pdf, content_type="application/pdf")
+        respuesta["Content-Disposition"] = f'inline; filename="catalogo-{request.empresa.slug}.pdf"'
+        return respuesta
+
+
 __all__ = [
     "DashboardView",
     "DatosNegocioView",
+    "NegocioQRView",
     "CambiarNegocioView",
     "PerfilView",
     "RecuperarContrasenaView",
@@ -410,6 +545,7 @@ __all__ = [
     "CategoriaUpdateView",
     "CategoriaDeleteView",
     "ProductoListView",
+    "ProductoCatalogoPDFView",
     "ProductoFormMixin",
     "ProductoCreateView",
     "ProductoUpdateView",

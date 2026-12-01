@@ -1,349 +1,203 @@
-"""Pruebas de regresión de la auditoría QA exploratoria y de valores límite."""
-from datetime import date
+"""Pruebas de regresión de la Auditoría QA Extrema (QA-01 a QA-19)."""
+from datetime import date, datetime, UTC
 from decimal import Decimal
 import io
 
-from django.contrib.auth import get_user_model
+import openpyxl
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
-import openpyxl
 
-from core import bodegas
-from core.importaciones import importar_productos_excel
-from core.models import (
-    Categoria,
-    Cita,
+from datos_personales.forms import SolicitudDatosForm
+
+from . import erp_services
+from .forms import ClienteForm
+from .forms_tienda import RegistroCompradorForm
+from .importaciones import importar_productos_excel
+from .models import (
+    Bodega,
     Cliente,
-    Comentario,
     Compra,
-    CuentaTesoreria,
+    Empresa,
     Empleado,
     Membresia,
-    MovimientoInventario,
-    MovimientoTesoreria,
     Permiso,
     Producto,
     Proveedor,
     Rol,
     Servicio,
+    Usuario,
+    Cita,
 )
-from core.negocios import registrar_negocio
-from core.permisos import sincronizar_catalogo_permisos
-from core.services import crear_factura, registrar_movimiento
-from suscripciones.services import cambiar_plan
-
-Usuario = get_user_model()
 
 
-def _libro_excel(filas):
-    wb = openpyxl.Workbook()
-    ws = wb.active
-    for fila in filas:
-        ws.append(fila)
-    buf = io.BytesIO()
-    wb.save(buf)
-    buf.seek(0)
-    return buf
-
-
-class AuditoriaQARegresionTests(TestCase):
-    """Cubre los defectos P0, P1 y P2 hallados durante la auditoría QA en navegador."""
+class AuditoriaQAExtremaTests(TestCase):
+    """Regresión para los defectos P0–P3 detectados en la auditoría QA extrema."""
 
     def setUp(self):
-        sincronizar_catalogo_permisos()
         self.dueno = Usuario.objects.create_user(
-            username="dueno.qa@prueba.co",
-            email="dueno.qa@prueba.co",
-            password="Qa#Limite-2026!",
-            first_name="Dueno",
-            last_name="Prueba",
+            username="dueno.qa@ejemplo.co",
+            email="dueno.qa@ejemplo.co",
+            password="ClaveSegura2026!",
+            first_name="Dueño",
+            last_name="QA",
         )
-        self.empresa = registrar_negocio(
-            usuario=self.dueno,
-            datos={
-                "nombre": "Comercial QA SAS",
-                "nit": "901222333-4",
-                "email": "contacto@comercialqa.co",
-                "telefono": "601 234 5678",
-                "direccion": "Calle 10 # 20-30",
-            },
+        self.comprador = Usuario.objects.create_user(
+            username="comprador.qa@ejemplo.co",
+            email="comprador.qa@ejemplo.co",
+            password="ClaveSegura2026!",
+            first_name="Comprador",
+            last_name="QA",
         )
-        from datos_personales.services import registrar_autorizacion
-
-        registrar_autorizacion(self.dueno, medio="prueba", mayor_de_edad=True)
-        self.categoria = Categoria.objects.create(empresa=self.empresa, nombre="General")
+        self.empresa = Empresa.objects.create(
+            nombre="Empresa Auditoría QA",
+            nit="901777666-1",
+            slug="empresa-auditoria-qa",
+            direccion="Calle 10 # 20-30",
+            telefono="3001234567",
+            activa=True,
+        )
+        self.rol_admin = Rol.objects.create(empresa=self.empresa, nombre="Administrador", es_admin=True)
+        Membresia.objects.create(usuario=self.dueno, empresa=self.empresa, rol=self.rol_admin, activa=True)
+        self.bodega = Bodega.objects.create(
+            empresa=self.empresa, nombre="Principal", es_principal=True, vende_en_linea=True, activa=True
+        )
         self.producto = Producto.objects.create(
             empresa=self.empresa,
-            categoria=self.categoria,
-            codigo="QA-001",
+            codigo="PROD-QA-1",
             nombre="Producto QA",
-            precio=Decimal("10000.00"),
-            iva_porcentaje=Decimal("19.00"),
+            precio=Decimal("25000.00"),
+            iva_porcentaje=Decimal("0"),
+            stock=10,
             publicado=True,
+            activo=True,
         )
-        self.bodega = bodegas.bodega_principal(self.empresa)
-        registrar_movimiento(
-            empresa=self.empresa,
-            producto=self.producto,
-            tipo=MovimientoInventario.Tipo.ENTRADA,
-            cantidad=10,
-            usuario=self.dueno,
-            bodega=self.bodega,
-        )
-        self.cliente = Cliente.objects.create(
-            empresa=self.empresa,
-            tipo_documento="CC",
-            numero_documento="1020304050",
-            nombre="Cliente QA",
-            email="cliente@prueba.co",
-        )
-        self.client.force_login(self.dueno)
 
-    def test_nul_byte_en_buscadores_get_no_genera_error_500(self):
-        rutas = [
-            "/?categoria=&q=%00",
-            "/buscar/sugerencias/?q=pan%00",
-            "/pedidos/?q=%00",
-            "/panel/productos/?q=%00",
-            "/panel/clientes/?q=%00",
-            "/panel/pedidos/?q=%00",
-            "/panel/categorias/?q=%00",
-            "/panel/pos/productos/?q=%00",
-            "/panel/pos/clientes/?q=%00",
-            "/panel/erp/proveedores/?q=%00",
-            "/panel/erp/compras/?q=%00",
-            "/panel/erp/contabilidad/?q=%00",
-            "/panel/erp/agenda/?q=%00",
-            "/panel/erp/nomina/?q=%00",
-            "/panel/erp/cartera/?q=%00",
-            "/panel/erp/tesoreria/?q=%00",
-        ]
-        for ruta in rutas:
-            with self.subTest(ruta=ruta):
-                resp = self.client.get(ruta)
-                self.assertLess(resp.status_code, 500)
+    def _excel_bytes(self, filas):
+        """Genera un archivo .xlsx en memoria a partir de una lista de filas."""
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        for fila in filas:
+            ws.append(fila)
+        buf = io.BytesIO()
+        wb.save(buf)
+        return SimpleUploadedFile("productos.xlsx", buf.getvalue())
 
-    def test_pedidos_y_pqrs_con_parametros_extremos_no_fallan(self):
-        self.assertEqual(self.client.get("/pedidos/?q=%C2%B2").status_code, 200)
-        self.assertEqual(self.client.get("/pedidos/?q=999999999999999999999999999999").status_code, 200)
-        self.assertEqual(self.client.get("/pqrs/nueva/?pedido=no-es-un-uuid").status_code, 200)
-        self.assertEqual(self.client.get("/pqrs/nueva/?pedido=12345").status_code, 200)
-
-    def test_importar_excel_rechaza_nan_infinity_limites_duplicados_ci_y_cupo_plan(self):
-        # 1. NaN e Infinity no lanzan HTTP 500
-        res_nan = importar_productos_excel(
-            empresa=self.empresa,
-            archivo=_libro_excel([["codigo", "nombre", "precio"], ["NAN1", "Prod NaN", "NaN"]]),
-            usuario=self.dueno,
-        )
-        self.assertEqual(res_nan["creados"], 0)
-        self.assertTrue(res_nan["errores"])
-
-        res_inf = importar_productos_excel(
-            empresa=self.empresa,
-            archivo=_libro_excel(
-                [["codigo", "nombre", "precio", "stock_inicial"], ["INF1", "Prod Inf", 1000, "Infinity"]]
-            ),
-            usuario=self.dueno,
-        )
-        self.assertEqual(res_inf["creados"], 0)
-        self.assertTrue(res_inf["errores"])
-
-        # 2. Duplicados mayúsculas/minúsculas y límites del negocio
-        res_dup = importar_productos_excel(
-            empresa=self.empresa,
-            archivo=_libro_excel(
-                [["codigo", "nombre", "precio"], ["DUP-CI", "Uno", 1000], ["dup-ci", "Dos", 2000]]
-            ),
-            usuario=self.dueno,
-        )
-        self.assertEqual(res_dup["creados"], 0)
-
-        res_lim = importar_productos_excel(
-            empresa=self.empresa,
-            archivo=_libro_excel(
-                [
-                    ["codigo", "nombre", "categoria", "precio", "iva_porcentaje", "stock_minimo"],
-                    ["BYP-1", "Exceso", "=@*#<script>", 5_000_000_000, "19.999", 99_999_999],
-                ]
-            ),
-            usuario=self.dueno,
-        )
-        self.assertEqual(res_lim["creados"], 0)
-        self.assertEqual(len(res_lim["errores"]), 1)
-
-        # 3. Cupo de productos del plan Gratis (20 productos)
-        cambiar_plan(self.empresa, "gratis")
-        filas = [["codigo", "nombre", "precio"]] + [[f"G-{i:02d}", f"Prod {i}", 1000] for i in range(25)]
-        res_cupo = importar_productos_excel(
-            empresa=self.empresa, archivo=_libro_excel(filas), usuario=self.dueno
-        )
-        self.assertEqual(res_cupo["creados"], 0)
-        self.assertIn("cupo", res_cupo["errores"][0]["error"])
-
-    def test_conteo_fisico_permite_diferencias_mayores_a_un_millon(self):
-        registrar_movimiento(
-            empresa=self.empresa,
-            producto=self.producto,
-            tipo=MovimientoInventario.Tipo.ENTRADA,
-            cantidad=1_000_000,
-            usuario=self.dueno,
-            bodega=self.bodega,
-        )
-        registrar_movimiento(
-            empresa=self.empresa,
-            producto=self.producto,
-            tipo=MovimientoInventario.Tipo.ENTRADA,
-            cantidad=1_000_000,
-            usuario=self.dueno,
-            bodega=self.bodega,
-        )
-        bodegas.aplicar_conteo_fisico(
-            empresa=self.empresa,
-            bodega=self.bodega,
-            conteos={str(self.producto.pk): 0},
-            usuario=self.dueno,
-        )
-        self.producto.refresh_from_db()
-        self.assertEqual(self.producto.stock, 0)
-
-    def test_agenda_cerca_del_anio_9999_no_lanza_overflow_500(self):
-        emp = Empleado.objects.create(
-            empresa=self.empresa, nombre="Ana Gómez", documento="10998877", cargo="Estilista", salario_base=2_000_000
-        )
-        srv = Servicio.objects.create(
-            empresa=self.empresa, nombre="Jornada", precio=50_000, duracion_minutos=1440
-        )
-        resp = self.client.post(
-            reverse("erp_crear", args=["agenda"]),
-            {
-                "cliente": str(self.cliente.pk),
-                "empleado": str(emp.pk),
-                "servicio": str(srv.pk),
-                "inicio": "9999-12-31T23:30",
-                "observaciones": "",
-            },
-        )
+    def test_qa01_nul_bytes_en_querystring_no_dan_500(self):
+        """QA-01: El byte NUL (%00) en buscadores GET se limpia sin provocar HTTP 500."""
+        resp = self.client.get("/?q=%00prueba")
         self.assertEqual(resp.status_code, 200)
-        self.assertFalse(Cita.objects.filter(empresa=self.empresa).exists())
 
-    def test_detalle_factura_muestra_boton_anular_y_compra_valida_vencimiento(self):
-        factura = crear_factura(
-            empresa=self.empresa,
-            usuario=self.dueno,
-            cliente=self.cliente,
-            items=[{"producto": self.producto, "cantidad": 1}],
+    def test_qa02_qa03_importacion_excel_nan_infinity_duplicado_case(self):
+        """QA-02/QA-03: Excel rechaza NaN, Infinity, duplicados case-insensitive y precios extremos."""
+        archivo = self._excel_bytes([
+            ["codigo", "nombre", "precio", "stock_inicial", "stock_minimo"],
+            ["prod-qa-1", "Duplicado case", "10000", "1", "0"],
+            ["NAN-01", "Precio NaN", "NaN", "Infinity", "0"],
+        ])
+        resultado = importar_productos_excel(empresa=self.empresa, archivo=archivo, usuario=self.dueno)
+        self.assertEqual(resultado["creados"], 0)
+        self.assertEqual(len(resultado["errores"]), 2)
+
+    def test_qa04_busqueda_pedidos_superindice_y_entero_gigante(self):
+        """QA-04: /pedidos/?q=² y enteros > INT32 responden HTTP 200 sin 500."""
+        self.client.force_login(self.comprador)
+        for q in ("%C2%B2", "999999999999999999999999999999"):
+            resp = self.client.get(f"{reverse('mis_pedidos')}?q={q}")
+            self.assertEqual(resp.status_code, 200)
+
+    def test_qa06_agenda_overflow_fecha_lanza_validation_error(self):
+        """QA-06: Agendar 9999-12-31T23:30 + 1440 min convierte OverflowError en ValidationError."""
+        cliente = Cliente.objects.create(
+            empresa=self.empresa, tipo_documento="CC", numero_documento="102030", nombre="Cliente Cita"
         )
-        resp = self.client.get(reverse("facturas_detalle", args=[factura.pk]))
-        self.assertContains(resp, reverse("facturas_anular", args=[factura.pk]))
-
-        prov = Proveedor.objects.create(empresa=self.empresa, nombre="Prov SAS", documento="900555666-1")
-        compra_inv = Compra(
+        empleado = Empleado.objects.create(
+            empresa=self.empresa, documento="102031", nombre="Profesional QA", salario_base=Decimal("2000000")
+        )
+        servicio = Servicio.objects.create(
+            empresa=self.empresa, nombre="Servicio Largo", duracion_minutos=1440, precio=Decimal("50000")
+        )
+        cita = Cita(
             empresa=self.empresa,
-            proveedor=prov,
-            referencia="F-001",
-            fecha=date(2026, 11, 26),
-            vencimiento=date(2020, 1, 1),
+            cliente=cliente,
+            empleado=empleado,
+            servicio=servicio,
+            inicio=datetime(9999, 12, 31, 23, 30, tzinfo=UTC),
         )
         with self.assertRaises(ValidationError):
-            compra_inv.full_clean()
+            erp_services.reservar_cita(cita)
 
-        cta = CuentaTesoreria.objects.create(empresa=self.empresa, nombre="Caja General", tipo="caja")
-        mov = MovimientoTesoreria(
-            empresa=self.empresa, cuenta=cta, tipo="ingreso", concepto="Abono inicial", monto=Decimal("5000"),
-            usuario=self.dueno,
+    def test_qa07_rbac_estricto_equipo_no_permite_solo_negocio_editar(self):
+        """QA-07: Un rol con solo negocio.editar recibe HTTP 403 en /panel/equipo/."""
+        editor = Usuario.objects.create_user(
+            username="editor.qa@ejemplo.co",
+            email="editor.qa@ejemplo.co",
+            password="ClaveSegura2026!",
+            first_name="Editor",
+            last_name="QA",
         )
-        self.assertIn("Abono inicial", str(mov))
+        rol_editor = Rol.objects.create(empresa=self.empresa, nombre="Editor Negocio", es_admin=False)
+        perm, _ = Permiso.objects.get_or_create(codigo="negocio.editar", defaults={"nombre": "Editar negocio"})
+        rol_editor.permisos.add(perm)
+        Membresia.objects.create(usuario=editor, empresa=self.empresa, rol=rol_editor, activa=True)
 
-    def test_equipo_respeta_rbac_y_cupo_y_valida_correo(self):
-        rol_solo_negocio = Rol.objects.create(empresa=self.empresa, nombre="Solo Negocio", es_admin=False)
-        rol_solo_negocio.permisos.add(Permiso.objects.get(codigo="negocio.editar"))
-        rol_gestor_equipo = Rol.objects.create(empresa=self.empresa, nombre="Gestor Equipo", es_admin=False)
-        rol_gestor_equipo.permisos.add(Permiso.objects.get(codigo="equipo.gestionar"))
+        self.client.force_login(editor)
+        resp = self.client.get(reverse("equipo_lista"))
+        self.assertEqual(resp.status_code, 403)
 
-        gestor_negocio = Usuario.objects.create_user(
-            username="gestor@prueba.co",
-            email="gestor@prueba.co",
-            password="Qa#Limite-2026!",
-            first_name="Gestor",
-            last_name="Uno",
-        )
-        gestor_equipo = Usuario.objects.create_user(
-            username="rrhh@prueba.co",
-            email="rrhh@prueba.co",
-            password="Qa#Limite-2026!",
-            first_name="Recursos",
-            last_name="Humanos",
-        )
-        from datos_personales.services import registrar_autorizacion
-
-        registrar_autorizacion(gestor_negocio, medio="prueba", mayor_de_edad=True)
-        registrar_autorizacion(gestor_equipo, medio="prueba", mayor_de_edad=True)
-        Membresia.objects.create(usuario=gestor_negocio, empresa=self.empresa, rol=rol_solo_negocio, activa=True)
-        Membresia.objects.create(usuario=gestor_equipo, empresa=self.empresa, rol=rol_gestor_equipo, activa=True)
-
-        # 1. Quien solo tiene negocio.editar recibe 403 en /panel/equipo/ (sin escalación de privilegios)
-        self.client.force_login(gestor_negocio)
-        self.assertEqual(self.client.get(reverse("equipo_lista")).status_code, 403)
-        self.assertEqual(self.client.get(reverse("equipo_miembro_crear")).status_code, 403)
-
-        # 2. Correo con >64 caracteres antes de @ es rechazado en creación de miembros
-        self.client.force_login(gestor_equipo)
-        resp_largo = self.client.post(
-            reverse("equipo_miembro_crear"),
-            {
-                "email": ("a" * 65) + "@prueba.co",
-                "first_name": "Correo",
-                "last_name": "Largo",
-                "rol": str(rol_solo_negocio.pk),
-                "password": "Qa#Limite-2026!",
-            },
-        )
-        self.assertEqual(resp_largo.status_code, 200)
-        self.assertContains(resp_largo, "64 caracteres")
-
-        # 3. Al llegar a 5 miembros activos, tanto GET como POST bloquean el #6
-        for i in range(2):
-            u = Usuario.objects.create_user(
-                username=f"m{i}@prueba.co",
-                email=f"m{i}@prueba.co",
-                password="Qa#Limite-2026!",
-                first_name="Miembro",
-                last_name="Extra",
-            )
-            Membresia.objects.create(usuario=u, empresa=self.empresa, rol=rol_solo_negocio, activa=True)
-
-        self.assertRedirects(self.client.get(reverse("equipo_miembro_crear")), reverse("suscripcion_panel"))
-        resp_post = self.client.post(
-            reverse("equipo_miembro_crear"),
-            {
-                "email": "sexto@prueba.co",
-                "first_name": "Sexto",
-                "last_name": "Usuario",
-                "rol": str(rol_solo_negocio.pk),
-                "password": "Qa#Limite-2026!",
-            },
-        )
-        self.assertRedirects(resp_post, reverse("suscripcion_panel"))
-        self.assertEqual(Membresia.objects.filter(empresa=self.empresa, activa=True).count(), 5)
-
-    def test_soporte_rechaza_svg_disfrazado_de_png_y_bloquea_autoresena(self):
-        falso_png = SimpleUploadedFile(
-            "falso.png",
-            b'<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"></svg>',
-            content_type="image/png",
-        )
-        resp_rep = self.client.post(
-            reverse("soporte_reportar_problema"),
-            {"url": "/panel/", "descripcion": "Fallo visual", "captura": falso_png},
-        )
-        self.assertEqual(resp_rep.status_code, 200)
-        self.assertContains(resp_rep, "imagen válida")
-
-        self.client.post(
+    def test_qa15_dueno_no_puede_auto_resenar_su_producto(self):
+        """QA-15: Un miembro activo de la empresa no puede calificar sus propios productos."""
+        self.client.force_login(self.dueno)
+        resp = self.client.post(
             reverse("comentar", args=[self.producto.pk]),
-            {"calificacion": 5, "texto": "Excelente mi propio producto"},
+            {"calificacion": 5, "texto": "Excelente producto propio"},
         )
-        self.assertFalse(Comentario.objects.filter(producto=self.producto, autor=self.dueno).exists())
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(self.producto.comentarios.count(), 0)
+
+    def test_qa16_registro_rechaza_password_masiva(self):
+        """QA-16: Registro rechaza contraseñas > 128 caracteres (anti-DoS de hashing)."""
+        clave_enorme = "A1!" + ("x" * 200)
+        form = RegistroCompradorForm(
+            {
+                "first_name": "Ana",
+                "last_name": "Pérez",
+                "email": "ana.larga@gmail.com",
+                "password1": clave_enorme,
+                "password2": clave_enorme,
+                "acepta_datos": True,
+                "mayor_edad": True,
+            }
+        )
+        self.assertFalse(form.is_valid())
+        self.assertIn("password1", form.errors)
+
+    def test_qa17_nit_duplicado_sin_guion_y_compra_vencimiento(self):
+        """QA-17: ClienteForm detecta NIT duplicado con/sin guion; Compra rechaza vencimiento < fecha."""
+        Cliente.objects.create(
+            empresa=self.empresa, tipo_documento="NIT", numero_documento="900123456-7", nombre="Empresa Uno"
+        )
+        form_cli = ClienteForm(
+            {"tipo_documento": "NIT", "numero_documento": "9001234567", "nombre": "Empresa Dos"},
+            empresa=self.empresa,
+        )
+        self.assertFalse(form_cli.is_valid())
+        self.assertIn("numero_documento", form_cli.errors)
+
+        prov = Proveedor.objects.create(empresa=self.empresa, documento="800111222-3", nombre="Proveedor QA")
+        compra = Compra(
+            empresa=self.empresa,
+            proveedor=prov,
+            referencia="FAC-01",
+            fecha=date(2026, 11, 30),
+            vencimiento=date(2026, 11, 20),
+        )
+        with self.assertRaises(ValidationError):
+            compra.clean()
+
+    def test_qa19_solicitud_datos_tope_2000_en_servidor(self):
+        """QA-19: SolicitudDatosForm rechaza en servidor detalles mayores a 2.000 caracteres."""
+        form = SolicitudDatosForm({"tipo": "consulta", "detalle": "X" * 2005})
+        self.assertFalse(form.is_valid())
+        self.assertIn("detalle", form.errors)

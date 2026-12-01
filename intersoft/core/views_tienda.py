@@ -6,6 +6,7 @@ from django.db.models import Avg, Count, Q
 from django.http import HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
+from django.views import View
 from django.views.decorators.http import require_GET
 from django.views.generic import DetailView, FormView, ListView
 
@@ -29,6 +30,32 @@ class MarketplaceView(ListView):
     context_object_name = "productos"
     paginate_by = 24
 
+    def paginate_queryset(self, queryset, page_size):
+        """Usa get_page() para que ?page=-5 o ?page=999999 no lancen 404 sino primera/última página."""
+        paginator = self.get_paginator(
+            queryset,
+            page_size,
+            orphans=self.get_paginate_orphans(),
+            allow_empty_first_page=self.get_allow_empty(),
+        )
+        page = paginator.get_page(self.request.GET.get(self.page_kwarg))
+        return paginator, page, page.object_list, page.has_other_pages()
+
+    def _parsear_precio_filtro(self, clave):
+        """Convierte un parámetro GET de precio en Decimal finito no negativo (None si es inválido)."""
+        from decimal import Decimal, InvalidOperation
+
+        crudo = (self.request.GET.get(clave) or "").strip()
+        if not crudo:
+            return None
+        try:
+            valor = Decimal(crudo)
+        except (InvalidOperation, ValueError):
+            return None
+        if not valor.is_finite() or valor < Decimal("0") or valor > Decimal("9999999999"):
+            return None
+        return valor
+
     def get_queryset(self):
         self.q = self.request.GET.get("q", "").strip()[:100]
         self.categorias = categorias_publicas()
@@ -36,6 +63,11 @@ class MarketplaceView(ListView):
         self.categoria = categoria if categoria in self.categorias else ""  # solo valores conocidos
         orden = self.request.GET.get("orden", "")
         self.orden = orden if orden in ORDENES else "relevancia"
+        self.precio_min = self._parsear_precio_filtro("precio_min")
+        self.precio_max = self._parsear_precio_filtro("precio_max")
+        self.solo_disponibles = self.request.GET.get("disponible") == "1"
+        rating_raw = (self.request.GET.get("rating") or "").strip()
+        self.rating_min = int(rating_raw) if rating_raw in ("3", "4") else None
 
         productos = productos_publicos()
         if self.q:
@@ -44,7 +76,17 @@ class MarketplaceView(ListView):
             )
         if self.categoria:
             productos = productos.filter(categoria__nombre=self.categoria)
-        return ordenar(con_valoraciones(productos), self.orden)
+        if self.precio_min is not None:
+            productos = productos.filter(precio__gte=self.precio_min)
+        if self.precio_max is not None:
+            productos = productos.filter(precio__lte=self.precio_max)
+        if self.solo_disponibles:
+            productos = productos.filter(stock__gt=0)
+
+        qs = con_valoraciones(productos)
+        if self.rating_min is not None:
+            qs = qs.filter(promedio__gte=self.rating_min)
+        return ordenar(qs, self.orden)
 
     def get_context_data(self, **kwargs):
         contexto = super().get_context_data(**kwargs)
@@ -54,8 +96,19 @@ class MarketplaceView(ListView):
             "categorias": self.categorias,
             "orden": self.orden,
             "ordenes": ORDENES,
+            "precio_min": "" if self.precio_min is None else str(self.precio_min),
+            "precio_max": "" if self.precio_max is None else str(self.precio_max),
+            "solo_disponibles": self.solo_disponibles,
+            "rating_min": str(self.rating_min) if self.rating_min else "",
             "negocios": negocios_con_valoracion(),
-            "filtrando": bool(self.q or self.categoria),
+            "filtrando": bool(
+                self.q
+                or self.categoria
+                or self.precio_min is not None
+                or self.precio_max is not None
+                or self.solo_disponibles
+                or self.rating_min is not None
+            ),
         })
         # Fotos reales de productos para la composición de la portada
         vitrina = list(productos_publicos().exclude(imagen="")[:3])
@@ -89,13 +142,79 @@ class ProductoPublicoView(DetailView):
         return productos_publicos()
 
     def get_context_data(self, **kwargs):
+        from .models import Favorito
+
         contexto = super().get_context_data(**kwargs)
         comentarios = self.object.comentarios.select_related("autor")
         contexto["comentarios"] = comentarios[:30]
         contexto["opiniones"] = comentarios.aggregate(promedio=Avg("calificacion"), total=Count("id"))
         if self.request.user.is_authenticated:
             contexto["mi_comentario"] = comentarios.filter(autor=self.request.user).first()
+            contexto["es_favorito"] = Favorito.objects.filter(
+                usuario=self.request.user, producto=self.object
+            ).exists()
+        else:
+            contexto["es_favorito"] = False
+
+        relacionados = []
+        base_rel = con_valoraciones(productos_publicos().exclude(pk=self.object.pk))
+        if self.object.categoria_id:
+            relacionados = list(base_rel.filter(categoria=self.object.categoria)[:4])
+        if len(relacionados) < 4:
+            vistos = [p.pk for p in relacionados]
+            faltan = 4 - len(relacionados)
+            relacionados += list(
+                base_rel.filter(empresa=self.object.empresa).exclude(pk__in=vistos)[:faltan]
+            )
+        contexto["relacionados"] = relacionados
         return contexto
+
+
+class AvisoStockCreateView(View):
+    """Registra el correo de un comprador para avisarle cuando un producto agotado vuelva a tener stock."""
+
+    http_method_names = ["post"]
+
+    def post(self, request, pk):
+        from django.core.exceptions import ValidationError
+        from django.core.validators import validate_email
+
+        from .models import AvisoStock
+        from .rate_limit import respuesta_limite_excedido, verificar_limite
+        from .validadores import validar_correo_registro
+
+        if not verificar_limite(request, ambito="aviso_stock", maximo=10, ventana_segundos=900):
+            return respuesta_limite_excedido(
+                "Has registrado varios avisos en pocos minutos. Inténtalo de nuevo más tarde."
+            )
+
+        producto = get_object_or_404(productos_publicos(), pk=pk)
+        if producto.disponible > 0:
+            messages.info(request, f"«{producto.nombre}» ya tiene unidades disponibles; puedes añadirlo al carrito.")
+            return redirect("tienda_producto", pk=producto.pk)
+
+        correo = (
+            request.POST.get("email")
+            or (request.user.email if request.user.is_authenticated else "")
+        ).strip().lower()
+        try:
+            validate_email(correo)
+            correo = validar_correo_registro(correo)
+        except ValidationError as exc:
+            messages.error(request, exc.messages[0] if exc.messages else "Escribe un correo electrónico válido.")
+            return redirect("tienda_producto", pk=producto.pk)
+
+        AvisoStock.objects.get_or_create(
+            producto=producto,
+            email=correo,
+            notificado=False,
+            defaults={"usuario": request.user if request.user.is_authenticated else None},
+        )
+        messages.success(
+            request,
+            f"¡Listo! Te avisaremos a {correo} en cuanto «{producto.nombre}» vuelva a tener stock.",
+        )
+        return redirect("tienda_producto", pk=producto.pk)
 
 
 class RegistroCompradorView(FormView):
@@ -112,6 +231,15 @@ class RegistroCompradorView(FormView):
             return self._ir_al_destino()
         return super().dispatch(request, *args, **kwargs)
 
+    def post(self, request, *args, **kwargs):
+        from .rate_limit import respuesta_limite_excedido, verificar_limite
+
+        if not verificar_limite(request, ambito="registro", maximo=10, ventana_segundos=900):
+            return respuesta_limite_excedido(
+                "Demasiados intentos de registro desde esta conexión. Inténtalo de nuevo en 15 minutos."
+            )
+        return super().post(request, *args, **kwargs)
+
     def form_valid(self, form):
         # Con django-axes hay dos backends: se indica el que de verdad autentica
         from datos_personales.services import registrar_autorizacion
@@ -120,6 +248,9 @@ class RegistroCompradorView(FormView):
         # Prueba de la autorización (Decreto 1377 art. 8): versión, fecha, IP y navegador
         registrar_autorizacion(usuario, medio="registro", request=self.request,
                                mayor_de_edad=form.cleaned_data["mayor_edad"])
+        from .notificaciones import notificar_bienvenida_usuario
+
+        notificar_bienvenida_usuario(usuario)
         login(self.request, usuario, backend="core.backends.EmailBackend")
         return self._ir_al_destino()
 

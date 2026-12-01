@@ -12,6 +12,9 @@
       {% else %}
         <span class="vidrio vidrio-agotado">Agotado</span>
       {% endif %}
+      {% if producto.tiene_oferta %}
+        <span class="badge-oferta">-{{ producto.porcentaje_descuento }}%</span>
+      {% endif %}
     </span>
     <span class="tarjeta-cuerpo">
       <strong class="tarjeta-nombre">{{ producto.nombre }}</strong>
@@ -30,6 +33,7 @@
       {% if producto.vendidos %}<span class="tarjeta-vendidos">{{ producto.vendidos }} vendido{{ producto.vendidos|pluralize }}</span>{% endif %}
       <span class="precio">
         <span class="precio-valor">${{ producto.precio_marketplace|floatformat:"-2g" }}</span>
+        {% if producto.tiene_oferta %}<del class="precio-anterior">${{ producto.precio_anterior_marketplace|floatformat:"-2g" }}</del>{% endif %}
         {% if producto.cargo_pasarela %}<small>{% if producto.iva_porcentaje %}IVA y {% endif %}cargo de pasarela incluidos</small>{% elif producto.iva_porcentaje %}<small>IVA incluido</small>{% endif %}
       </span>
     </span>

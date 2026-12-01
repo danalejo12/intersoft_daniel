@@ -12,14 +12,14 @@ from .permisos import sincronizar_catalogo_permisos
 
 
 def _puede_ver_equipo(membresia):
-    """Indica si la membresía puede ver el equipo."""
+    """Indica si la membresía puede ver el equipo (estricto: equipo.ver o equipo.gestionar)."""
     if not membresia:
         return False
     return any(membresia.tiene_permiso(p) for p in ("equipo.ver", "equipo.gestionar"))
 
 
 def _puede_gestionar_equipo(membresia):
-    """Indica si la membresía puede gestionar el equipo."""
+    """Indica si la membresía puede gestionar el equipo (estricto: equipo.gestionar)."""
     if not membresia:
         return False
     return membresia.tiene_permiso("equipo.gestionar")

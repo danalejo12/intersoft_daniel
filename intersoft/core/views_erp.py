@@ -5,6 +5,7 @@ from decimal import Decimal
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
+from django.core.validators import validate_email
 from django.db import transaction, IntegrityError
 from django.db.models import DecimalField, F, Q, Sum
 from django.http import Http404, HttpResponse
@@ -23,6 +24,7 @@ from .contabilidad_automatica import (
 )
 from .erp_forms import formulario, MovimientoForm, CarteraFacturaForm
 from .mixins import TenantMixin
+from .notificaciones import _correo_cuenta_cartera, notificar_recordatorio_cartera
 from .services import StockInsuficiente
 
 
@@ -261,11 +263,17 @@ class DetalleERP(AccesoERP):
             if modulo == "nomina"
             else None
         )
+        correo_recordatorio = (
+            _correo_cuenta_cartera(obj)
+            if modulo == "cartera" and obj.tipo == "cobrar" and obj.saldo > 0
+            else ""
+        )
         return render(request, "core/erp/detalle.html", {"config": config, "modulo": modulo, "obj": obj,
             "datos": [(etiqueta(config["model"], c), valor(obj, c)) for c in campos_detalle],
             "lineas": lineas, "cabeceras": cabeceras, "form": form, "cerrado": cerrado, "puede_gestionar": self.puede_gestionar(),
             "cartera": cartera_rel, "abonos": abonos, "asiento_contable": asiento_contable,
-            "puede_contabilizar": puede_contabilizar, "puede_tesoreria": puede_tesoreria, "aportes_ley": aportes_ley})
+            "puede_contabilizar": puede_contabilizar, "puede_tesoreria": puede_tesoreria, "aportes_ley": aportes_ley,
+            "correo_recordatorio": correo_recordatorio})
 
     def get(self, request, modulo, pk):
         return self.mostrar(request, modulo, self.objeto(request, pk))
@@ -281,6 +289,7 @@ class DetalleERP(AccesoERP):
         ("agenda", "atendida"): "_cambiar_cita",
         ("agenda", "cancelada"): "_cambiar_cita",
         ("tesoreria", "conciliar"): "_conciliar",
+        ("cartera", "recordar_correo"): "_recordar_cartera",
     }
     CONTABILIZABLES = {
         "compras": lambda obj, usuario: contabilizar_compra(compra=obj, usuario=usuario),
@@ -326,8 +335,14 @@ class DetalleERP(AccesoERP):
         if getattr(obj, self.config["cerrado"]):
             raise ValidationError("El documento ya está confirmado y no se puede modificar.")
         if accion == "quitar":
-            linea = get_object_or_404(self.config["linea"], empresa=request.empresa,
-                                      pk=request.POST.get("linea"), **{self.config["relacion"]: obj})
+            from .http_utils import obtener_por_uuid_o_404
+
+            linea = obtener_por_uuid_o_404(
+                self.config["linea"],
+                request.POST.get("linea"),
+                empresa=request.empresa,
+                **{self.config["relacion"]: obj},
+            )
             linea.delete()
             return None
         form = formulario(self.config["linea"], self.config["campos_linea"])(request.POST, empresa=request.empresa)
@@ -357,6 +372,20 @@ class DetalleERP(AccesoERP):
         """Marca el movimiento de tesorería como conciliado."""
         obj.conciliado = True
         s.guardar(obj)
+
+    def _recordar_cartera(self, request, obj, accion):
+        """Envía por correo el recordatorio de pago para una cuenta por cobrar con saldo pendiente."""
+        if obj.tipo != "cobrar" or obj.saldo <= 0:
+            raise ValidationError("Solo se pueden enviar recordatorios de cuentas por cobrar con saldo pendiente.")
+        correo = (request.POST.get("correo") or "").strip() or _correo_cuenta_cartera(obj)
+        if not correo:
+            raise ValidationError("Indica un correo electrónico válido para enviar el recordatorio.")
+        validate_email(correo)
+        enviados = notificar_recordatorio_cartera(obj, correo_destino=correo)
+        if not enviados:
+            raise ValidationError("No fue posible enviar el recordatorio en este momento.")
+        messages.success(request, f"Recordatorio enviado a {correo}.")
+        return redirect("erp_detalle", modulo="cartera", pk=obj.pk)
 
     def _calcular_aportes(self, request, obj, accion):
         """Salud y pensión del empleado: los adicionales salariales aportan; el auxilio de transporte no."""
