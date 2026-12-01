@@ -15,6 +15,7 @@ from django.utils import timezone
 from django.views import View
 from django.views.generic import DetailView, ListView
 
+from . import limites
 from . import caja, erp_services
 from .mixins import PermisoRequeridoMixin, TenantMixin
 from . import bodegas
@@ -215,6 +216,8 @@ class VenderView(PosMixin, View):
         if not isinstance(datos, dict) or not isinstance(datos.get("lineas"), list):
             return self.error("La venta no tiene un formato válido.")
         lineas = datos["lineas"]
+        if len(lineas) > limites.LINEAS_MAXIMAS:
+            return self.error(f"Una venta admite hasta {limites.LINEAS_MAXIMAS} productos distintos.")
 
         operacion = datos.get("operacion")
         if operacion is not None:

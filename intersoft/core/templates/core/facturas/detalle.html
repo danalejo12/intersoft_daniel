@@ -49,6 +49,11 @@
       <a class="boton peligro" href="{% url 'erp_detalle' 'contabilidad' asiento_anulacion.pk %}">
         Reversión contable ({{ asiento_anulacion.referencia }})
       </a>
+    {% elif factura.estado == "emitida" and not factura.esta_pagada and puede_anular %}
+      <form method="post" action="{% url 'facturas_anular' factura.pk %}" style="display: inline;" data-confirmar="¿Seguro que deseas anular la factura N.º {{ factura.numero }}? Esta acción devolverá la mercancía al inventario.">
+        {% csrf_token %}
+        <button type="submit" class="boton peligro">Anular factura</button>
+      </form>
     {% endif %}
   </div>
 

@@ -1136,3 +1136,6 @@ details[open] > summary .cuenta-flecha { transform: rotate(180deg); }
 .campo.casilla .error, .campo.casilla .ayuda { flex-basis: 100%; }
 /* Aviso de privacidad corto en formularios que recogen datos personales */
 .aviso-privacidad { font-size: .85rem; line-height: 1.5; color: var(--texto-suave); margin: 10px 0 14px; }
+
+.boton svg { width: 18px; height: 18px; flex-shrink: 0; }
+.tarjeta, p, dd, h1, h2, h3 { overflow-wrap: anywhere; }

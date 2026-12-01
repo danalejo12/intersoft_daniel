@@ -194,9 +194,12 @@ class ConteoFisicoView(PermisoRequeridoMixin, View):
                 continue
             prod_id = clave.replace("conteo_", "", 1)
             try:
+                import uuid
+
+                uuid.UUID(str(prod_id))
                 conteos[prod_id] = int(valor)
             except ValueError:
-                messages.error(request, "Todos los valores de conteo deben ser números enteros.")
+                messages.error(request, "Todos los valores de conteo deben ser números enteros válidos.")
                 return render(request, self.template_name, self._contexto(request, bodega))
 
         if not conteos:

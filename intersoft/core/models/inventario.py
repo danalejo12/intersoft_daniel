@@ -9,15 +9,16 @@ from django.db import models
 from django.db.models import Q
 from django.utils import timezone
 
+from .. import limites
 from ..impuestos import calcular_iva
-from ..validadores import exigir_letra_o_numero, validar_codigo_producto
+from ..validadores import validar_codigo_producto, validar_nombre_general
 from ..tarifas import cargo_pasarela
 from .base import ModeloBase, ModeloTenant
 
 
 class Categoria(ModeloTenant):
     """Categoría de productos de un negocio (el nombre es único dentro del negocio)."""
-    nombre = models.CharField(max_length=80)
+    nombre = models.CharField(max_length=80, validators=[validar_nombre_general])
     activa = models.BooleanField(default=True)
 
     class Meta:
@@ -45,12 +46,10 @@ class Producto(ModeloTenant):
         Categoria, on_delete=models.SET_NULL, null=True, blank=True, related_name="productos"
     )
     codigo = models.CharField(max_length=30, validators=[validar_codigo_producto])
-    nombre = models.CharField(max_length=150, validators=[exigir_letra_o_numero])
+    nombre = models.CharField(max_length=150, validators=[validar_nombre_general])
     # Límite: un texto gigante pegado congela el navegador (prueba CP-15)
     descripcion = models.TextField(blank=True, max_length=5000)
-    precio = models.DecimalField(
-        max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0"))]
-    )
+    precio = models.DecimalField(max_digits=12, decimal_places=2, validators=limites.validadores_precio)
     iva_porcentaje = models.DecimalField(
         "IVA (%)",
         max_digits=5,
@@ -60,8 +59,10 @@ class Producto(ModeloTenant):
     )
     stock = models.IntegerField(default=0)
     # Para alertas de reabastecimiento; nunca negativo (hallado en las pruebas de valores límite)
-    stock_minimo = models.IntegerField(default=0, validators=[MinValueValidator(0)])
-    peso_gramos = models.PositiveIntegerField("Peso (gramos)", default=0)
+    stock_minimo = models.IntegerField(default=0, validators=[MinValueValidator(0),
+                                                              MaxValueValidator(limites.CANTIDAD_MAXIMA)])
+    peso_gramos = models.PositiveIntegerField("Peso (gramos)", default=0,
+                                              validators=[MaxValueValidator(limites.PESO_MAXIMO_GRAMOS)])
     activo = models.BooleanField(default=True)
     publicado = models.BooleanField(default=False)  # Cada negocio decide qué se ve en el marketplace.
     imagen = models.ImageField(
@@ -177,7 +178,7 @@ class Bodega(ModeloTenant):
     (de la que el marketplace reserva stock); pueden ser la misma. Cada caja POS vende desde la bodega
     elegida al abrir el turno."""
 
-    nombre = models.CharField(max_length=80)
+    nombre = models.CharField(max_length=80, validators=[validar_nombre_general])
     direccion = models.CharField(max_length=200, blank=True)
     activa = models.BooleanField(default=True)
     es_principal = models.BooleanField(default=False)
@@ -208,7 +209,8 @@ class Existencia(ModeloTenant):
     bodega = models.ForeignKey(Bodega, on_delete=models.PROTECT, related_name="existencias")
     producto = models.ForeignKey(Producto, on_delete=models.CASCADE, related_name="existencias")
     cantidad = models.IntegerField(default=0)
-    stock_minimo = models.PositiveIntegerField("stock mínimo en bodega", null=True, blank=True)
+    stock_minimo = models.PositiveIntegerField("stock mínimo en bodega", null=True, blank=True,
+                                               validators=[MaxValueValidator(limites.CANTIDAD_MAXIMA)])
 
     class Meta:
         verbose_name = "existencia por bodega"

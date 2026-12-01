@@ -6,6 +6,7 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
+from . import limites
 from . import bodegas, reservas
 from .impuestos import CENTAVOS, calcular_iva
 from .models import Comentario, DetallePedido, Orden, Pago, Pedido, Producto
@@ -76,6 +77,7 @@ def crear_pedido(*, usuario, negocio, lineas, datos):
     antes_de_pasarela = (total_productos + costo_envio).quantize(CENTAVOS)
     cargo = cargo_pasarela(antes_de_pasarela, config=config)
     total = (antes_de_pasarela + cargo).quantize(CENTAVOS)
+    limites.verificar_total(total, "El total del pedido")
     comision_porcentaje = Decimal("0.00")
     comision_valor = Decimal("0.00")
     # El cargo de la pasarela se lo queda Wompi, no el negocio

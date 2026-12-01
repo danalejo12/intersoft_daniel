@@ -8,9 +8,11 @@
       <p class="nota">Administra tu plan de InterSoft, revisa el consumo de productos y usuarios frente a tus límites y consulta tus beneficios activos.</p>
     </div>
     <div class="acciones-fila">
-      <a class="boton secundario" href="{% url 'negocio_datos' %}">Perfil del negocio</a>
+      {% if puede_cambiar %}
+        <a class="boton secundario" href="{% url 'negocio_datos' %}">Perfil del negocio</a>
+      {% endif %}
       <a class="boton secundario" href="{% url 'dashboard' %}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
         Volver al panel
       </a>
     </div>
@@ -192,7 +194,7 @@
     {% endfor %}
   </div>
 
-  {% if cobros %}
+  {% if puede_cambiar and cobros %}
   <article class="tarjeta" style="margin-bottom: 22px;">
     <div class="tarjeta-cabecera"><h2>Pagos del plan</h2></div>
     <table class="tabla">
@@ -212,6 +214,7 @@
   </article>
   {% endif %}
 
+  {% if puede_cambiar %}
   <!-- Historial de auditoría de la suscripción -->
   <article class="tarjeta">
     <div class="tarjeta-cabecera">
@@ -245,4 +248,5 @@
       </tbody>
     </table>
   </article>
+  {% endif %}
 {% endblock %}

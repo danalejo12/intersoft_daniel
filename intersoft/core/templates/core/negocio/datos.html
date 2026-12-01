@@ -48,7 +48,7 @@
           <h2 class="perfil-nombre">{{ object.nombre }}</h2>
           <p class="perfil-correo">NIT {{ object.nit }} · Slug: <code>/tienda/{{ object.slug }}/</code></p>
           <div class="perfil-etiquetas">
-            <span class="badge info">Plan {{ object.get_plan_display }}</span>
+            <span class="badge info">Plan {% if suscripcion_actual %}{{ suscripcion_actual.plan.nombre }}{% if suscripcion_actual.estado == "TRIAL" %} · Prueba gratis{% endif %}{% else %}{{ object.get_plan_display }}{% endif %}</span>
             {% if object.datos_completos %}
               <span class="badge exito">Visible en Marketplace</span>
             {% else %}

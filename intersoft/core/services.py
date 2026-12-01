@@ -10,6 +10,7 @@ from django.db import transaction
 from django.db.models import Max
 from django.utils import timezone
 
+from . import limites
 from . import bodegas
 from .models import Cliente, DetalleFactura, Empresa, Factura, MovimientoInventario, Producto
 
@@ -124,7 +125,8 @@ def crear_factura(*, empresa, usuario, cliente, items, bodega=None):
             usuario=usuario,
         )
 
-    # 5. Totales
+    # 5. Totales (antes de guardarlos: deben caber en la base de datos)
+    limites.verificar_total(subtotal + iva, "El total de la factura")
     factura.subtotal = subtotal.quantize(CENTAVOS)
     factura.iva = iva
     factura.total = (subtotal + iva).quantize(CENTAVOS)
@@ -222,7 +224,8 @@ def anular_factura(*, factura, usuario):
     return factura
 
 @transaction.atomic
-def registrar_movimiento(*, empresa, producto, tipo, cantidad, usuario, referencia="", bodega=None):
+def registrar_movimiento(*, empresa, producto, tipo, cantidad, usuario, referencia="", bodega=None,
+                         maximo_operacion=None):
     """
     Único punto por el que cambia el stock (fuera de la facturación).
 
@@ -237,6 +240,7 @@ def registrar_movimiento(*, empresa, producto, tipo, cantidad, usuario, referenc
         raise ValueError("La cantidad debe ser mayor que cero.")
     if tipo == Tipo.AJUSTE and cantidad == 0:
         raise ValueError("Un ajuste no puede ser cero.")
+    limites.verificar_cantidad(abs(cantidad), maximo=maximo_operacion)
 
     variacion = -cantidad if tipo == Tipo.SALIDA else cantidad
 

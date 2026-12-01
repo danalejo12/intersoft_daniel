@@ -152,12 +152,14 @@ class PlanPlataformaForm(IdsPropiosMixin, forms.ModelForm):
         label="Límite de productos",
         required=False,
         min_value=0,
+        max_value=1_000_000,
         help_text="Déjalo vacío para ilimitado.",
     )
     limite_usuarios = forms.IntegerField(
         label="Límite de usuarios",
         required=False,
         min_value=0,
+        max_value=10_000,
         help_text="Déjalo vacío para ilimitado.",
     )
     features = forms.MultipleChoiceField(
@@ -257,6 +259,7 @@ class CortesiaPlataformaForm(IdsPropiosMixin, forms.Form):
         label="Días gratis (opcional)",
         required=False,
         min_value=1,
+        max_value=3650,  # 10 años; un número enorme desborda la fecha de vencimiento
         help_text="Si se omite al asignar un plan pago, se otorgan 30 días.",
     )
     motivo = forms.CharField(
@@ -284,6 +287,7 @@ class CuposFundadorForm(IdsPropiosMixin, forms.Form):
     cupos_fundador = forms.IntegerField(
         label="Cupos totales de fundador",
         min_value=0,
+        max_value=1_000_000,
     )
 
 

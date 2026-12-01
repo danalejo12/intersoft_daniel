@@ -10,6 +10,7 @@ import logging
 from django.db import IntegrityError, transaction
 from django.db.models import F, Sum
 
+from . import limites
 from .models import Bodega, Existencia, Producto
 
 logger = logging.getLogger(__name__)
@@ -110,6 +111,8 @@ def mover(*, producto, bodega, variacion, error=None):
         empresa_id=producto.empresa_id, bodega=bodega, producto=producto, defaults={"cantidad": 0}
     )
     fila = Existencia.objects.select_for_update().get(pk=fila.pk)
+    # Límite del negocio: el stock no puede crecer sin control y desbordar la base de datos
+    limites.verificar_stock_resultante(fila.cantidad + variacion, producto.nombre)
     if fila.cantidad + variacion < 0:
         raise (error or StockInsuficiente)(
             f"Stock insuficiente de {producto.nombre} en {bodega.nombre}: hay {fila.cantidad}, "
@@ -125,9 +128,7 @@ def trasladar(*, empresa, producto, origen, destino, cantidad, usuario):
     la salida del origen y la entrada al destino con la misma referencia."""
     from .models import MovimientoInventario
 
-    cantidad = int(cantidad)
-    if cantidad <= 0:
-        raise ValueError("La cantidad debe ser mayor que cero.")
+    cantidad = limites.verificar_cantidad(cantidad)
     origen = validar_bodega(empresa, origen)
     destino = validar_bodega(empresa, destino)
     if origen.pk == destino.pk:
@@ -301,6 +302,9 @@ def aplicar_conteo_fisico(*, empresa, bodega, conteos: dict, usuario, observacio
 
     bodega = validar_bodega(empresa, bodega)
     conteos_str = {str(k): int(v) for k, v in conteos.items()}
+    for contado in conteos_str.values():
+        if not 0 <= contado <= limites.STOCK_MAXIMO:
+            raise limites.LimiteExcedido(f"Cada conteo debe estar entre 0 y {limites.formato(limites.STOCK_MAXIMO)}.")
     conteo = ConteoFisico.objects.create(
         empresa=empresa,
         bodega=bodega,
@@ -335,6 +339,7 @@ def aplicar_conteo_fisico(*, empresa, bodega, conteos: dict, usuario, observacio
                 usuario=usuario,
                 referencia=f"Conteo físico {bodega.nombre}"[:60],
                 bodega=bodega,
+                maximo_operacion=limites.STOCK_MAXIMO,
             )
 
     return conteo

@@ -51,6 +51,13 @@
      azul tinta sobre el día. Se usa como rgba(var(--capa), .08). */
   --capa: 255, 255, 255;
   --fondo-respaldo: #0b1020;
+  /* Colores que cambian con el tema. Nunca escribir fondos oscuros fijos: en modo día quedan negros
+     con letra oscura (así fallaban el buscador de clientes del POS y la campana). */
+  --emergente: rgba(24, 26, 36, .98);       /* listas desplegables, resultados y diálogos */
+  --emergente-sombra: 0 22px 48px -12px rgba(0, 0, 0, .75);
+  --enfocado: rgba(0, 0, 0, .34);           /* campo de texto mientras se escribe */
+  --tinte: rgba(0, 0, 0, .16);              /* fondos sutiles: encabezados de tabla, barras, recuadros */
+  --tinte-fuerte: rgba(0, 0, 0, .3);        /* círculos de íconos, contadores */
   --rojo-texto: #fca5a5;                    /* texto de alerta (vencido, error) */
 }
 
@@ -61,6 +68,11 @@
   color-scheme: light;
   --capa: 15, 23, 42;
   --fondo-respaldo: #eef2f8;
+  --emergente: rgba(255, 255, 255, .99);
+  --emergente-sombra: 0 24px 54px -18px rgba(15, 23, 42, .4);
+  --enfocado: #ffffff;
+  --tinte: rgba(15, 23, 42, .045);
+  --tinte-fuerte: rgba(15, 23, 42, .08);
   --rojo-texto: #b42323;
   --ambiente:
     radial-gradient(45% 50% at 15% 20%, #dbe6ff 0%, transparent 70%),
@@ -268,7 +280,7 @@ svg { flex-shrink: 0; }
   align-items: center;
   gap: 24px;
   padding: 20px 28px;
-  background: rgba(0, 0, 0, .16);
+  background: var(--tinte);
   border-bottom: 1px solid var(--linea);
 }
 .marca { display: inline-flex; align-items: center; gap: 12px; color: var(--texto); font-weight: 600; font-size: 1.02rem; }
@@ -486,7 +498,7 @@ input::placeholder, textarea::placeholder { color: var(--tenue); }
 input:focus, select:focus, textarea:focus {
   outline: none;
   border-color: rgba(91, 140, 255, .85);
-  background: rgba(0, 0, 0, .34);
+  background: var(--enfocado);
   box-shadow: 0 0 0 4px rgba(91, 140, 255, .20), inset 0 2px 6px rgba(0, 0, 0, .18);
 }
 input[type="search"] {
@@ -580,14 +592,14 @@ main:has(> .formulario) > .nota {
 /* ---------- Tablas ---------- */
 .tabla { width: 100%; border-collapse: separate; border-spacing: 0; overflow: hidden; }
 .tabla th, .tabla td { padding: 14px 18px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--linea); }
-.tabla th { font-size: .8rem; font-weight: 500; color: var(--tenue); background: rgba(0, 0, 0, .12); }
+.tabla th { font-size: .8rem; font-weight: 500; color: var(--tenue); background: var(--tinte); }
 .tabla tbody tr { transition: background-color .2s; }
 .tabla tbody tr:hover { background: rgba(var(--capa), .05); }
 .tabla tbody tr:last-child td { border-bottom: none; }
 .tabla td a { color: var(--texto); font-weight: 500; }
 .tabla td a:hover { color: #8fb0ff; }
 .tabla .num { text-align: right; }
-.tabla tfoot td { border-bottom: none; color: var(--suave); background: rgba(0, 0, 0, .1); }
+.tabla tfoot td { border-bottom: none; color: var(--suave); background: var(--tinte); }
 .tabla tfoot tr:first-child td { border-top: 1px solid var(--linea); }
 .tabla tfoot .total td { color: var(--texto); font-size: 1.15rem; font-weight: 600; }
 .tabla tfoot .total td:last-child { color: var(--verde); text-shadow: 0 0 18px rgba(123, 214, 107, .45); }
@@ -674,7 +686,7 @@ main:has(> .formulario) > .nota {
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: rgba(0, 0, 0, .35);
+  background: var(--tinte-fuerte);
   color: var(--color);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08);
 }
@@ -809,13 +821,14 @@ body > main { min-height: 100vh; display: grid; place-items: center; padding: 24
 .pos-resultados {
   position: absolute; left: 0; right: 0; z-index: 20; margin: 6px 0 0; padding: 6px; list-style: none;
   max-height: 360px; overflow-y: auto;
-  background: rgba(24, 26, 36, .98); border: 1px solid var(--vidrio-borde); border-radius: 16px;
-  box-shadow: 0 22px 48px -12px rgba(0, 0, 0, .75);
+  background: var(--emergente); color: var(--texto); border: 1px solid var(--vidrio-borde); border-radius: 16px;
+  box-shadow: var(--emergente-sombra);
 }
 .pos-cliente .pos-resultados { position: static; }
 .pos-resultado { display: flex; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 12px; cursor: pointer; font-size: 1rem; }
 .pos-resultado small { color: var(--suave); white-space: nowrap; }
-.pos-resultado:hover, .pos-resultado.activo { background: rgba(91, 140, 255, .22); }
+.pos-resultado { color: var(--texto); }
+.pos-resultado:hover, .pos-resultado.activo { background: color-mix(in srgb, var(--azul) 18%, transparent); }
 .pos-aviso { min-height: 1.5em; margin: 10px 2px; color: var(--verde); font-size: .98rem; font-weight: 500; }
 .pos-aviso.pos-aviso-error { color: var(--rojo); }
 .pos-subtitulo { margin: 10px 0 14px; font-size: 1.08rem; font-weight: 600; color: var(--suave); display: flex; align-items: center; gap: 8px; }
@@ -887,7 +900,7 @@ button.pos-enlace:hover { background: none; box-shadow: none; text-decoration: u
 
 .pos-dialogo {
   width: min(540px, calc(100vw - 32px)); padding: 32px; border: 1px solid var(--vidrio-borde); border-radius: 26px;
-  background: #23252e; color: var(--texto); box-shadow: 0 34px 90px -20px rgba(0, 0, 0, .85);
+  background: var(--emergente); color: var(--texto); box-shadow: 0 34px 90px -20px rgba(0, 0, 0, .85);
 }
 .pos-dialogo::backdrop { background: rgba(0, 0, 0, .62); backdrop-filter: blur(5px); }
 .pos-dialogo h2 { margin: 0 0 20px; font-size: 1.4rem; }
@@ -1072,7 +1085,7 @@ button.pos-enlace:hover { background: none; box-shadow: none; text-decoration: u
   width: 42px;
   height: 42px;
   border-radius: 14px;
-  background: color-mix(in srgb, var(--color) 18%, rgba(0, 0, 0, .25));
+  background: color-mix(in srgb, var(--color) 18%, var(--tinte-fuerte));
   border: 1px solid color-mix(in srgb, var(--color) 35%, transparent);
   color: var(--color);
   transition: transform .25s var(--suave-curva);
@@ -1113,7 +1126,7 @@ button.pos-enlace:hover { background: none; box-shadow: none; text-decoration: u
   margin-bottom: 18px;
   padding: 12px 14px;
   border-radius: 18px;
-  background: rgba(0, 0, 0, .18);
+  background: var(--tinte);
   border: 1px solid var(--linea);
 }
 .erp-filtros-barra input[type="search"] { flex: 1 1 240px; max-width: 360px; border-radius: 999px; }
@@ -1128,7 +1141,7 @@ button.pos-enlace:hover { background: none; box-shadow: none; text-decoration: u
 .erp-dato-item {
   padding: 12px 14px;
   border-radius: 14px;
-  background: rgba(0, 0, 0, .18);
+  background: var(--tinte);
   border: 1px solid var(--linea);
 }
 .erp-dato-item dt { color: var(--tenue); font-size: .78rem; font-weight: 500; text-transform: uppercase; letter-spacing: .04em; }
@@ -1162,7 +1175,7 @@ button.pos-enlace:hover { background: none; box-shadow: none; text-decoration: u
   width: 46px;
   height: 46px;
   border-radius: 15px;
-  background: color-mix(in srgb, var(--ic) 20%, rgba(0, 0, 0, .26));
+  background: color-mix(in srgb, var(--ic) 20%, var(--tinte-fuerte));
   border: 1px solid color-mix(in srgb, var(--ic) 42%, transparent);
   color: var(--ic);
   box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--ic) 65%, transparent), inset 0 1px 0 rgba(255, 255, 255, .18);
@@ -1781,15 +1794,24 @@ button.boton-hamburguesa[aria-expanded="true"] .icono-hamburguesa span:nth-child
   position: absolute;
   right: 0;
   top: calc(100% + 10px);
-  width: min(320px, calc(100vw - 32px));
+  width: min(340px, calc(100vw - 32px));
+  max-height: min(70vh, 460px);
+  overflow-y: auto;
   padding: 12px;
   border-radius: 18px;
-  background: rgba(22, 24, 34, .96);
+  background: var(--emergente);
+  color: var(--texto);
   border: 1px solid var(--vidrio-borde);
   box-shadow: 0 20px 50px rgba(0, 0, 0, .55);
   z-index: 60;
   display: grid;
   gap: 8px;
+  animation: paleta-entrar .16s var(--suave-curva);
+}
+:root[data-tema="claro"] .notificaciones-panel { box-shadow: var(--emergente-sombra); }
+.notificaciones-menu[open] .notificaciones-btn {
+  border-color: color-mix(in srgb, var(--azul) 55%, transparent);
+  background: color-mix(in srgb, var(--azul) 16%, transparent);
 }
 .notificaciones-titulo {
   margin: 0 0 4px;
@@ -1800,17 +1822,22 @@ button.boton-hamburguesa[aria-expanded="true"] .icono-hamburguesa span:nth-child
   letter-spacing: .04em;
 }
 .notificaciones-item {
+  --aviso-color: var(--azul);
   display: block;
-  padding: 10px 12px;
+  padding: 10px 12px 10px 14px;
   border-radius: 12px;
+  border-left: 3px solid var(--aviso-color);   /* azul = información, ámbar = requiere atención */
   background: rgba(var(--capa), .05);
   color: var(--texto);
+  text-decoration: none;
 }
+.notificaciones-item.aviso-alerta { --aviso-color: var(--ambar); }
+.notificaciones-item:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
 .notificaciones-item:hover {
   background: rgba(var(--capa), .1);
   color: var(--texto);
 }
-.notificaciones-item strong { display: block; font-size: .9rem; }
+.notificaciones-item strong { display: block; font-size: .9rem; color: var(--texto); }
 .notificaciones-item small { color: var(--suave); font-size: .8rem; }
 
 /* Tarjeta 2FA / TOTP en /plataforma/2fa/ */
@@ -2190,3 +2217,10 @@ html.paleta-abierta { overflow: hidden; }
 .form-compacto .campo input[type="checkbox"] { width: 20px; height: 20px; }
 .form-compacto .ayuda { font-size: .8rem; }
 .form-compacto-acciones { display: flex; align-items: end; min-height: 44px; }
+
+
+/* Protección contra desbordamientos por textos sin espacios y tablas de muchas columnas */
+.tarjeta, .nota, dd, p, h1, h2, h3, .tabla td { overflow-wrap: anywhere; }
+.tabla th, .tabla td.num, .tabla td:last-child { overflow-wrap: normal; }
+.tabla td:last-child { white-space: nowrap; }
+.tarjeta:has(> .tabla), main { min-width: 0; overflow-x: auto; }

@@ -156,7 +156,8 @@ class ParticionesYLimitesTests(TestCase):
 
     def test_precio_del_producto(self):
         for precio, valido in (("-1", False), ("0", True), ("0.01", True), ("abc", False),
-                               ("9999999999.99", True), ("99999999999", False)):
+                               # Límite del negocio: $ 1.000.000.000 por unidad (core/limites.py)
+                               ("1000000000", True), ("1000000000.01", False), ("99999999999", False)):
             respuesta = self.duena.post(reverse("productos_crear"), {
                 "codigo": f"C{precio}", "nombre": "Prueba", "precio": precio, "iva_porcentaje": "0",
                 "stock_minimo": "0", "peso_gramos": "0",
@@ -310,12 +311,21 @@ class SeguridadDesdeAfueraTests(TestCase):
         estricto.force_login(Usuario.objects.get(email="duena@seguro.co"))
         self.assertEqual(estricto.post(reverse("categorias_crear"), {"nombre": "X"}).status_code, 403)
 
-    def test_html_malicioso_se_muestra_como_texto(self):
-        self.duena.post(reverse("productos_crear"), {
+    def test_html_malicioso_se_rechaza_o_se_muestra_como_texto(self):
+        # En el nombre, los símbolos < > ya no se aceptan: el producto no se crea
+        respuesta = self.duena.post(reverse("productos_crear"), {
             "codigo": "XSS", "nombre": "<script>alert(1)</script>", "precio": "10", "iva_porcentaje": "0",
             "stock_minimo": "0", "peso_gramos": "0", "publicado": "on",
         })
-        html = self.duena.get(reverse("productos_lista")).content.decode()
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertFalse(Producto.objects.filter(codigo="XSS").exists())
+        # En la descripción (texto libre) se guarda, pero se muestra como texto y nunca se ejecuta
+        self.duena.post(reverse("productos_crear"), {
+            "codigo": "XSS2", "nombre": "Torta segura", "precio": "10", "iva_porcentaje": "0", "stock_minimo": "0",
+            "peso_gramos": "0", "publicado": "on", "descripcion": "<script>alert(1)</script>",
+        })
+        producto = Producto.objects.get(codigo="XSS2")
+        html = Client().get(reverse("tienda_producto", args=[producto.pk])).content.decode()
         self.assertNotIn("<script>alert(1)</script>", html)
         self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", html)
 

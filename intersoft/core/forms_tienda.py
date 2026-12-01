@@ -5,7 +5,13 @@ from django.contrib.auth.forms import UserCreationForm
 from django.core.validators import RegexValidator
 
 from .models import Cliente, Comentario, Empresa
-from .validadores import validar_nombre_persona, validar_usuario_del_correo
+from .validadores import (
+    LETRA,
+    validar_direccion,
+    validar_documento,
+    validar_nombre_persona,
+    validar_usuario_del_correo,
+)
 
 Usuario = get_user_model()
 
@@ -37,6 +43,13 @@ class RegistroCompradorForm(UserCreationForm):
     class Meta(UserCreationForm.Meta):
         model = Usuario
         fields = ["first_name", "last_name", "email"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for campo_clave in ("password1", "password2"):
+            if campo_clave in self.fields:
+                self.fields[campo_clave].max_length = 128
+                self.fields[campo_clave].widget.attrs["maxlength"] = 128
 
     def clean_email(self):
         correo = self.cleaned_data["email"].lower()
@@ -116,7 +129,7 @@ class DatosEnvioForm(forms.Form):
         widget=forms.TextInput(attrs={"autocomplete": "address-level2"}),
     )
     direccion = forms.CharField(
-        label="Dirección", max_length=200,
+        label="Dirección", max_length=200, validators=[validar_direccion],
         widget=forms.TextInput(attrs={"autocomplete": "street-address", "placeholder": "Calle 10 # 20-30"}),
     )
     indicaciones = forms.CharField(
@@ -126,6 +139,23 @@ class DatosEnvioForm(forms.Form):
 
     def clean_numero_documento(self):
         return self.cleaned_data["numero_documento"].replace(".", "").replace(" ", "")
+
+    def clean_ciudad(self):
+        ciudad = (self.cleaned_data.get("ciudad") or "").strip()
+        if not LETRA.search(ciudad):
+            raise forms.ValidationError("Escribe un municipio o ciudad válida.")
+        return ciudad
+
+    def clean(self):
+        datos = super().clean()
+        tipo = datos.get("tipo_documento")
+        numero = datos.get("numero_documento")
+        if tipo and numero:
+            try:
+                validar_documento(tipo, numero)
+            except forms.ValidationError as error:
+                self.add_error("numero_documento", error)
+        return datos
 
 
 class ComentarioForm(forms.ModelForm):

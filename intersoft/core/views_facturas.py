@@ -21,6 +21,7 @@ from .contabilidad_automatica import (
     saldo_contable_cliente_factura,
 )
 from .exportaciones import generar_factura_pdf
+from .limites import LimiteExcedido
 from .facturacion_electronica import emitir_factura_electronica
 from .forms import FacturaForm, LineasFacturaFormSet
 from .mixins import PermisoRequeridoMixin, TenantMixin
@@ -104,6 +105,7 @@ class FacturaDetailView(PermisoRequeridoMixin, DetailView):
         membresia = self.request.membresia
         factura = self.object
         contexto["puede_cobrar"] = membresia.tiene_permiso("ventas.cobrar")
+        contexto["puede_anular"] = membresia.tiene_permiso("facturas.anular")
         contexto["puede_emitir_dian"] = (
             membresia.tiene_permiso("ventas.crear") or membresia.tiene_permiso("contabilidad.gestionar")
         )
@@ -155,7 +157,7 @@ class FacturaCreateView(PermisoRequeridoMixin, View):
                     cliente=form.cleaned_data["cliente"],
                     items=items,
                 )
-            except StockInsuficiente as error:
+            except (StockInsuficiente, LimiteExcedido) as error:
                 messages.error(request, str(error))   # se muestra y se vuelve a pintar el formulario
             else:
                 messages.success(request, f"Factura N.º {factura.numero} creada correctamente.")

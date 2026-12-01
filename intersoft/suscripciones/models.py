@@ -14,13 +14,14 @@ from django.db import models
 from django.utils import timezone
 
 from core.models.base import ModeloBase
+from core.validadores import validar_nombre_general
 
 
 class Plan(ModeloBase):
     """Catálogo de planes comerciales de Intersoft."""
 
     codigo = models.SlugField("código", max_length=40, unique=True)
-    nombre = models.CharField("nombre", max_length=80)
+    nombre = models.CharField("nombre", max_length=80, validators=[validar_nombre_general])
     precio_mensual = models.DecimalField(
         "precio mensual (COP)",
         max_digits=12,

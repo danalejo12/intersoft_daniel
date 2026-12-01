@@ -51,7 +51,10 @@ class RadicarPQRSCompradorView(LoginRequiredMixin, View):
         initial = {}
         pedido_id = (request.GET.get("pedido") or "").strip()
         if pedido_id:
-            pedido = Pedido.objects.filter(pk=pedido_id, comprador=request.user).select_related("empresa").first()
+            try:
+                pedido = Pedido.objects.filter(pk=pedido_id, comprador=request.user).select_related("empresa").first()
+            except (ValueError, ValidationError):
+                pedido = None
             if pedido is not None:
                 initial["pedido"] = pedido
                 initial["empresa"] = pedido.empresa

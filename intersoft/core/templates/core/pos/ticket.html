@@ -11,7 +11,7 @@
     <div class="barra">
       <span>Recibo de venta · 80 mm</span>
       <div class="acciones">
-        <a href="{% url 'pos_ticket_pdf' factura.pk %}" target="_blank" rel="noopener"><button type="button">PDF</button></a>
+        <a class="boton-accion" href="{% url 'pos_ticket_pdf' factura.pk %}" target="_blank" rel="noopener">PDF</a>
         <button type="button" id="ticket-cerrar">Cerrar</button>
         <button class="imprimir" type="button" id="ticket-imprimir">Imprimir</button>
       </div>

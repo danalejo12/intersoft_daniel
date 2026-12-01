@@ -65,6 +65,7 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'core.middleware.ContentSecurityPolicyMiddleware',
     'core.middleware.TenantMiddleware',
+    'core.middleware.ErrorDeDatosMiddleware',  # números gigantes: mensaje en vez de error 500
     'datos_personales.middleware.ExigirAutorizacionDatosMiddleware',  # Ley 1581: autorización vigente
     'axes.middleware.AxesMiddleware',  # al final, como pide django-axes
 ]

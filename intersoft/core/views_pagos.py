@@ -63,7 +63,7 @@ class PagosNegocioView(PagosBaseView):
         config = configuracion_de(request.empresa) or ConfiguracionPagos(empresa=request.empresa)
         form = ConfiguracionPagosForm(request.POST, instance=config)
         if not form.is_valid():
-            return self.mostrar(config if config.pk else None, form, status=400)
+            return self.mostrar(configuracion_de(request.empresa), form, status=400)
         cambio_llaves = form.cambio_llaves
         config = form.save(commit=False)
         if cambio_llaves:

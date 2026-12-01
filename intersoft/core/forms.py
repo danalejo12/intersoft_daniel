@@ -2,6 +2,7 @@
 from django import forms
 from django.core.files.uploadedfile import UploadedFile
 
+from . import limites
 from .models import (
     FOTOS_EXTRA_MAXIMO, Bodega, Categoria, Cliente, Empresa, FotoProducto, MovimientoInventario, Producto, Usuario,
 )
@@ -45,12 +46,14 @@ class ClienteForm(forms.ModelForm):
         numero = datos.get("numero_documento")
 
         if tipo and numero and self.empresa:
-            existe = (
-                Cliente.objects
-                .filter(empresa=self.empresa, tipo_documento=tipo, numero_documento=numero)
-                .exclude(pk=self.instance.pk)   # al editar, no compararse consigo mismo
-                .exists()
-            )
+            qs_dup = Cliente.objects.filter(empresa=self.empresa, tipo_documento=tipo).exclude(pk=self.instance.pk)
+            existe = qs_dup.filter(numero_documento=numero).exists()
+            if not existe and tipo == "NIT":
+                compacto = numero.replace("-", "")
+                existe = any(
+                    n.replace("-", "") == compacto
+                    for n in qs_dup.values_list("numero_documento", flat=True)
+                )
             if existe:
                 self.add_error("numero_documento", "Ya existe un cliente con este documento en tu empresa.")
         return datos
@@ -91,7 +94,7 @@ class LineaFacturaForm(forms.Form):
     """Una fila de la factura: producto + cantidad."""
 
     producto = forms.ModelChoiceField(queryset=Producto.objects.none(), label="Producto", empty_label="—")
-    cantidad = forms.IntegerField(min_value=1, label="Cantidad")
+    cantidad = forms.IntegerField(min_value=1, max_value=limites.CANTIDAD_MAXIMA, label="Cantidad")
 
     def __init__(self, *args, empresa, **kwargs):
         super().__init__(*args, **kwargs)
@@ -220,6 +223,7 @@ class ProductoForm(forms.ModelForm):
     stock_inicial = forms.IntegerField(
         label="Stock inicial",
         min_value=0,
+        max_value=limites.CANTIDAD_MAXIMA,
         initial=0,
         required=False,
         help_text="Unidades que tienes hoy. Se registra como una entrada en el kardex.",
@@ -403,7 +407,10 @@ class MovimientoForm(forms.Form):
     )
     cantidad = forms.IntegerField(
         label="Cantidad",
-        help_text="En un ajuste usa un número negativo para restar. Ejemplo: -2.",
+        min_value=-limites.CANTIDAD_MAXIMA,
+        max_value=limites.CANTIDAD_MAXIMA,
+        help_text=f"En un ajuste usa un número negativo para restar. Ejemplo: -2. Máximo "
+                  f"{limites.formato(limites.CANTIDAD_MAXIMA)} unidades por movimiento.",
     )
     referencia = forms.CharField(
         label="Referencia", max_length=60, required=False,
@@ -463,6 +470,14 @@ class PerfilUsuarioForm(forms.ModelForm):
             raise forms.ValidationError("Ingresa tus apellidos.")
         return valor
 
+    def clean_telefono(self):
+        from .validadores import validar_telefono
+
+        valor = (self.cleaned_data.get("telefono") or "").strip()
+        if valor:
+            validar_telefono(valor)
+        return valor
+
     def clean_foto(self):
         archivo = self.cleaned_data.get("foto")
         if isinstance(archivo, UploadedFile) and archivo.size > IMAGEN_TAMANO_MAXIMO:
@@ -495,7 +510,7 @@ class TrasladoForm(forms.Form):
     """Formulario. Campos: origen, destino, cantidad."""
     origen = forms.ModelChoiceField(label="Desde", queryset=Bodega.objects.none(), empty_label=None)
     destino = forms.ModelChoiceField(label="Hacia", queryset=Bodega.objects.none(), empty_label=None)
-    cantidad = forms.IntegerField(label="Cantidad", min_value=1, max_value=999999)
+    cantidad = forms.IntegerField(label="Cantidad", min_value=1, max_value=limites.CANTIDAD_MAXIMA)
 
     def __init__(self, *args, empresa, **kwargs):
         super().__init__(*args, **kwargs)

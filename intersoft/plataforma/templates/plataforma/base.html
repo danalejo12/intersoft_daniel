@@ -8,7 +8,7 @@
   <link rel="shortcut icon" href="{% static 'core/img/favicon.ico' %}">
   <script src="{% static 'core/js/tema-init.js' %}"></script>
   <script src="{% static 'core/js/dock-init.js' %}"></script>
-  <link rel="stylesheet" href="{% static 'core/css/app.css' %}?v=33">
+  <link rel="stylesheet" href="{% static 'core/css/app.css' %}?v=35">
 </head>
 <body>
 {% with ruta=request.resolver_match.url_name rol=request.rol_plataforma %}
@@ -124,7 +124,7 @@
   </div>
 </div>
 {% endwith %}
-<script defer src="{% static 'core/js/app.js' %}?v=4"></script>
+<script defer src="{% static 'core/js/app.js' %}?v=5"></script>
 <script defer src="{% static 'core/js/tema.js' %}?v=1"></script>
 {% include "plataforma/paleta.html" with rol=request.rol_plataforma %}
 <script defer src="{% static 'core/js/paleta.js' %}?v=2"></script>

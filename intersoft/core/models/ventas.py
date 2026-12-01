@@ -2,10 +2,10 @@
 from decimal import Decimal
 
 from django.conf import settings
-from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Q
 
+from .. import limites
 from ..impuestos import calcular_iva
 from .base import ModeloTenant
 
@@ -104,7 +104,7 @@ class DetalleFactura(ModeloTenant):
     factura = models.ForeignKey(Factura, on_delete=models.CASCADE, related_name="detalles")
     producto = models.ForeignKey("Producto", on_delete=models.PROTECT, related_name="detalles_factura")
     nombre_producto = models.CharField(max_length=150, blank=True)
-    cantidad = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    cantidad = models.PositiveIntegerField(validators=limites.validadores_cantidad)
     # Precio e IVA se CONGELAN al vender: si mañana cambia el precio, la factura no cambia.
     precio_unitario = models.DecimalField(max_digits=12, decimal_places=2)
     iva_porcentaje = models.DecimalField(max_digits=5, decimal_places=2)

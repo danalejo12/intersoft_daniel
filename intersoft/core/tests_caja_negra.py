@@ -447,8 +447,9 @@ class RegistroProductoCajaNegraTests(Base):
             ("0", True, "VL 0 (mínimo)"),
             ("0.01", True, "VL 0,01"),
             ("-0.01", False, "VL -0,01"),
-            ("9999999999.99", True, "VL máximo (12 dígitos, 2 decimales)"),
-            ("10000000000", False, "VL máximo + 1"),
+            ("1000000000", True, "VL máximo ($ 1.000.000.000, límite del negocio)"),
+            ("1000000000.01", False, "VL máximo + 0,01"),
+            ("10000000000", False, "PE inválida: no cabe en el campo"),
             ("10.555", False, "PE inválida: 3 decimales"),
             ("abc", False, "PE inválida: texto"),
             ("", False, "PE inválida: vacío"),
@@ -516,3 +517,135 @@ class RegistroProductoCajaNegraTests(Base):
         respuesta = comprador.post(self.url, producto(codigo="NO-1"))
         self.assertIn(respuesta.status_code, (302, 403))
         self.assertFalse(Producto.objects.filter(codigo="NO-1").exists())
+
+
+# ======================================================================================
+# 5. Registrar cliente, proveedor y categoría  (/panel/clientes/nuevo/ y otros)
+# ======================================================================================
+class RegistroClienteYNombresCajaNegraTests(Base):
+    """Clientes (persona o empresa según el documento), proveedores y categorías."""
+
+    url = reverse("clientes_crear")
+
+    def setUp(self):
+        self.duena = Client()
+        self.duena.post(reverse("registro"), registro(email="duena@correo.co"))
+        self.duena.post(reverse("negocio_registrar"), negocio())
+        self.contador = 0
+
+    def cliente(self, **cambios):
+        """Datos válidos de un cliente persona, con documento único."""
+        self.contador += 1
+        datos = {"tipo_documento": "CC", "numero_documento": f"10203{self.contador:04d}", "nombre": "Laura Gómez",
+                 "email": "", "telefono": "", "direccion": ""}
+        datos.update(cambios)
+        return datos
+
+    def verificar(self, url, datos, campo, valido, nombre):
+        """Acepta o rechaza (por el campo indicado) según lo esperado."""
+        if valido:
+            self.assertAcepta(self.duena, url, datos, nombre)
+        else:
+            self.assertRechaza(self.duena, url, datos, campo, nombre)
+
+    def test_pe_nombre_de_cliente_persona(self):
+        casos = (
+            ("Laura María Gómez", True, "PE1 válida: letras y espacios"),
+            ("José Ñañez", True, "PE2 válida: tildes y ñ"),
+            ("", False, "PE3 inválida: vacío"),
+            ("Laura@", False, "PE4 inválida: @"),
+            ("Laura=Gómez", False, "PE5 inválida: ="),
+            ("Laura 2", False, "PE6 inválida: con número"),
+            ("Laura_Gómez", False, "PE7 inválida: guion bajo"),
+            ("*", False, "PE8 inválida: solo símbolo"),
+        )
+        for valor, valido, nombre in casos:
+            for tipo in ("CC", "CE", "PP"):
+                with self.subTest(caso=nombre, tipo=tipo):
+                    numero = {"CC": f"5{self.contador:06d}", "CE": f"E{self.contador:05d}",
+                              "PP": f"PA{self.contador:05d}"}[tipo]
+                    datos = self.cliente(nombre=valor, tipo_documento=tipo, numero_documento=numero)
+                    self.verificar(self.url, datos, "nombre", valido, f"{tipo} {nombre}")
+
+    def test_pe_nombre_de_cliente_empresa_con_nit(self):
+        casos = (
+            ("Ferretería López S.A.S.", True, "PE1 válida: razón social con puntos"),
+            ("Café & Té Ltda.", True, "PE2 válida: con &"),
+            ("Distribuidora 24 Horas", True, "PE3 válida: con números"),
+            ("@empresa", False, "PE4 inválida: @"),
+            ("Empresa=1", False, "PE5 inválida: ="),
+            ("Tienda#1", False, "PE6 inválida: #"),
+            ("123", False, "PE7 inválida: sin letras"),
+        )
+        for valor, valido, nombre in casos:
+            with self.subTest(caso=nombre):
+                datos = self.cliente(nombre=valor, tipo_documento="NIT", numero_documento=f"9001{self.contador:05d}")
+                self.verificar(self.url, datos, "nombre", valido, nombre)
+
+    def test_vl_nombre_de_cliente(self):
+        for largo, valido in ((1, True), (150, True), (151, False)):
+            with self.subTest(largo=largo):
+                self.verificar(self.url, self.cliente(nombre="a" * largo), "nombre", valido, f"VL nombre de {largo}")
+
+    def test_pe_y_vl_documento_segun_tipo(self):
+        casos = (
+            ("CC", "1020304050", True, "PE CC solo números"),
+            ("CC", "10203A", False, "PE CC con letra"),
+            ("CC", "12", False, "VL CC de 2 dígitos"),
+            ("CC", "123", True, "VL CC de 3 dígitos"),
+            ("CC", "123456789012", True, "VL CC de 12 dígitos"),
+            ("CC", "1234567890123", False, "VL CC de 13 dígitos"),
+            ("NIT", "900123456-7", True, "PE NIT con dígito de verificación"),
+            ("NIT", "900123456-77", False, "PE NIT con dos dígitos de verificación"),
+            ("NIT", "9001A3456", False, "PE NIT con letra"),
+            ("CE", "E12345", True, "PE CE con letras y números"),
+            ("CE", "E-123", False, "PE CE con guion"),
+            ("PP", "AB1234", True, "PE pasaporte"),
+            ("PP", "AB12", False, "VL pasaporte de 4"),
+        )
+        for tipo, valor, valido, nombre in casos:
+            with self.subTest(caso=nombre):
+                nombre_cliente = "Distribuidora Andina" if tipo == "NIT" else "Laura Gómez"
+                datos = self.cliente(tipo_documento=tipo, numero_documento=valor, nombre=nombre_cliente)
+                self.verificar(self.url, datos, "numero_documento", valido, nombre)
+
+    def test_pe_contacto_del_cliente(self):
+        casos = (
+            ("email", "laura@correo.co", True, "PE correo válido"),
+            ("email", "laura@correo", False, "PE correo sin punto en el dominio"),
+            ("telefono", "300 123 4567", True, "PE teléfono válido"),
+            ("telefono", "300-ABC", False, "PE teléfono con letras"),
+            ("direccion", "Calle 80 # 10-20", True, "PE dirección válida"),
+            ("direccion", "casa", False, "PE dirección sin número"),
+        )
+        for campo, valor, valido, nombre in casos:
+            with self.subTest(caso=nombre):
+                self.verificar(self.url, self.cliente(**{campo: valor}), campo, valido, nombre)
+
+    def test_pe_nombre_de_proveedor_y_categoria(self):
+        url_proveedor = reverse("erp_crear", args=["proveedores"])
+        casos = (
+            ("Harinas del Valle S.A.S.", True, "PE válida"),
+            ("Harinas@Valle", False, "PE inválida: @"),
+            ("=", False, "PE inválida: ="),
+        )
+        for valor, valido, nombre in casos:
+            with self.subTest(formulario="proveedor", caso=nombre):
+                self.contador += 1
+                datos = {"nombre": valor, "documento": f"80012{self.contador:04d}", "email": "", "telefono": "",
+                         "direccion": "", "activo": "on"}
+                self.verificar(url_proveedor, datos, "nombre", valido, f"proveedor {nombre}")
+            with self.subTest(formulario="categoría", caso=nombre):
+                self.verificar(reverse("categorias_crear"), {"nombre": valor, "activa": "on"}, "nombre", valido,
+                               f"categoría {nombre}")
+
+    def test_fp_cliente_valido_queda_en_la_lista(self):
+        self.assertAcepta(self.duena, self.url, self.cliente(nombre="Mariana Torres"), "FP crear cliente")
+        self.assertContains(self.duena.get(reverse("clientes_lista")), "Mariana Torres")
+
+    def test_fn_cliente_invalido_no_se_guarda(self):
+        from core.models import Cliente
+
+        antes = Cliente.objects.count()
+        self.duena.post(self.url, self.cliente(nombre="Mariana@Torres"))
+        self.assertEqual(Cliente.objects.count(), antes)

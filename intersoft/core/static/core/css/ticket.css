@@ -7,9 +7,9 @@ body { margin: 0; padding: 32px 16px; background: #eef2f6; color: #182334; font:
 .acciones { display: flex; gap: 8px; }
 .form-correo { display: flex; gap: 6px; margin-bottom: 12px; }
 .form-correo input { flex: 1; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; }
-button { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 14px; background: white; color: #182334; font: 600 13px Arial, sans-serif; cursor: pointer; }
+button, .boton-accion { display: inline-flex; align-items: center; text-decoration: none; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 14px; background: white; color: #182334; font: 600 13px Arial, sans-serif; cursor: pointer; }
 .imprimir { background: #163f42; border-color: #163f42; color: white; }
-button:focus-visible { outline: 3px solid #178d95; outline-offset: 3px; }
+button:focus-visible, .boton-accion:focus-visible { outline: 3px solid #178d95; outline-offset: 3px; }
 .recibo { background: white; border-top: 5px solid #163f42; padding: 28px 24px; box-shadow: 0 8px 32px #18233414; border-radius: 4px; overflow-wrap: anywhere; }
 .cabecera { text-align: center; padding-bottom: 20px; }
 .etiqueta { margin: 0 0 8px; font-size: 10px; font-weight: bold; letter-spacing: 2px; text-transform: uppercase; color: #526579; }

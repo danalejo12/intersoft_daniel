@@ -20,11 +20,21 @@ class AutorizacionForm(forms.Form):
 class SolicitudDatosForm(forms.ModelForm):
     """Radicación de una consulta o reclamo sobre los datos personales del titular."""
 
+    detalle = forms.CharField(
+        label="Cuéntanos los detalles (opcional)",
+        required=False,
+        max_length=2000,
+        widget=forms.Textarea(attrs={"rows": 3, "maxlength": 2000}),
+    )
+
     class Meta:
         model = SolicitudDatos
         fields = ["tipo", "detalle"]
-        labels = {"tipo": "¿Qué necesitas?", "detalle": "Cuéntanos los detalles (opcional)"}
-        widgets = {"detalle": forms.Textarea(attrs={"rows": 3, "maxlength": 2000})}
+        labels = {"tipo": "¿Qué necesitas?"}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["tipo"].choices = [("", "Selecciona una opción")] + list(SolicitudDatos.Tipo.choices)
 
 
 class RespuestaSolicitudForm(forms.Form):

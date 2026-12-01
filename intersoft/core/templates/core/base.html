@@ -12,7 +12,7 @@
   {# Menú lateral con nombres visibles por defecto; se recuerda si el usuario lo contrae #}
   <script src="{% static 'core/js/tema-init.js' %}"></script>
   <script src="{% static 'core/js/dock-init.js' %}"></script>
-  <link rel="stylesheet" href="{% static 'core/css/app.css' %}?v=33">
+  <link rel="stylesheet" href="{% static 'core/css/app.css' %}?v=36">
   <link rel="stylesheet" href="{% static 'core/css/soporte-widget.css' %}?v=5">
 </head>
 <body>
@@ -170,7 +170,7 @@
             <div class="notificaciones-panel">
               <p class="notificaciones-titulo">Avisos del negocio</p>
               {% for item in notificaciones_panel.items %}
-                <a class="notificaciones-item" href="{{ item.url }}">
+                <a class="notificaciones-item aviso-{{ item.tipo }}" href="{{ item.url }}">
                   <strong>{{ item.titulo }}</strong>
                   <small>{{ item.detalle }}</small>
                 </a>
@@ -312,7 +312,7 @@
 </div>
 {% endif %}
 
-<script defer src="{% static 'core/js/app.js' %}?v=4"></script>
+<script defer src="{% static 'core/js/app.js' %}?v=7"></script>
 <script defer src="{% static 'core/js/tema.js' %}?v=1"></script>
 {% if user.is_authenticated and request.empresa %}
   {% include "core/includes/paleta_panel.html" %}

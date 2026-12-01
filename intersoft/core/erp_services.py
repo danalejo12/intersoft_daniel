@@ -6,6 +6,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
+from . import limites
 from .impuestos import calcular_iva
 from .models import (
     Empresa, Factura, Compra, CuentaCartera, MovimientoTesoreria, CuentaTesoreria,
@@ -49,6 +50,8 @@ def recibir_compra(*, empresa, pk, usuario):
                              tipo="entrada", cantidad=linea.cantidad,
                              referencia=f"Compra {compra.referencia}"[:60],
                              bodega=bodega_destino)
+    if subtotal + iva > limites.TOTAL_MAXIMO:
+        raise ValidationError(f"El total de la compra supera el máximo permitido ($ {limites.formato(limites.TOTAL_MAXIMO)}).")
     compra.subtotal, compra.iva = subtotal, iva
     compra.total = subtotal + iva
     compra.recibida = True
@@ -179,7 +182,10 @@ def reservar_cita(cita):
     bloquear(Empleado, cita.empresa, cita.empleado_id)
     if not cita.empleado.activo or not cita.servicio.activo or not cita.cliente.activo:
         raise ValidationError("El cliente, profesional y servicio deben estar activos.")
-    cita.fin = cita.inicio + timedelta(minutes=cita.servicio.duracion_minutos)
+    try:
+        cita.fin = cita.inicio + timedelta(minutes=cita.servicio.duracion_minutos)
+    except OverflowError as error:
+        raise ValidationError("La fecha y hora de la cita superan el rango permitido.") from error
     if Cita.objects.filter(empresa=cita.empresa, empleado=cita.empleado, estado="pendiente",
                            inicio__lt=cita.fin, fin__gt=cita.inicio).exclude(pk=cita.pk).exists():
         raise ValidationError("El profesional ya tiene una cita en ese horario.")

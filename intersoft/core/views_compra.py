@@ -11,6 +11,7 @@ from django.urls import reverse
 from django.views import View
 from django.views.generic import DetailView, FormView, ListView, TemplateView
 
+from .limites import LimiteExcedido
 from . import carrito, compras
 from .forms_tienda import ComentarioForm, DatosEnvioForm
 from .marketplace import empresas_publicas, productos_publicos
@@ -180,6 +181,9 @@ class CheckoutTodoView(DatosEnvioMixin, FormView):
         except PagoNoPermitido as error:
             messages.warning(self.request, str(error))
             return redirect("carrito")
+        except LimiteExcedido as error:
+            messages.error(self.request, str(error))
+            return redirect("carrito")
         except (StockInsuficiente, ValueError):
             return self.stock_cambio()
         for grupo in self.grupos:
@@ -227,6 +231,9 @@ class CheckoutView(DatosEnvioMixin, FormView):
         except PagoNoPermitido as error:
             messages.warning(self.request, str(error))
             return redirect("carrito")
+        except LimiteExcedido as error:  # antes que ValueError: el mensaje sí se le muestra al comprador
+            messages.error(self.request, str(error))
+            return redirect("carrito")
         except (StockInsuficiente, ValueError):
             return self.stock_cambio()
         carrito.quitar_lineas(self.request, self.grupo["lineas"])
@@ -268,8 +275,11 @@ class MisPedidosView(LoginRequiredMixin, ListView):
 
         if self.q:
             filtro_q = Q(empresa__nombre__icontains=self.q) | Q(ciudad__icontains=self.q)
-            if self.q.lstrip("#").isdigit():
-                filtro_q |= Q(numero=int(self.q.lstrip("#")))
+            limpio = self.q.lstrip("#")
+            if limpio.isdecimal():
+                num = int(limpio)
+                if 0 <= num <= 2_147_483_647:
+                    filtro_q |= Q(numero=num)
             qs = qs.filter(filtro_q)
         return qs
 
@@ -406,10 +416,15 @@ class ComentarView(View):
     http_method_names = ["post"]
 
     def post(self, request, pk):
+        from .models import Membresia
+
         producto = get_object_or_404(productos_publicos(), pk=pk)
         volver = reverse("tienda_producto", args=[producto.pk])
         if not request.user.is_authenticated:
             return redirect_to_login(volver)
+        if Membresia.objects.filter(usuario=request.user, empresa_id=producto.empresa_id, activa=True).exists():
+            messages.warning(request, "No puedes publicar opiniones sobre productos de tu propio negocio.")
+            return HttpResponseRedirect(f"{volver}#comentarios")
 
         form = ComentarioForm(request.POST)
         if form.is_valid():

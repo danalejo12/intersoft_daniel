@@ -8,7 +8,7 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models.functions import Lower
 
-from ..validadores import validar_nombre_persona, validar_usuario_del_correo
+from ..validadores import validar_nombre_general, validar_nombre_persona, validar_usuario_del_correo
 from .base import ModeloBase, ModeloTenant
 
 
@@ -64,7 +64,7 @@ class Permiso(ModeloBase):
 class Rol(ModeloTenant):
     """Cada empresa define sus propios roles a partir del catálogo de permisos."""
 
-    nombre = models.CharField(max_length=60)
+    nombre = models.CharField(max_length=60, validators=[validar_nombre_general])
     descripcion = models.CharField(max_length=200, blank=True)
     es_admin = models.BooleanField(default=False)  # Acceso total dentro de su empresa.
     permisos = models.ManyToManyField(Permiso, blank=True, related_name="roles")

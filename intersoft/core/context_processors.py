@@ -106,7 +106,7 @@ def carrito(request):
             "ver_reportes": membresia.tiene_permiso("reportes.ver"),
             "ver_equipo": any(
                 membresia.tiene_permiso(p)
-                for p in ("equipo.ver", "equipo.gestionar", "negocio.editar")
+                for p in ("equipo.ver", "equipo.gestionar")
             ),
         }
         if getattr(request, "empresa", None):

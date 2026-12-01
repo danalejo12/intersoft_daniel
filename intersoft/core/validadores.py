@@ -29,6 +29,38 @@ validar_nombre_persona = RegexValidator(
     code="nombre_persona_invalido",
 )
 
+def validar_nombre_general(valor):
+    """Nombres de empresas, productos, categorías, bodegas, roles, etc.: letras, números y espacios, con los
+    signos propios de un nombre legal o comercial (. , & - ( ) / % +, p. ej. «Ferretería López S.A.S.»).
+    Debe empezar por letra o número y tener al menos una letra. Rechaza @ = * # _ $ ! y similares."""
+    texto = (valor or "").strip()
+    if not re.fullmatch(r"[^\W_](?:[^\W_]|[ .,&()/%+-])*", texto) or not LETRA.search(texto):
+        raise ValidationError("Usa solo letras, números, espacios y . , & - ( ) / % + (sin @ = * # _ ni otros "
+                              "símbolos), empezando por una letra o un número.", code="nombre_invalido")
+
+
+# Teléfono: números, espacios y guiones, con + solo al inicio (7 a 20 caracteres)
+validar_telefono = RegexValidator(
+    r"^\+?[0-9\s-]{7,20}$", "Escribe un teléfono válido, por ejemplo 601 234 5678.", code="telefono_invalido",
+)
+
+# Documento de identidad según su tipo (clientes)
+FORMATOS_DOCUMENTO = {
+    "CC": (r"\d{3,12}", "La cédula de ciudadanía solo lleva números (entre 3 y 12)."),
+    "CE": (r"[0-9A-Za-z]{3,15}", "La cédula de extranjería solo lleva letras y números (entre 3 y 15)."),
+    "PP": (r"[0-9A-Za-z]{5,20}", "El pasaporte solo lleva letras y números (entre 5 y 20)."),
+    "NIT": (r"\d{5,15}(?:-\d)?", "El NIT solo lleva números y, si quieres, el dígito de verificación con guion "
+                                "(por ejemplo 900123456-7)."),
+}
+
+
+def validar_documento(tipo, numero):
+    """Valida el número de documento según su tipo. Lanza ValidationError con el formato esperado."""
+    formato = FORMATOS_DOCUMENTO.get(tipo)
+    if formato and not re.fullmatch(formato[0], numero or ""):
+        raise ValidationError(formato[1], code="documento_invalido")
+
+
 def validar_usuario_del_correo(valor):
     """Máximo 64 caracteres antes de la @ (RFC 5321). El validador de correo de Django no lo revisa."""
     if "@" in (valor or "") and len(valor.rsplit("@", 1)[0]) > 64:

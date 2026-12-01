@@ -189,7 +189,7 @@ class FlujoOperativoERPTests(TestCase):
                 "documento": "900555666-1",
                 "email": "ventas@mayorista.co",
                 "telefono": "6019998877",
-                "direccion": "Zona Industrial",
+                "direccion": "Zona Industrial Bodega 4",
                 "activo": True,
             },
         )

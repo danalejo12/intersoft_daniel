@@ -14,7 +14,7 @@ MAX_BYTES_CAPTURA = 5 * 1024 * 1024
 
 
 def validar_captura_soporte(archivo):
-    """Valida que la captura sea una imagen permitida de máximo 5 MB."""
+    """Valida que la captura sea una imagen real permitida de máximo 5 MB."""
     if not archivo:
         return
     ext = os.path.splitext(getattr(archivo, "name", "") or "")[1].lower()
@@ -22,6 +22,20 @@ def validar_captura_soporte(archivo):
         raise ValidationError("Formato no permitido. Sube una imagen (JPG, PNG, WEBP o GIF).")
     if archivo.size > MAX_BYTES_CAPTURA:
         raise ValidationError("La captura supera el máximo permitido de 5 MB.")
+    from PIL import Image, UnidentifiedImageError
+
+    pos = archivo.tell() if hasattr(archivo, "tell") else 0
+    try:
+        with Image.open(archivo) as img:
+            formato = (img.format or "").upper()
+            img.verify()
+        if formato not in {"JPEG", "PNG", "WEBP", "GIF"}:
+            raise ValidationError("El archivo adjunto no es una imagen válida.")
+    except (UnidentifiedImageError, OSError, ValueError, SyntaxError) as exc:
+        raise ValidationError("El archivo adjunto no es una imagen válida o está dañado.") from exc
+    finally:
+        if hasattr(archivo, "seek"):
+            archivo.seek(pos)
 
 
 class ErrorRegistrado(ModeloBase):

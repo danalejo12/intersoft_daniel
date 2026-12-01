@@ -230,11 +230,38 @@
       return;
     }
     if (ev.target.closest("[data-calcular-deducciones]")) {
-      const base = parseFloat(document.getElementById("id_base")?.value || "0");
+      const base = parseFloat(document.getElementById("id_base")?.value || "0") || 0;
+      const adicionales = parseFloat(document.getElementById("id_adicionales")?.value || "0") || 0;
+      const ibc = base + Math.max(0, adicionales);
       const ded = document.getElementById("id_deducciones");
-      if (base > 0 && ded) {
-        ded.value = (Math.round(base * 0.08 * 100) / 100).toFixed(2);
+      if (ibc > 0 && ded) {
+        ded.value = (Math.round(ibc * 0.08 * 100) / 100).toFixed(2);
       }
     }
+  });
+})();
+
+// Menús desplegables del panel (<details data-desplegable>, como la campana de notificaciones):
+// se cierran al hacer clic fuera, con Esc o al abrir otro, igual que en la tienda
+(() => {
+  const menus = () => document.querySelectorAll("details[data-desplegable]");
+  document.addEventListener("click", (ev) => {
+    menus().forEach((menu) => {
+      if (menu.open && !menu.contains(ev.target)) menu.open = false;
+    });
+  });
+  document.addEventListener("toggle", (ev) => {
+    const abierto = ev.target;
+    if (!(abierto instanceof HTMLDetailsElement) || !abierto.open || !abierto.hasAttribute("data-desplegable")) return;
+    menus().forEach((menu) => { if (menu !== abierto) menu.open = false; });
+  }, true);
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Escape") return;
+    menus().forEach((menu) => {
+      if (menu.open) {
+        menu.open = false;
+        menu.querySelector("summary")?.focus();
+      }
+    });
   });
 })();

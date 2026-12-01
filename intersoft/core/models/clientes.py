@@ -1,6 +1,15 @@
 """Clientes de cada empresa."""
+from django.core.exceptions import ValidationError
 from django.db import models
 
+from ..validadores import (
+    validar_direccion,
+    validar_documento,
+    validar_nombre_general,
+    validar_nombre_persona,
+    validar_telefono,
+    validar_usuario_del_correo,
+)
 from .base import ModeloTenant
 
 
@@ -18,9 +27,9 @@ class Cliente(ModeloTenant):
     tipo_documento = models.CharField(max_length=5, choices=TipoDocumento.choices)
     numero_documento = models.CharField(max_length=20)
     nombre = models.CharField(max_length=150)
-    email = models.EmailField(blank=True)
-    telefono = models.CharField(max_length=20, blank=True)
-    direccion = models.CharField(max_length=200, blank=True)
+    email = models.EmailField(blank=True, validators=[validar_usuario_del_correo])
+    telefono = models.CharField(max_length=20, blank=True, validators=[validar_telefono])
+    direccion = models.CharField(max_length=200, blank=True, validators=[validar_direccion])
     activo = models.BooleanField(default=True)  # Borrado lógico: nunca se elimina un cliente con facturas.
     # Ley 1581: el negocio es responsable de los datos de sus clientes y debe poder probar la autorización
     autoriza_datos = models.BooleanField(
@@ -45,3 +54,17 @@ class Cliente(ModeloTenant):
 
     def __str__(self):
         return f"{self.nombre} ({self.tipo_documento} {self.numero_documento})"
+
+    def clean(self):
+        """El nombre y el documento se validan según el tipo: persona (CC, CE, pasaporte) o empresa (NIT)."""
+        errores = {}
+        validar_nombre = validar_nombre_general if self.tipo_documento == self.TipoDocumento.NIT else validar_nombre_persona
+        for campo, validar in (("nombre", lambda: validar_nombre((self.nombre or "").strip())),
+                               ("numero_documento", lambda: validar_documento(self.tipo_documento,
+                                                                              self.numero_documento))):
+            try:
+                validar()
+            except ValidationError as error:
+                errores[campo] = error.messages
+        if errores:
+            raise ValidationError(errores)

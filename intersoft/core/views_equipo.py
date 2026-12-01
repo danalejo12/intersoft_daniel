@@ -15,20 +15,14 @@ def _puede_ver_equipo(membresia):
     """Indica si la membresía puede ver el equipo."""
     if not membresia:
         return False
-    return any(
-        membresia.tiene_permiso(p)
-        for p in ("equipo.ver", "equipo.gestionar", "negocio.editar")
-    )
+    return any(membresia.tiene_permiso(p) for p in ("equipo.ver", "equipo.gestionar"))
 
 
 def _puede_gestionar_equipo(membresia):
     """Indica si la membresía puede gestionar el equipo."""
     if not membresia:
         return False
-    return any(
-        membresia.tiene_permiso(p)
-        for p in ("equipo.gestionar", "negocio.editar")
-    )
+    return membresia.tiene_permiso("equipo.gestionar")
 
 
 class EquipoVerMixin(TenantMixin):
@@ -87,7 +81,7 @@ class MiembroCreateView(EquipoGestionarMixin, View):
             request.user.is_authenticated
             and getattr(request, "empresa", None) is not None
             and request.membresia
-            and request.membresia.tiene_permiso("equipo.gestionar")
+            and _puede_gestionar_equipo(request.membresia)
         ):
             from suscripciones.exceptions import LimitePlanExcedido, verificar_limite
 
@@ -107,6 +101,18 @@ class MiembroCreateView(EquipoGestionarMixin, View):
         return render(request, self.template_name, {"form": form, "es_nuevo": True})
 
     def post(self, request):
+        from suscripciones.exceptions import LimitePlanExcedido, verificar_limite
+
+        try:
+            verificar_limite(request.empresa, "usuarios")
+        except LimitePlanExcedido as exc:
+            messages.error(
+                request,
+                f"Alcanzaste el límite de {exc.limite} usuarios activos de tu plan ({exc.plan_actual}). "
+                "Mejora tu plan para agregar más miembros al equipo.",
+            )
+            return redirect("suscripcion_panel")
+
         form = MiembroCrearForm(request.POST, empresa=request.empresa)
         if form.is_valid():
             membresia = form.guardar()
@@ -141,8 +147,21 @@ class MiembroUpdateView(EquipoGestionarMixin, View):
 
     def post(self, request, pk):
         membresia = self.obtener(request, pk)
+        estaba_activa = membresia.activa
         form = MiembroEditarForm(request.POST, instance=membresia, empresa=request.empresa)
         if form.is_valid():
+            if not estaba_activa and form.cleaned_data.get("activa"):
+                from suscripciones.exceptions import LimitePlanExcedido, verificar_limite
+
+                try:
+                    verificar_limite(request.empresa, "usuarios")
+                except LimitePlanExcedido as exc:
+                    messages.error(
+                        request,
+                        f"Alcanzaste el límite de {exc.limite} usuarios activos de tu plan ({exc.plan_actual}). "
+                        "Mejora tu plan para reactivar más miembros.",
+                    )
+                    return redirect("suscripcion_panel")
             form.save()
             messages.success(request, f"Actualizaste la membresía de {membresia.usuario.email}.")
             return redirect("equipo_lista")

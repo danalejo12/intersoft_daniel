@@ -126,7 +126,7 @@ python intersoft/manage.py makemigrations --check --dry-run
 pip install ruff   # una sola vez; no está en requirements.txt porque no se usa en producción
 cd intersoft && ruff check . && cd ..
 
-# 4. Ejecutar la suite completa de pruebas (706 pruebas, todas las aplicaciones)
+# 4. Ejecutar la suite completa de pruebas (735 pruebas, todas las aplicaciones)
 python intersoft/manage.py test --noinput
 ```
 
@@ -144,6 +144,7 @@ Informes de calidad en [`docs/calidad/`](docs/calidad/):
 | [2026-11-24-informe-pruebas-caja-negra-y-blanca.md](docs/calidad/2026-11-24-informe-pruebas-caja-negra-y-blanca.md) | Pruebas de caja negra y blanca de principio a fin |
 | [ISO-25010-calidad-del-codigo.md](docs/calidad/ISO-25010-calidad-del-codigo.md) | Las 8 características de ISO/IEC 25010 y las normas de código del equipo |
 | [ley-1581-cumplimiento.md](docs/calidad/ley-1581-cumplimiento.md) | Cumplimiento de la Ley 1581: lo que hace el software y lo que hace la empresa |
+| [limites-de-datos.md](docs/calidad/limites-de-datos.md) | Límites de cantidades, dinero y textos según el negocio, y la red de seguridad ante números gigantes |
 
 Las correcciones al informe de validación de datos de entrada de los evaluadores (25 de noviembre de 2026, casos CP-02, 04, 08, 09, 12, 13, 14 y 15) tienen su prueba de regresión en `intersoft/core/tests_validacion_entradas.py`.
 

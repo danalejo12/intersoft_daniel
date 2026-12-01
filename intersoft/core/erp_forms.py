@@ -14,6 +14,7 @@ class FormularioERP(forms.ModelForm):
         self.instance.empresa = empresa
         for campo in self.fields.values():
             if isinstance(campo, forms.ModelChoiceField):
+                campo.empty_label = "Selecciona una opción"
                 campo.queryset = campo.queryset.filter(empresa=empresa)
                 if hasattr(campo.queryset.model, "activo"):
                     campo.queryset = campo.queryset.filter(activo=True)
@@ -33,13 +34,17 @@ def formulario(modelo, campos):
 
 class MovimientoForm(forms.Form):
     """Formulario. Campos: cuenta, tipo, fecha, concepto, monto, cartera, referencia, operacion."""
-    cuenta = forms.ModelChoiceField(queryset=models.CuentaTesoreria.objects.none())
+    cuenta = forms.ModelChoiceField(queryset=models.CuentaTesoreria.objects.none(), empty_label="Selecciona una cuenta")
     tipo = forms.ChoiceField(choices=[("ingreso", "Ingreso"), ("egreso", "Egreso")])
     fecha = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
     concepto = forms.CharField(max_length=200)
     monto = forms.DecimalField(max_digits=14, decimal_places=2, min_value=0.01)
-    cartera = forms.ModelChoiceField(queryset=models.CuentaCartera.objects.none(), required=False,
-                                    label="Aplicar a cuenta por cobrar / pagar")
+    cartera = forms.ModelChoiceField(
+        queryset=models.CuentaCartera.objects.none(),
+        required=False,
+        empty_label="Sin aplicar a cartera",
+        label="Aplicar a cuenta por cobrar / pagar",
+    )
     referencia = forms.CharField(max_length=100, required=False)
     operacion = forms.UUIDField(widget=forms.HiddenInput, initial=uuid.uuid4)
 
@@ -51,7 +56,7 @@ class MovimientoForm(forms.Form):
 
 class CarteraFacturaForm(forms.Form):
     """Formulario. Campos: factura, vencimiento."""
-    factura = forms.ModelChoiceField(queryset=models.Factura.objects.none())
+    factura = forms.ModelChoiceField(queryset=models.Factura.objects.none(), empty_label="Selecciona una factura")
     vencimiento = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
 
     def __init__(self, *args, empresa, **kwargs):

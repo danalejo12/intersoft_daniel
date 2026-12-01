@@ -4,7 +4,7 @@ from decimal import Decimal
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
-from ..validadores import exigir_letra_o_numero, validar_direccion, validar_nit, validar_usuario_del_correo
+from ..validadores import validar_direccion, validar_nit, validar_nombre_general, validar_usuario_del_correo
 from .base import ModeloBase
 
 
@@ -16,7 +16,7 @@ class Empresa(ModeloBase):
         PRO = "pro", "Pro"
         EMPRESARIAL = "empresarial", "Empresarial"
 
-    nombre = models.CharField(max_length=150, validators=[exigir_letra_o_numero])
+    nombre = models.CharField(max_length=150, validators=[validar_nombre_general])
     nit = models.CharField("NIT", max_length=20, unique=True, validators=[validar_nit])
     slug = models.SlugField(max_length=160, unique=True)
     email = models.EmailField(blank=True, validators=[validar_usuario_del_correo])

@@ -224,6 +224,13 @@ class DatosNegocioView(PermisoRequeridoMixin, SuccessMessageMixin, UpdateView):
         # El negocio es siempre el activo: nunca se recibe un id desde la URL
         return self.request.empresa
 
+    def get_context_data(self, **kwargs):
+        from suscripciones.services import crear_suscripcion_inicial
+
+        contexto = super().get_context_data(**kwargs)
+        contexto["suscripcion_actual"] = crear_suscripcion_inicial(self.request.empresa)
+        return contexto
+
     def form_valid(self, form):
         # Se salta TenantMixin.form_valid: Empresa no tiene campo empresa
         return super(TenantMixin, self).form_valid(form)

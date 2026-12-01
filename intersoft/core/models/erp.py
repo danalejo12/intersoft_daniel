@@ -3,18 +3,27 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
 from django.utils import timezone
 
-from ..validadores import validar_nombre_persona
+from .. import limites
+from ..validadores import (
+    validar_direccion,
+    validar_nit,
+    validar_nombre_general,
+    validar_nombre_persona,
+    validar_telefono,
+    validar_usuario_del_correo,
+)
 from .base import ModeloTenant
 
 
-def importe(**kwargs):
+def importe(validators=None, **kwargs):
+    """Dinero del ERP: no negativo y, si se indica, con los validadores extra (por ejemplo un máximo)."""
     return models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0"),
-                               validators=[MinValueValidator(0)], **kwargs)
+                               validators=validators or [MinValueValidator(0)], **kwargs)
 
 
 class RegistroERP(ModeloTenant):
@@ -34,11 +43,11 @@ class RegistroERP(ModeloTenant):
 
 class Proveedor(RegistroERP):
     """Proveedor al que el negocio le compra mercancía."""
-    nombre = models.CharField(max_length=150)
-    documento = models.CharField(max_length=30)
-    email = models.EmailField(blank=True)
-    telefono = models.CharField(max_length=30, blank=True)
-    direccion = models.CharField(max_length=250, blank=True)
+    nombre = models.CharField(max_length=150, validators=[validar_nombre_general])
+    documento = models.CharField(max_length=30, validators=[validar_nit])
+    email = models.EmailField(blank=True, validators=[validar_usuario_del_correo])
+    telefono = models.CharField(max_length=30, blank=True, validators=[validar_telefono])
+    direccion = models.CharField(max_length=250, blank=True, validators=[validar_direccion])
     activo = models.BooleanField(default=True)
 
     class Meta(RegistroERP.Meta):
@@ -75,13 +84,18 @@ class Compra(RegistroERP):
     def __str__(self):
         return f"Compra {self.referencia} · {self.proveedor}"
 
+    def clean(self):
+        super().clean()
+        if self.fecha and self.vencimiento and self.vencimiento < self.fecha:
+            raise ValidationError({"vencimiento": "La fecha de vencimiento no puede ser anterior a la fecha de compra."})
+
 
 class LineaCompra(RegistroERP):
     """Línea de una compra: producto, cantidad, costo e IVA."""
     compra = models.ForeignKey(Compra, on_delete=models.PROTECT, related_name="lineas")
     producto = models.ForeignKey("Producto", on_delete=models.PROTECT)
-    cantidad = models.PositiveIntegerField(validators=[MinValueValidator(1)])
-    costo = importe()
+    cantidad = models.PositiveIntegerField(validators=limites.validadores_cantidad)
+    costo = importe(validators=limites.validadores_precio)
     iva_porcentaje = models.DecimalField(max_digits=5, decimal_places=2, default=0)
 
     class Meta(RegistroERP.Meta):
@@ -90,7 +104,7 @@ class LineaCompra(RegistroERP):
 
 class CuentaTesoreria(RegistroERP):
     """Caja o cuenta bancaria del negocio donde entra y sale dinero (tesorería)."""
-    nombre = models.CharField(max_length=100)
+    nombre = models.CharField(max_length=100, validators=[validar_nombre_general])
     tipo = models.CharField(max_length=10, choices=[("caja", "Caja"), ("banco", "Banco")])
     activa = models.BooleanField(default=True)
 
@@ -148,11 +162,14 @@ class MovimientoTesoreria(RegistroERP):
     class Meta(RegistroERP.Meta):
         constraints = [models.CheckConstraint(condition=Q(monto__gt=0), name="ck_tesoreria_monto")]
 
+    def __str__(self):
+        return f"{self.get_tipo_display()} · {self.concepto}"
+
 
 class CuentaContable(RegistroERP):
     """Cuenta del plan de cuentas contable (PUC) del negocio."""
     codigo = models.CharField(max_length=20)
-    nombre = models.CharField(max_length=100)
+    nombre = models.CharField(max_length=100, validators=[validar_nombre_general])
     naturaleza = models.CharField(max_length=10, choices=[("debito", "Débito"), ("credito", "Crédito")])
 
     class Meta(RegistroERP.Meta):
@@ -256,7 +273,7 @@ class LiquidacionNomina(RegistroERP):
 class OrdenProduccion(RegistroERP):
     """Orden de producción: consume insumos del kardex y produce un producto terminado."""
     producto = models.ForeignKey("Producto", on_delete=models.PROTECT)
-    cantidad = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    cantidad = models.PositiveIntegerField(validators=limites.validadores_cantidad)
     fecha = models.DateField(default=timezone.localdate)
     completada = models.BooleanField(default=False, editable=False)
     observaciones = models.TextField(blank=True, max_length=2000)
@@ -272,7 +289,7 @@ class InsumoProduccion(RegistroERP):
     """Insumo (producto y cantidad) que consume una orden de producción."""
     orden = models.ForeignKey(OrdenProduccion, on_delete=models.PROTECT, related_name="insumos")
     producto = models.ForeignKey("Producto", on_delete=models.PROTECT)
-    cantidad = models.PositiveIntegerField("Cantidad total a consumir", validators=[MinValueValidator(1)])
+    cantidad = models.PositiveIntegerField("Cantidad total a consumir", validators=limites.validadores_cantidad)
 
     class Meta(RegistroERP.Meta):
         constraints = [models.UniqueConstraint(fields=["orden", "producto"], name="uq_produccion_insumo"), models.CheckConstraint(condition=Q(cantidad__gt=0), name="ck_insumo_cantidad")]
@@ -285,10 +302,11 @@ class InsumoProduccion(RegistroERP):
 
 class Servicio(RegistroERP):
     """Servicio que ofrece el negocio, con precio, IVA y duración (para la agenda)."""
-    nombre = models.CharField(max_length=150)
-    precio = importe()
+    nombre = models.CharField(max_length=150, validators=[validar_nombre_general])
+    precio = importe(validators=limites.validadores_precio)
     iva_porcentaje = models.DecimalField(max_digits=5, decimal_places=2, default=0)
-    duracion_minutos = models.PositiveIntegerField(default=30, validators=[MinValueValidator(1)])
+    duracion_minutos = models.PositiveIntegerField(default=30, validators=[
+        MinValueValidator(1), MaxValueValidator(limites.DURACION_MAXIMA_MINUTOS)])
     activo = models.BooleanField(default=True)
 
     class Meta(RegistroERP.Meta):

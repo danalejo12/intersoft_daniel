@@ -8,6 +8,8 @@ from django.db import models
 from django.db.models import Q
 from django.utils import timezone
 
+from .. import limites
+from ..validadores import validar_nombre_persona
 from .base import ModeloBase, ModeloTenant
 from .ventas import Factura
 
@@ -111,7 +113,7 @@ class Pedido(ModeloTenant):
     )
     tipo_documento = models.CharField(max_length=5)
     numero_documento = models.CharField(max_length=20)
-    nombre = models.CharField(max_length=150)
+    nombre = models.CharField(max_length=150, validators=[validar_nombre_persona])  # quien recibe: persona
     email = models.EmailField()
     telefono = models.CharField(max_length=20)
     departamento = models.CharField(max_length=60)
@@ -173,7 +175,7 @@ class DetallePedido(ModeloTenant):
     """Línea de un pedido del marketplace con el precio y el IVA congelados al confirmar."""
     pedido = models.ForeignKey(Pedido, on_delete=models.CASCADE, related_name="lineas")
     producto = models.ForeignKey("Producto", on_delete=models.PROTECT, related_name="lineas_pedido")
-    cantidad = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    cantidad = models.PositiveIntegerField(validators=limites.validadores_cantidad)
     # Se CONGELAN al confirmar: si mañana cambia el precio, este pedido no cambia.
     precio_unitario = models.DecimalField(max_digits=12, decimal_places=2)
     iva_porcentaje = models.DecimalField(max_digits=5, decimal_places=2)

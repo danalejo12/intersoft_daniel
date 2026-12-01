@@ -131,3 +131,51 @@ class ContentSecurityPolicyMiddleware:
             if politica:
                 response["Content-Security-Policy"] = politica
         return response
+
+
+class ErrorDeDatosMiddleware:
+    """Última red ante números o textos que no caben en la base de datos (DataError) o que superan un límite
+    del negocio (LimiteExcedido): en vez de una página de error 500, vuelve a la pantalla con un mensaje.
+
+    Los límites se validan antes en formularios, modelos y servicios (core/limites.py); esto solo atrapa lo
+    que se haya escapado, y lo deja en el registro para corregirlo."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if "\x00" in request.META.get("QUERY_STRING", "") or any(
+            "\x00" in k or any("\x00" in v for v in valores)
+            for k, valores in request.GET.lists()
+        ):
+            limpio = request.GET.copy()
+            limpio.clear()
+            for clave, valores in request.GET.lists():
+                limpio.setlist(clave.replace("\x00", ""), [v.replace("\x00", "") for v in valores])
+            limpio._mutable = False
+            request.GET = limpio
+        return self.get_response(request)
+
+    def process_exception(self, request, exception):
+        """Convierte DataError y LimiteExcedido en un mensaje claro; deja pasar cualquier otro error."""
+        import logging
+
+        from django.contrib import messages
+        from django.db import DataError
+        from django.http import HttpResponseRedirect, JsonResponse
+
+        from .limites import LimiteExcedido
+
+        if not isinstance(exception, (DataError, LimiteExcedido)):
+            return None
+        mensaje = (str(exception) if isinstance(exception, LimiteExcedido) else
+                   "Algún valor es demasiado grande para guardarlo. Revisa las cantidades y los montos e "
+                   "intenta de nuevo.")
+        logging.getLogger(__name__).warning("Dato fuera de límite en %s: %s", request.path, exception)
+        quiere_json = ("application/json" in request.headers.get("Accept", "")
+                       or request.content_type == "application/json")
+        if quiere_json:
+            return JsonResponse({"ok": False, "error": mensaje}, status=400)
+        messages.error(request, mensaje)
+        destino = request.path if request.method in ("GET", "HEAD") and request.GET else request.get_full_path()
+        return HttpResponseRedirect(destino)
