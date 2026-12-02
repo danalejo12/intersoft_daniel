@@ -3,8 +3,39 @@ name: Pruebas
 on:
   push:
   pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: pruebas-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
+  calidad:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Lint Python (Ruff)
+        working-directory: intersoft
+        run: |
+          pip install ruff
+          ruff check --config ruff.toml .
+
+      - name: Verificar sintaxis JavaScript (node --check)
+        run: |
+          for archivo in intersoft/core/static/core/js/*.js intersoft/plataforma/static/plataforma/js/*.js qa-e2e/tests/*.js; do
+            echo "Verificando $archivo"
+            node --check "$archivo"
+          done
+
   pruebas:
     runs-on: ubuntu-latest
 

@@ -1,13 +1,15 @@
 """Pruebas de rate limiting HTTP 429 y límite anti-acaparamiento de inventario en pedidos."""
 from decimal import Decimal
+from unittest.mock import patch
 
 from django.core.cache import cache
-from django.test import TestCase, override_settings
+from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 
 from . import compras, reservas
 from .models import Pedido, Producto, Usuario
 from .negocios import registrar_negocio
+from .rate_limit import ip_cliente, verificar_limite
 from .testing_pagos import conectar_pruebas
 
 DATOS_ENVIO = {
@@ -116,3 +118,21 @@ class RateLimitYAntiAcaparamientoTests(TestCase):
             datos=DATOS_ENVIO,
         )
         self.assertEqual(nuevo.estado, Pedido.Estado.PENDIENTE)
+
+    @override_settings(RATELIMIT_PROXIES_DE_CONFIANZA=1)
+    def test_ip_cliente_lee_x_forwarded_for_solo_con_proxies_confiables(self):
+        """Con proxies confiables toma la primera IP de X-Forwarded-For y hace respaldo a REMOTE_ADDR."""
+        rf = RequestFactory()
+        req_con_xff = rf.get("/", HTTP_X_FORWARDED_FOR="203.0.113.9, 10.0.0.1", REMOTE_ADDR="127.0.0.1")
+        self.assertEqual(ip_cliente(req_con_xff), "203.0.113.9")
+
+        req_sin_xff = rf.get("/", HTTP_X_FORWARDED_FOR="   ", REMOTE_ADDR="192.0.2.5")
+        self.assertEqual(ip_cliente(req_sin_xff), "192.0.2.5")
+
+    def test_verificar_limite_recupera_ante_value_error_de_cache_incr(self):
+        """Si cache.incr lanza ValueError (clave ausente/no numérica), reinicia el contador a 1."""
+        req = RequestFactory().get("/", REMOTE_ADDR="198.51.100.7")
+        with patch.object(cache, "incr", side_effect=ValueError):
+            permitido = verificar_limite(req, ambito="test_recupera", maximo=3, ventana_segundos=60)
+        self.assertTrue(permitido)
+        self.assertEqual(cache.get("rl:test_recupera:ip:198.51.100.7"), 1)
