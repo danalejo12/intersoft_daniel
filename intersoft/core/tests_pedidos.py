@@ -44,17 +44,17 @@ def crear_pedido_simple(empresa, comprador, numero=1):
     return Pedido.objects.create(
         pago_directo=True,
         empresa=empresa, comprador=comprador, numero=numero, total=Decimal("1190"),
-        expira_en=timezone.now() + timedelta(minutes=30), tipo_documento="CC", numero_documento="1",
+        expira_en=timezone.now() + timedelta(minutes=30), tipo_documento="CC", numero_documento="10001",
         nombre="Ana", email="a@c.co", telefono="3001234567", departamento="Meta", ciudad="Acacías", direccion="Calle 1",
     )
 
 
 class RestriccionesPagoTests(TestCase):
     def setUp(self):
-        self.empresa = Empresa.objects.create(nombre="Una", nit="900000001-6", slug="una")
+        self.empresa = Empresa.objects.create(nombre="Una", nit="800000001", slug="una")
         self.usuario = Usuario.objects.create_user(username="a@c.co", email="a@c.co", password="x", first_name="Ana", last_name="Prueba")
         self.pedido = crear_pedido_simple(self.empresa, self.usuario)
-        cliente = Cliente.objects.create(empresa=self.empresa, tipo_documento="CC", numero_documento="100000009", nombre="C")
+        cliente = Cliente.objects.create(empresa=self.empresa, tipo_documento="CC", numero_documento="10009", nombre="C")
         self.factura = Factura.objects.create(empresa=self.empresa, numero=1, cliente=cliente, creada_por=self.usuario)
 
     def pago(self, referencia="R-1", **campos):
@@ -102,9 +102,9 @@ class MigracionDatosPedidosTests(TransactionTestCase):
         self.Pedido_ = apps.get_model("core", "Pedido")
         self.Pago_ = apps.get_model("core", "Pago")
 
-        self.empresa = Empresa_.objects.create(nombre="Una", nit="900000001-6", slug="una")
+        self.empresa = Empresa_.objects.create(nombre="Una", nit="800000001", slug="una")
         self.usuario = Usuario_.objects.create(username="a@c.co", email="a@c.co", password="x")
-        self.cliente = Cliente_.objects.create(empresa=self.empresa, tipo_documento="CC", numero_documento="100000077", nombre="C")
+        self.cliente = Cliente_.objects.create(empresa=self.empresa, tipo_documento="CC", numero_documento="10077", nombre="C")
         self.producto = Producto_.objects.create(empresa=self.empresa, codigo="P", nombre="Producto P", precio=Decimal("1000"), stock=3)
 
     def volver_a_la_ultima(self):
@@ -165,7 +165,7 @@ class MigracionDatosPedidosTests(TransactionTestCase):
         self.assertEqual(pedido.estado, "pagado")
         self.assertEqual(pedido.numero, 1)
         self.assertEqual(pedido.total, Decimal("2380"))
-        self.assertEqual(pedido.numero_documento, "100000077")
+        self.assertEqual(pedido.numero_documento, "10077")
         linea = pedido.lineas.get()
         self.assertEqual((linea.cantidad, linea.precio_unitario), (2, Decimal("1000.00")))
         self.assertEqual(Pago.objects.get(referencia="R-1").factura_id, pagada.pk)
@@ -453,7 +453,7 @@ class ExpiracionWompiTests(PedidoBase):
         self.assertEqual(datos["signature:integrity"][0], esperada)
 
     def test_cobro_de_factura_no_lleva_expiracion(self):
-        cliente = Cliente.objects.create(empresa=self.negocio, tipo_documento="CC", numero_documento="100000005", nombre="C")
+        cliente = Cliente.objects.create(empresa=self.negocio, tipo_documento="CC", numero_documento="10005", nombre="C")
         factura = crear_factura(empresa=self.negocio, usuario=self.dueno, cliente=cliente, items=[{"producto": self.producto, "cantidad": 1}])
         url = url_checkout(pago=crear_pago(factura=factura), redirect_url="https://intersoft.co/x/")
         self.assertNotIn("expiration-time", url)
@@ -561,7 +561,7 @@ class ConvivenciaPanelTests(PedidoBase):
         self.assertContains(respuesta, "Pagada")
 
     def test_factura_normal_sigue_cobrandose(self):
-        cliente = Cliente.objects.create(empresa=self.negocio, tipo_documento="CC", numero_documento="100000005", nombre="C")
+        cliente = Cliente.objects.create(empresa=self.negocio, tipo_documento="CC", numero_documento="10005", nombre="C")
         factura = crear_factura(empresa=self.negocio, usuario=self.dueno, cliente=cliente, items=[{"producto": self.producto, "cantidad": 1}])
         self.assertFalse(factura.esta_pagada)
         pago = crear_pago(factura=factura)
@@ -665,7 +665,7 @@ class ComandoVencimientoTests(PedidoBase):
 
 class AdminPedidosTests(TestCase):
     def test_filtro_por_estado_encuentra_los_reembolsos(self):
-        empresa = Empresa.objects.create(nombre="Una", nit="900000001-6", slug="una")
+        empresa = Empresa.objects.create(nombre="Una", nit="800000001", slug="una")
         usuario = Usuario.objects.create_superuser(username="s@c.co", email="s@c.co", password="x", first_name="Ana", last_name="Prueba")
         crear_pedido_simple(empresa, usuario, numero=1)
         reembolso = crear_pedido_simple(empresa, usuario, numero=2)

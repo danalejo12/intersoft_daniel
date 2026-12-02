@@ -30,6 +30,7 @@ class PlanListAPIView(generics.ListAPIView):
     serializer_class = PlanSerializer
 
     def get_queryset(self):
+        """Retorna únicamente los planes activos ordenados por prioridad y precio."""
         return Plan.objects.filter(activo=True).order_by("orden", "precio_mensual")
 
 
@@ -40,6 +41,7 @@ class SuscripcionDetalleAPIView(APIView):
     serializer_class = SuscripcionDetalleSerializer
 
     def get(self, request):
+        """Devuelve los datos de la suscripción actual de la empresa autenticada."""
         # Aislamiento multi-tenant: la empresa siempre sale del usuario autenticado, nunca de parámetros externos
         empresa = obtener_empresa_de_request(request)
         suscripcion = crear_suscripcion_inicial(empresa)
@@ -54,6 +56,7 @@ class CambiarPlanAPIView(APIView):
     serializer_class = CambiarPlanSerializer
 
     def post(self, request):
+        """Procesa el cambio de plan o inicia el cobro en Wompi si el plan destino es pago."""
         serializer = CambiarPlanSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 

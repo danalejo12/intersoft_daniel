@@ -38,6 +38,7 @@ def asegurar_cuentas_puc(empresa):
 
 def _crear_asiento_idempotente(*, empresa, usuario, referencia, concepto, fecha, movimientos):
     """Crea y confirma un asiento contable en partida doble si no existe uno con la misma referencia."""
+    # Idempotencia por referencia única: evita duplicar asientos ante reintentos
     existente = AsientoContable.objects.filter(empresa=empresa, referencia=referencia).first()
     if existente is not None:
         return existente
@@ -49,6 +50,7 @@ def _crear_asiento_idempotente(*, empresa, usuario, referencia, concepto, fecha,
         concepto=concepto[:200],
         referencia=referencia[:100],
     )
+    # Omite líneas en cero antes de confirmar la partida doble
     for cuenta, debito, credito in movimientos:
         if debito <= 0 and credito <= 0:
             continue
@@ -68,6 +70,7 @@ def contabilizar_factura(*, factura, usuario=None):
     if factura.estado == "anulada" or factura.total <= 0:
         raise ValueError("Solo se pueden contabilizar facturas vigentes con total positivo.")
     cuentas = asegurar_cuentas_puc(factura.empresa)
+    # Separa ingreso neto e IVA generado para cuadrar el crédito contra la 1305
     ingreso_neto = (factura.total - factura.iva).quantize(CENTAVOS)
     movimientos = [
         (cuentas["1305"], factura.total, Decimal("0")),
@@ -111,6 +114,7 @@ def contabilizar_recaudo_factura(*, factura, monto=None, referencia_pago="PAGO",
 
 def saldo_contable_cliente_factura(*, factura):
     """Devuelve el saldo neto en la cuenta 1305 (Clientes) asociado a una factura (causación - recaudos - anulación)."""
+    # Consolida causación, reversión por anulación y todos los recaudos parciales/totales
     refs_exactas = [f"FACT-{factura.numero}", f"ANUL-FACT-{factura.numero}"]
     lineas_1305 = LineaAsiento.objects.filter(
         empresa=factura.empresa,
@@ -140,6 +144,7 @@ def reversar_asiento_factura(*, factura, usuario=None):
     )
     if asiento_original is None:
         return None
+    # Invierte débitos y créditos de cada línea original para anular su efecto contable
     movimientos_inversos = [
         (linea.cuenta, linea.credito, linea.debito)
         for linea in asiento_original.lineas.all()
@@ -232,14 +237,17 @@ def calcular_aportes_nomina_colombia(*, salario_base, adicionales_salariales=Dec
     if adicionales < 0 or auxilio < 0:
         raise ValueError("Los valores adicionales o de auxilio no pueden ser negativos.")
 
+    # El IBC excluye el auxilio de transporte; la base de prestaciones sí lo incluye
     ibc = (base + adicionales).quantize(CENTAVOS)
     base_prestaciones = (ibc + auxilio).quantize(CENTAVOS)
 
+    # Deducciones obligatorias a cargo del trabajador (4% salud + 4% pensión)
     salud_empleado = calcular_iva(ibc, Decimal("4.00"))
     pension_empleado = calcular_iva(ibc, Decimal("4.00"))
     total_deducciones_empleado = (salud_empleado + pension_empleado).quantize(CENTAVOS)
     neto_estimado = (base_prestaciones - total_deducciones_empleado).quantize(CENTAVOS)
 
+    # Aportes patronales (seguridad social, parafiscales y provisiones de prestaciones)
     salud_empleador = calcular_iva(ibc, Decimal("8.50"))
     pension_empleador = calcular_iva(ibc, Decimal("12.00"))
     arl_riesgo_i = calcular_iva(ibc, Decimal("0.52"))

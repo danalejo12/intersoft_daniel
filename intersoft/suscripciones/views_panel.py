@@ -54,6 +54,7 @@ class SuscripcionPanelView(TenantMixin, View):
         return bool(membresia.rol.es_admin or membresia.tiene_permiso("negocio.editar"))
 
     def get(self, request):
+        """Renderiza el panel de suscripción con uso actual, catálogo de planes e historial."""
         empresa = request.empresa
         suscripcion = crear_suscripcion_inicial(empresa)
         suscripcion = (
@@ -110,6 +111,7 @@ class SuscripcionPanelView(TenantMixin, View):
         return render(request, self.template_name, contexto)
 
     def post(self, request):
+        """Procesa el cambio de plan desde el panel web o redirige al checkout de Wompi."""
         if not self._puede_cambiar(request):
             raise PermissionDenied("Solo el administrador del negocio puede cambiar el plan de suscripción.")
 
@@ -159,6 +161,7 @@ class CobroSuscripcionView(TenantMixin, View):
     """A donde vuelve el administrador desde Wompi: consulta el pago y muestra el resultado."""
 
     def get(self, request, pk):
+        """Sincroniza el cobro con Wompi al regresar del checkout y muestra su resultado."""
         if not SuscripcionPanelView._puede_cambiar(self, request):
             raise PermissionDenied("Solo el administrador del negocio puede ver los cobros del plan.")
         cobro = get_object_or_404(CobroSuscripcion.objects.select_related("plan"), pk=pk, empresa=request.empresa)
@@ -173,6 +176,7 @@ class WompiWebhookSuscripcionesView(View):
     http_method_names = ["post"]
 
     def post(self, request):
+        """Valida la firma del webhook de Wompi, consulta la transacción real y aplica el resultado."""
         try:
             evento = json.loads(request.body)
         except (json.JSONDecodeError, UnicodeDecodeError):
@@ -181,6 +185,7 @@ class WompiWebhookSuscripcionesView(View):
         transaccion = datos.get("transaction") if isinstance(datos, dict) else None
         if not isinstance(transaccion, dict) or not isinstance(transaccion.get("reference"), str):
             return HttpResponseBadRequest("Transacción no válida.")
+        # Verifica que la referencia pertenezca a un cobro existente antes de validar firma
         cobro = CobroSuscripcion.objects.filter(referencia=transaccion["reference"]).first()
         if cobro is None:
             return HttpResponseBadRequest("Cobro no válido.")
@@ -207,6 +212,7 @@ class PreciosPublicosView(View):
     template_name = "suscripciones/precios.html"
 
     def get(self, request):
+        """Muestra la página pública de precios con planes activos y sus funcionalidades."""
         planes = Plan.objects.filter(activo=True).order_by("orden", "precio_mensual")
         planes_ui = []
         for p in planes:

@@ -10,6 +10,8 @@ from .models import Factura
 
 @dataclass(frozen=True)
 class ResultadoEmisionDian:
+    """Resultado devuelto por el proveedor tecnológico al emitir una factura electrónica."""
+
     aceptada: bool
     cufe: str = ""
     xml_url: str = ""
@@ -19,6 +21,8 @@ class ResultadoEmisionDian:
 
 @dataclass(frozen=True)
 class ResultadoNotaCreditoDian:
+    """Resultado devuelto por el proveedor tecnológico al emitir una nota crédito electrónica."""
+
     aceptada: bool
     cude: str = ""
     xml_url: str = ""
@@ -30,9 +34,11 @@ class ProveedorFacturacionElectronica:
     """Interfaz base para conectar cualquier proveedor tecnológico autorizado por la DIAN."""
 
     def emitir_factura(self, factura: Factura) -> ResultadoEmisionDian:
+        """Envía una factura al proveedor tecnológico y retorna su resultado de validación."""
         raise NotImplementedError
 
     def emitir_nota_credito(self, factura: Factura, motivo: str = "") -> ResultadoNotaCreditoDian:
+        """Envía una nota crédito electrónica para anular o ajustar una factura validada."""
         raise NotImplementedError
 
 
@@ -40,6 +46,7 @@ class ProveedorSimuladoDian(ProveedorFacturacionElectronica):
     """Proveedor determinista local para pruebas y validación funcional sin red externa."""
 
     def calcular_cufe(self, factura: Factura) -> str:
+        """Genera un identificador CUFE determinista (SHA-384) a partir de los datos fiscales de la factura."""
         nit_emisor = factura.empresa_nit or factura.empresa.nit
         doc_adquiriente = factura.cliente_documento or f"{factura.cliente.tipo_documento} {factura.cliente.numero_documento}"
         semilla = (
@@ -49,11 +56,13 @@ class ProveedorSimuladoDian(ProveedorFacturacionElectronica):
         return hashlib.sha384(semilla.encode("utf-8")).hexdigest()
 
     def calcular_cude(self, factura: Factura, motivo: str = "") -> str:
+        """Genera un identificador CUDE determinista (SHA-384) para la nota crédito de la factura."""
         nit_emisor = factura.empresa_nit or factura.empresa.nit
         semilla = f"NC|{nit_emisor}|{factura.numero}|{factura.cufe}|{factura.total:.2f}|{motivo.strip()}"
         return hashlib.sha384(semilla.encode("utf-8")).hexdigest()
 
     def emitir_factura(self, factura: Factura) -> ResultadoEmisionDian:
+        """Simula la validación positiva ante la DIAN devolviendo CUFE y URLs de consulta."""
         cufe = self.calcular_cufe(factura)
         return ResultadoEmisionDian(
             aceptada=True,
@@ -64,6 +73,7 @@ class ProveedorSimuladoDian(ProveedorFacturacionElectronica):
         )
 
     def emitir_nota_credito(self, factura: Factura, motivo: str = "Anulación de operación") -> ResultadoNotaCreditoDian:
+        """Simula la validación positiva de una nota crédito electrónica ante la DIAN."""
         cude = self.calcular_cude(factura, motivo=motivo)
         return ResultadoNotaCreditoDian(
             aceptada=True,
@@ -127,6 +137,7 @@ def emitir_nota_credito_electronica(
     bloqueada = Factura.objects.select_for_update().select_related("empresa", "cliente").get(pk=factura.pk)
     if bloqueada.estado_dian != Factura.EstadoDian.ACEPTADA or not bloqueada.cufe:
         raise ValueError("Solo se puede emitir nota crédito electrónica para facturas aceptadas ante la DIAN.")
+    # Idempotencia: si ya tiene CUDE registrado, no reenvía la nota crédito
     if bloqueada.cude_nota_credito:
         return bloqueada
 

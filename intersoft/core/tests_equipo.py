@@ -50,7 +50,7 @@ class CatalogoYRolesBaseTests(TestCase):
         self.assertTrue(membresia_dueno.tiene_permiso("equipo.gestionar"))
 
     def test_comando_sincronizar_permisos_es_idempotente_y_completa_empresas_existentes(self):
-        empresa = Empresa.objects.create(nombre="Empresa Sin Roles Base", nit="900000099-0", slug="sin-roles-base")
+        empresa = Empresa.objects.create(nombre="Empresa Sin Roles Base", nit="800000053", slug="sin-roles-base")
         call_command("sincronizar_permisos")
         call_command("sincronizar_permisos")
 

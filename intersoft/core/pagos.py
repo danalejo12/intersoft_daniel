@@ -78,6 +78,7 @@ def crear_pago(*, factura):
     """Crea el intento de pago de una factura vigente y no pagada, con referencia única."""
     factura = Factura.objects.select_for_update().get(pk=factura.pk)
 
+    # Validar estado y cartera antes de generar un nuevo intento de pago
     if factura.estado == Factura.Estado.ANULADA:
         raise PagoNoPermitido("No se puede cobrar una factura anulada.")
     if factura.esta_pagada:
@@ -91,6 +92,7 @@ def crear_pago(*, factura):
     if monto <= 0:
         raise PagoNoPermitido("La factura no tiene un valor por cobrar.")
 
+    # En modo simulado local no se exigen credenciales reales de pasarela
     try:
         credenciales = _credenciales_nuevas(factura.empresa_id)
     except PagoNoPermitido:
@@ -324,6 +326,7 @@ def aplicar_transaccion(transaccion, *, empresa_id=None):
 
 
 def url_api_wompi(llaves):
+    """Devuelve la URL base de la API de Wompi según el entorno de las llaves."""
     return llaves.api_url
 
 

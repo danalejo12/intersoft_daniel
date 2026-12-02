@@ -12,6 +12,7 @@ from .services import registrar_movimiento
 
 
 def _limpiar_texto(valor) -> str:
+    """Convierte el valor de una celda en cadena sin espacios extremos (vacío si es None)."""
     return str(valor).strip().replace("\x00", "") if valor is not None else ""
 
 
@@ -84,6 +85,7 @@ def importar_productos_excel(*, empresa, archivo, usuario, bodega=None) -> dict:
             "errores": [{"fila": 1, "error": "El archivo supera el máximo permitido de 1.000 productos por carga."}],
         }
 
+    # Mapea encabezados a índices y verifica columnas mínimas obligatorias
     encabezados = [_limpiar_texto(h).lower() for h in filas[0]]
     indice = {nombre: idx for idx, nombre in enumerate(encabezados) if nombre}
     for obligatorio in ("codigo", "nombre", "precio"):
@@ -93,6 +95,7 @@ def importar_productos_excel(*, empresa, archivo, usuario, bodega=None) -> dict:
                 "errores": [{"fila": 1, "error": f"Falta la columna obligatoria '{obligatorio}'."}],
             }
 
+    # Precarga códigos existentes para evitar duplicados en catálogo o dentro del mismo archivo
     existentes = {
         (c or "").strip().upper()
         for c in Producto.objects.filter(empresa=empresa).values_list("codigo", flat=True)
@@ -210,6 +213,7 @@ def importar_productos_excel(*, empresa, archivo, usuario, bodega=None) -> dict:
             }
         )
 
+    # Carga todo o nada: aborta antes de tocar BD si alguna fila falló o si se excede el cupo del plan
     if errores:
         return {"creados": 0, "errores": errores}
 
@@ -232,6 +236,7 @@ def importar_productos_excel(*, empresa, archivo, usuario, bodega=None) -> dict:
                 ],
             }
 
+    # Persiste productos, categorías faltantes y entradas iniciales de kardex en una sola transacción
     bodega_destino = validar_bodega(empresa, bodega) if bodega else bodega_principal(empresa)
     creados = 0
     with transaction.atomic():

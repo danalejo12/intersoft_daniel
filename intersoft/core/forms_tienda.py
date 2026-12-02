@@ -66,6 +66,7 @@ class RegistroCompradorForm(UserCreationForm):
         return validar_nombre_persona(self.cleaned_data["last_name"])
 
     def clean_email(self):
+        """Normaliza el correo y valida que no esté registrado ni como email ni como username."""
         correo = validar_correo_registro(self.cleaned_data["email"])
         # Se revisa también username porque una cuenta creada con otro método puede tener este valor
         if Usuario.objects.filter(email__iexact=correo).exists() or Usuario.objects.filter(username__iexact=correo).exists():
@@ -73,6 +74,7 @@ class RegistroCompradorForm(UserCreationForm):
         return correo
 
     def save(self, commit=True):
+        """Sincroniza el username con el correo electrónico antes de guardar el usuario."""
         self.instance.username = self.cleaned_data["email"]
         return super().save(commit=commit)
 
@@ -93,6 +95,7 @@ class RegistroNegocioForm(forms.ModelForm):
         error_messages = {"nit": {"unique": "Ya existe un negocio registrado con este NIT."}}
 
     def __init__(self, *args, **kwargs):
+        """Marca como obligatorios los datos legales de contacto exigidos al vendedor."""
         super().__init__(*args, **kwargs)
         hacer_obligatorios_datos_legales(self)
 
@@ -177,6 +180,7 @@ class DatosEnvioForm(forms.Form):
         return validar_direccion(self.cleaned_data["direccion"])
 
     def clean_numero_documento(self):
+        """Normaliza el número de documento eliminando puntos y espacios."""
         return self.cleaned_data["numero_documento"].replace(".", "").replace(" ", "")
 
     def clean(self):

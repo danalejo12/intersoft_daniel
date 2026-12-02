@@ -30,12 +30,13 @@ class Categoria(ModeloTenant):
         ]
 
     def __str__(self):
+        """Representación legible de la categoría por su nombre."""
         return self.nombre
 
 
 def ruta_imagen_producto(producto, nombre_original):
-    # El nombre lo pone el servidor: el que trae el archivo no es confiable y podría repetirse
     """Ruta de la imagen del producto con nombre aleatorio (no se confía en el nombre del archivo)."""
+    # El nombre lo pone el servidor: el que trae el archivo no es confiable y podría repetirse
     extension = os.path.splitext(nombre_original)[1].lower()
     return f"productos/{producto.empresa_id}/{uuid.uuid4().hex}{extension}"
 
@@ -106,10 +107,12 @@ class Producto(ModeloTenant):
         ]
 
     def __str__(self):
+        """Representación legible del producto con código y nombre."""
         return f"{self.codigo} · {self.nombre}"
 
     @property
     def stock_bajo(self):
+        """Indica si el stock total alcanzó o bajó del mínimo configurado."""
         return self.stock <= self.stock_minimo
 
     @property
@@ -137,6 +140,7 @@ class Producto(ModeloTenant):
         """Porcentaje entero de ahorro respecto al precio anterior (0 si no hay oferta)."""
         if not self.tiene_oferta:
             return 0
+        # Acota entre 1 % y 99 % para evitar mostrar 0 % o 100 % por redondeo.
         return max(1, min(99, round((Decimal("1") - (self.precio / self.precio_anterior)) * 100)))
 
     @property
@@ -167,6 +171,7 @@ class FotoProducto(ModeloTenant):
         ordering = ["orden", "creado_en"]
 
     def __str__(self):
+        """Representación legible de la foto indicando su orden y producto."""
         return f"Foto {self.orden + 1} · {self.producto.nombre}"
 
 
@@ -200,6 +205,7 @@ class MovimientoInventario(ModeloTenant):
         ]
 
     def __str__(self):
+        """Representación legible del movimiento con tipo, cantidad y producto."""
         return f"{self.get_tipo_display()} {self.cantidad} · {self.producto}"
 
 
@@ -233,6 +239,7 @@ class Bodega(ModeloTenant):
         ]
 
     def __str__(self):
+        """Representación legible de la bodega por su nombre."""
         return self.nombre
 
 
@@ -254,6 +261,7 @@ class Existencia(ModeloTenant):
         ]
 
     def __str__(self):
+        """Representación legible de la existencia con producto, bodega y cantidad."""
         return f"{self.producto} en {self.bodega}: {self.cantidad}"
 
 
@@ -286,6 +294,7 @@ class TrasladoBodega(ModeloTenant):
         ordering = ["-enviado_en"]
 
     def __str__(self):
+        """Representación legible del traslado indicando ruta, cantidad y estado."""
         return f"{self.producto} ({self.origen} → {self.destino}: {self.cantidad}, {self.get_estado_display()})"
 
 
@@ -306,6 +315,7 @@ class ConteoFisico(ModeloTenant):
         ordering = ["-creado_en"]
 
     def __str__(self):
+        """Representación legible del conteo físico con bodega y fecha."""
         return f"Conteo {self.bodega} ({self.creado_en:%d/%m/%Y})"
 
 

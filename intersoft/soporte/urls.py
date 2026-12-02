@@ -3,6 +3,7 @@ from django.urls import path
 
 from . import views
 
+# Rutas orientadas a usuarios autenticados del panel para reportar fallos, opinar y proponer ideas.
 urlpatterns = [
     path("reportar/", views.ReportarProblemaView.as_view(), name="soporte_reportar_problema"),
     path("comentario/", views.EnviarComentarioWidgetView.as_view(), name="soporte_comentario"),

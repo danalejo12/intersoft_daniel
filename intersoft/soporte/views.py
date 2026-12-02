@@ -27,6 +27,7 @@ from .models import ComentarioWidget, EncuestaNPS, ErrorRegistrado, Idea, Report
 
 def _redirigir_seguro(request, destino_crudo: str, fallback: str = "dashboard"):
     """Redirige al destino solo si es del propio sitio; si no, al destino por defecto."""
+    # Previene ataques de open-redirect validando host y esquema respecto a la petición actual.
     if destino_crudo and url_has_allowed_host_and_scheme(
         destino_crudo, allowed_hosts={request.get_host()}, require_https=request.is_secure()
     ):
@@ -40,6 +41,7 @@ class ReportarProblemaView(LoginRequiredMixin, View):
     template_name = "soporte/reportar.html"
 
     def get(self, request):
+        """Muestra el formulario de reporte prellenando la URL y metadatos del navegador."""
         url_origen = (request.GET.get("url") or request.META.get("HTTP_REFERER") or "")[:500]
         form = ReporteProblemaForm(initial={"url": url_origen})
         return render(
@@ -54,8 +56,10 @@ class ReportarProblemaView(LoginRequiredMixin, View):
         )
 
     def post(self, request):
+        """Valida límite de frecuencia, guarda el reporte con contexto y redirige al origen."""
         from core.rate_limit import respuesta_limite_excedido, verificar_limite
 
+        # Limita a 10 reportes cada 15 minutos por usuario para evitar spam o envíos repetidos.
         if not verificar_limite(request, ambito="soporte_reportar", maximo=10, ventana_segundos=900, por_usuario=True):
             return respuesta_limite_excedido(
                 "Has enviado varios reportes en pocos minutos. Espera un momento antes de enviar otro."
@@ -64,6 +68,7 @@ class ReportarProblemaView(LoginRequiredMixin, View):
         url_origen = (request.POST.get("url") or request.META.get("HTTP_REFERER") or "")[:500]
         navegador = (request.META.get("HTTP_USER_AGENT") or "")[:300]
         if form.is_valid():
+            # Completa los campos de auditoría/contexto desde el servidor antes de guardar.
             reporte = form.save(commit=False)
             reporte.empresa = getattr(request, "empresa", None)
             reporte.usuario = request.user
@@ -90,6 +95,7 @@ class EnviarComentarioWidgetView(LoginRequiredMixin, View):
     """Guarda la valoración rápida 👍/👎 y comentario opcional con pantalla de origen."""
 
     def post(self, request):
+        """Procesa el envío del widget de comentarios y redirige a la pantalla de origen."""
         form = ComentarioWidgetForm(request.POST)
         pantalla = (request.POST.get("pantalla") or request.META.get("HTTP_REFERER") or "")[:500]
         if form.is_valid():
@@ -108,6 +114,8 @@ class EnviarNPSView(LoginRequiredMixin, View):
     """Guarda la encuesta NPS (0 a 10) respetando el límite de 1 cada 90 días por usuario."""
 
     def post(self, request):
+        """Valida la ventana de 90 días, registra el puntaje NPS y redirige al origen."""
+        # Verifica la regla de frecuencia también en servidor para bloquear envíos directos por POST.
         if not usuario_puede_responder_nps(request.user):
             return HttpResponseBadRequest("Ya respondiste la encuesta NPS en los últimos 90 días.")
 
@@ -143,15 +151,18 @@ class IdeasListaView(LoginRequiredMixin, View):
         }
 
     def get(self, request):
+        """Renderiza el tablero público de ideas con el formulario para proponer una nueva."""
         return render(request, self.template_name, self._contexto(request))
 
     def post(self, request):
+        """Crea una nueva idea y registra automáticamente el primer voto de su autor."""
         form = IdeaForm(request.POST)
         if form.is_valid():
             idea = form.save(commit=False)
             idea.empresa = getattr(request, "empresa", None)
             idea.autor = request.user
             idea.save()
+            # El autor respalda su propia propuesta automáticamente al publicarla.
             VotoIdea.objects.get_or_create(idea=idea, usuario=request.user)
             messages.success(request, "Idea publicada y votada.")
             return redirect("soporte_ideas")
@@ -162,6 +173,7 @@ class VotarIdeaView(LoginRequiredMixin, View):
     """Registra un voto único por usuario para una idea."""
 
     def post(self, request, pk):
+        """Registra un voto idempotente del usuario autenticado sobre la idea indicada."""
         idea = get_object_or_404(Idea, pk=pk)
         _, creado = VotoIdea.objects.get_or_create(idea=idea, usuario=request.user)
         if creado:
@@ -178,6 +190,7 @@ class PlataformaErroresListView(PlataformaMixin, View):
     template_name = "soporte/plataforma_errores.html"
 
     def get(self, request):
+        """Lista los últimos errores 500 filtrados por estado o búsqueda y los reportes recientes."""
         estado = (request.GET.get("estado") or "").strip()
         q = (request.GET.get("q") or "").strip()
 
@@ -185,6 +198,7 @@ class PlataformaErroresListView(PlataformaMixin, View):
         if estado:
             errores = errores.filter(estado=estado)
         if q:
+            # Búsqueda libre sobre los campos diagnósticos principales del error.
             errores = errores.filter(
                 Q(tipo_excepcion__icontains=q)
                 | Q(archivo__icontains=q)
@@ -192,6 +206,7 @@ class PlataformaErroresListView(PlataformaMixin, View):
                 | Q(mensaje__icontains=q)
             )
 
+        # Indicador rápido de errores inéditos detectados durante los últimos 7 días.
         hace_7d = timezone.now() - timedelta(days=7)
         errores_nuevos_7d = ErrorRegistrado.objects.filter(primera_vez__gte=hace_7d).count()
         reportes = ReporteProblema.objects.select_related("empresa", "usuario")[:25]
@@ -216,6 +231,7 @@ class PlataformaErrorDetalleView(PlataformaMixin, View):
     template_name = "soporte/plataforma_error_detalle.html"
 
     def get(self, request, pk):
+        """Muestra la traza sanitizada y el formulario de gestión para un error registrado."""
         error_obj = get_object_or_404(
             ErrorRegistrado.objects.select_related("empresa", "usuario"), pk=pk
         )
@@ -223,11 +239,13 @@ class PlataformaErrorDetalleView(PlataformaMixin, View):
         return render(request, self.template_name, {"error_obj": error_obj, "form": form})
 
     def post(self, request, pk):
+        """Actualiza el estado y notas internas del error dejando traza en auditoría."""
         error_obj = get_object_or_404(ErrorRegistrado, pk=pk)
         estado_anterior = error_obj.estado
         form = ErrorEstadoForm(request.POST, instance=error_obj)
         if form.is_valid():
             actualizado = form.save()
+            # Registra la transición de estado en el log de auditoría de plataforma.
             auditoria.registrar(
                 actor=request.user,
                 accion="actualizar_estado_error",
@@ -252,6 +270,7 @@ class PlataformaComentariosListView(PlataformaMixin, View):
     template_name = "soporte/plataforma_comentarios.html"
 
     def get(self, request):
+        """Lista comentarios filtrables del widget y calcula el índice NPS global."""
         util = (request.GET.get("util") or "").strip()
         pantalla = (request.GET.get("pantalla") or "").strip()
 
@@ -263,6 +282,7 @@ class PlataformaComentariosListView(PlataformaMixin, View):
         if pantalla:
             comentarios = comentarios.filter(pantalla__icontains=pantalla)
 
+        # Fórmula NPS estándar: % promotores (9-10) menos % detractores (0-6), en escala -100 a 100.
         total_nps = EncuestaNPS.objects.count()
         if total_nps > 0:
             promotores = EncuestaNPS.objects.filter(puntaje__gte=9).count()
@@ -293,6 +313,7 @@ class PlataformaIdeasListView(PlataformaMixin, View):
     template_name = "soporte/plataforma_ideas.html"
 
     def get(self, request):
+        """Lista las ideas propuestas ordenadas por cantidad de votos y filtrables por estado."""
         estado = (request.GET.get("estado") or "").strip()
         ideas = Idea.objects.annotate(total_votos=Count("votos")).select_related("empresa", "autor")
         if estado:
@@ -310,8 +331,10 @@ class PlataformaIdeasListView(PlataformaMixin, View):
         )
 
     def post(self, request):
+        """Cambia el estado de una idea desde plataforma y registra el cambio en auditoría."""
         from core.http_utils import obtener_por_uuid_o_404
 
+        # Valida el UUID antes de consultar para responder 404 ante identificadores malformados.
         idea = obtener_por_uuid_o_404(Idea, request.POST.get("idea_id"))
         estado_anterior = idea.estado
         form = IdeaEstadoForm(request.POST, instance=idea)

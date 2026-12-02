@@ -22,6 +22,7 @@ def notificar_pqrs_radicada(pqrs) -> int:
         f"Estado actual: {pqrs.get_estado_display()}\n"
         f"Fecha límite estimada de respuesta: {fecha_txt}\n"
     )
+    # Configura Reply-To al correo del negocio solo en PQRS comprador -> negocio.
     reply_autor = (
         [pqrs.empresa.email]
         if pqrs.flujo == pqrs.Flujo.COMPRADOR_NEGOCIO and pqrs.empresa_id and pqrs.empresa.email
@@ -49,6 +50,7 @@ def notificar_pqrs_radicada(pqrs) -> int:
         reply_to=reply_autor,
     )
 
+    # En flujo B notifica también al negocio destinatario para alertar sobre la fecha límite.
     if pqrs.flujo == pqrs.Flujo.COMPRADOR_NEGOCIO:
         correos_neg = _destinatarios_empresa(pqrs)
         if correos_neg:
@@ -104,6 +106,7 @@ def notificar_pqrs_estado(pqrs, estado_anterior: str = "") -> int:
     lineas.append(f"Estado actual: {pqrs.get_estado_display()}")
     detalles.append(("Estado actual", pqrs.get_estado_display()))
     parrafos = [f"El estado de la PQRS {pqrs.radicado} se actualizó a {pqrs.get_estado_display()}."]
+    # Si la PQRS escaló por vencimiento, agrega aviso explícito y copia a los correos del negocio.
     if pqrs.estado == pqrs.Estado.ESCALADA:
         aviso = "La solicitud venció sin respuesta oportuna y fue escalada al equipo de Intersoft."
         lineas.append(aviso)
@@ -133,6 +136,7 @@ def notificar_pqrs_estado(pqrs, estado_anterior: str = "") -> int:
 
 def notificar_pqrs_respuesta(pqrs, mensaje_pqrs) -> int:
     """Envía correo HTML+texto con Reply-To cuando hay una respuesta pública (nunca por notas internas)."""
+    # Las notas internas son solo para gestión interna y nunca disparan notificaciones.
     if mensaje_pqrs.interno:
         return 0
 
@@ -143,6 +147,7 @@ def notificar_pqrs_respuesta(pqrs, mensaje_pqrs) -> int:
         f"{mensaje_pqrs.texto}\n\n"
         f"Estado actual: {pqrs.get_estado_display()}\n"
     )
+    # En flujo B, si responde el comprador se notifica al negocio; en caso contrario, al autor.
     if mensaje_pqrs.autor_id == pqrs.autor_id and pqrs.flujo == pqrs.Flujo.COMPRADOR_NEGOCIO:
         destinatarios = _destinatarios_empresa(pqrs)
         reply_a = [pqrs.autor.email]

@@ -33,6 +33,7 @@ class SolicitudDatosForm(forms.ModelForm):
         labels = {"tipo": "¿Qué necesitas?"}
 
     def __init__(self, *args, **kwargs):
+        """Agrega un marcador inicial vacío al selector de tipo de solicitud."""
         super().__init__(*args, **kwargs)
         self.fields["tipo"].choices = [("", "Selecciona una opción")] + list(SolicitudDatos.Tipo.choices)
 

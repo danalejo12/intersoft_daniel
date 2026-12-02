@@ -793,3 +793,27 @@ class QAAdversarioTests(TestCase):
         self.assertEqual(resp_pdf.status_code, 200)
         self.assertEqual(resp_pdf["Content-Type"], "application/pdf")
         self.assertTrue(resp_pdf.content.startswith(b"%PDF"))
+
+    def test_healthz_produccion_bd_cache_y_migraciones(self):
+        """Valida /healthz/ en estado sano (200) y degradación controlada (503) sin filtrar trazas."""
+        from unittest.mock import patch
+
+        resp_ok = self.client.get(reverse("healthz"))
+        self.assertEqual(resp_ok.status_code, 200)
+        self.assertEqual(resp_ok["Cache-Control"], "no-store")
+        self.assertEqual(
+            resp_ok.json(),
+            {"estado": "ok", "bd": "ok", "cache": "ok", "migraciones": "ok"},
+        )
+
+        with patch("core.views_salud.cache.get", return_value=None):
+            resp_cache = self.client.get(reverse("healthz"))
+        self.assertEqual(resp_cache.status_code, 503)
+        self.assertEqual(resp_cache.json()["estado"], "error")
+        self.assertEqual(resp_cache.json()["cache"], "error")
+
+        with patch("core.views_salud.MigrationExecutor.migration_plan", return_value=["0099_pendiente"]):
+            resp_mig = self.client.get(reverse("healthz"))
+        self.assertEqual(resp_mig.status_code, 503)
+        self.assertEqual(resp_mig.json()["estado"], "error")
+        self.assertEqual(resp_mig.json()["migraciones"], "pendientes")

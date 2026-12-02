@@ -4,6 +4,34 @@ Plataforma web multiempresa (SaaS + Marketplace + Punto de Venta POS + ERP) desa
 
 ---
 
+## Estado actual y qué hacer ahora (2 de diciembre de 2026)
+
+El plan de validación de datos (9 tareas) está terminado en el código: límites de texto, NIT con dígito de verificación, migraciones de límites y pruebas por tipo de dato. La suite tiene 978 pruebas en verde. La rama `figma-intersoft` de Miguel ya está unida a `main`.
+
+**Cada integrante, antes de seguir trabajando:**
+
+1. `git pull` en `main`.
+2. `pip install -r requirements.txt`.
+3. Si tu base tiene datos, haz un respaldo (`pg_dump -Fc`) y corre `scripts/auditoria_limites.sql`. Corrige a mano lo que marque y luego ejecuta `python intersoft/manage.py migrate`. Detalle en [limites-de-datos.md](docs/calidad/limites-de-datos.md#migraciones-de-los-límites-tarea-7).
+4. Corre la suite completa (`python intersoft/manage.py test --noinput`) para confirmar que todo pasa en tu equipo.
+
+**Pendientes:**
+
+| Pendiente | Quién |
+|---|---|
+| Aplicar en la base original los 6 cambios de datos aprobados en la tarea 7, antes de migrar (la lista está en [CLAUDE.md](CLAUDE.md#pendientes)) | Daniel |
+| Correr la auditoría de límites en su base antes de migrar | Miguel |
+| Decidir si se une a `main` la rama `feat/idiomas-ingles` (traducción al inglés) | Equipo |
+| Opcional: `inputmode="tel"` en los campos de teléfono | Por decidir |
+
+**Reglas del equipo:**
+- Los límites de texto salen solo de `LIMITES` en `intersoft/core/validadores.py`, y los campos se declaran con `campo(tipo)`.
+- Antes de cada commit, la suite completa debe pasar y `ruff check intersoft` debe estar limpio.
+
+[CLAUDE.md](CLAUDE.md) tiene las reglas completas y el estado del trabajo para Claude Code.
+
+---
+
 ## Funcionalidades principales
 
 - **Multiempresa (Multi-tenancy) con aislamiento estricto**:
@@ -129,7 +157,7 @@ python intersoft/manage.py makemigrations --check --dry-run
 pip install ruff   # una sola vez; no está en requirements.txt porque no se usa en producción
 cd intersoft && ruff check . && cd ..
 
-# 4. Ejecutar la suite completa de pruebas (735 pruebas, todas las aplicaciones)
+# 4. Ejecutar la suite completa de pruebas (978 pruebas, todas las aplicaciones)
 python intersoft/manage.py test --noinput
 ```
 
@@ -147,9 +175,11 @@ Informes de calidad en [`docs/calidad/`](docs/calidad/):
 | [2026-11-24-informe-pruebas-caja-negra-y-blanca.md](docs/calidad/2026-11-24-informe-pruebas-caja-negra-y-blanca.md) | Pruebas de caja negra y blanca de principio a fin |
 | [ISO-25010-calidad-del-codigo.md](docs/calidad/ISO-25010-calidad-del-codigo.md) | Las 8 características de ISO/IEC 25010 y las normas de código del equipo |
 | [ley-1581-cumplimiento.md](docs/calidad/ley-1581-cumplimiento.md) | Cumplimiento de la Ley 1581: lo que hace el software y lo que hace la empresa |
-| [limites-de-datos.md](docs/calidad/limites-de-datos.md) | Límites de cantidades, dinero y textos según el negocio, y la red de seguridad ante números gigantes |
+| [limites-de-datos.md](docs/calidad/limites-de-datos.md) | Límites de cantidades y dinero, los 16 tipos de texto de `LIMITES` con sus validadores, las migraciones de límites (0040 y 0041) y cómo auditar una base antes de migrar |
 
-Las correcciones al informe de validación de datos de entrada de los evaluadores (25 de noviembre de 2026, casos CP-02, 04, 08, 09, 12, 13, 14 y 15) tienen su prueba de regresión en `intersoft/core/tests_validacion_entradas.py`.
+Las correcciones al informe de validación de datos de entrada de los evaluadores (25 de noviembre de 2026, casos CP-02, 04, 08, 09, 12, 13, 14 y 15) tienen su prueba de regresión en `intersoft/core/tests_validacion_entradas.py`. Las pruebas por tipo de dato (largo mínimo y máximo, números, símbolos, tildes, ñ y espacios) están en `intersoft/core/tests_tipos_limites.py`.
+
+**Antes de migrar una base con datos a la versión con límites de texto (migraciones `core 0040` y `0041`):** haz un respaldo con `pg_dump -Fc` y corre `scripts/auditoria_limites.sql`. Si algún registro no cabe, la 0040 se detiene sin recortar y lo lista con `[BLOQUEA]`. Detalle en [limites-de-datos.md](docs/calidad/limites-de-datos.md#migraciones-de-los-límites-tarea-7).
 
 ---
 

@@ -16,11 +16,14 @@ def generar_secreto_totp() -> str:
 
 def _codigo_en_contador(secreto: str, contador: int, digitos: int = 6) -> str:
     """Código TOTP (RFC 6238) para un contador de tiempo dado."""
+    # Normaliza el secreto Base32 y completa el relleno '=' múltiplo de 8.
     limpio = secreto.strip().upper().replace(" ", "")
     relleno = (-len(limpio)) % 8
     clave = base64.b32decode(limpio + ("=" * relleno), casefold=True)
+    # Empaqueta el contador en 8 bytes big-endian y calcula HMAC-SHA1 según RFC 4226/6238.
     msg = struct.pack(">Q", contador)
     digest = hmac.new(clave, msg, hashlib.sha1).digest()
+    # Truncamiento dinámico de 31 bits usando los 4 bits menos significativos del último byte.
     offset = digest[-1] & 0x0F
     codigo_int = struct.unpack(">I", digest[offset : offset + 4])[0] & 0x7FFFFFFF
     return str(codigo_int % (10**digitos)).zfill(digitos)
@@ -48,6 +51,7 @@ def verificar_codigo_totp(
         return False
     ts = time.time() if timestamp is None else timestamp
     contador_base = int(ts // paso)
+    # Evalúa la ventana de tolerancia con comparación en tiempo constante para evitar ataques de temporización.
     for delta in range(-ventana, ventana + 1):
         esperado = _codigo_en_contador(secreto, contador_base + delta)
         if hmac.compare_digest(limpio, esperado):
@@ -76,6 +80,7 @@ def qr_data_uri(uri: str, tamano: int = 210) -> str:
     margen = 12
     interior = tamano - (margen * 2)
 
+    # Escala y centra el código QR dentro de un lienzo blanco con margen uniforme.
     dibujo = Drawing(tamano, tamano)
     dibujo.add(Rect(0, 0, tamano, tamano, fillColor=colors.white, strokeColor=None))
     contenedor = Drawing(

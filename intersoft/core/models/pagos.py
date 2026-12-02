@@ -61,6 +61,7 @@ class Pago(ModeloTenant):
         ]
 
     def __str__(self):
+        """Representación legible del intento de pago con referencia y estado."""
         return f"{self.referencia} ({self.get_estado_display()})"
 
 class ConfiguracionPagos(ModeloTenant):
@@ -113,21 +114,26 @@ class ConfiguracionPagos(ModeloTenant):
         verbose_name_plural = "configuraciones de pagos"
 
     def __str__(self):
+        """Representación legible de la configuración con proveedor y modo."""
         return f"{self.get_proveedor_display()} · {self.get_modo_display()}"
 
     def __repr__(self):  # nunca imprimir secretos, ni cifrados
+        """Representación técnica segura sin exponer llaves ni secretos cifrados."""
         return f"<ConfiguracionPagos empresa={self.empresa_id} modo={self.modo}>"
 
     @property
     def llave_privada(self) -> str:
+        """Devuelve la llave privada descifrada de la pasarela."""
         return descifrar(self.llave_privada_cifrada)
 
     @property
     def secreto_integridad(self) -> str:
+        """Devuelve el secreto de integridad descifrado de la pasarela."""
         return descifrar(self.secreto_integridad_cifrado)
 
     @property
     def secreto_eventos(self) -> str:
+        """Devuelve el secreto de eventos (webhook) descifrado de la pasarela."""
         return descifrar(self.secreto_eventos_cifrado)
 
     @sensitive_variables()
@@ -135,11 +141,13 @@ class ConfiguracionPagos(ModeloTenant):
         """campo: 'llave_privada', 'secreto_integridad' o 'secreto_eventos'."""
         if campo not in CAMPOS_SECRETOS:
             raise ValueError(f"Campo secreto desconocido: {campo}")
+        # Guarda el valor cifrado y conserva solo los últimos 4 caracteres para mostrar en UI.
         setattr(self, CAMPOS_SECRETOS[campo], cifrar(valor))
         setattr(self, f"{campo}_final", valor[-4:] if valor else "")
 
     @property
     def lista_para_cobrar(self) -> bool:
+        """Indica si la pasarela está activa y verificada para recibir pagos."""
         return self.activa and self.verificada_en is not None
 
 

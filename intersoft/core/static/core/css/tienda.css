@@ -1534,7 +1534,8 @@ button.cargando {
 
 .boton svg { width: 18px; height: 18px; flex-shrink: 0; }
 .tarjeta, p, dd, h1, h2, h3 { overflow-wrap: anywhere; }
-.aviso-privacidad a { text-decoration: underline; text-underline-offset: 2px; }
+.aviso-privacidad a,
+.nota a { text-decoration: underline; text-underline-offset: 2px; }
 
 
 /* =====================================================================

@@ -57,6 +57,7 @@ def pesos(valor):
 
 
 def turno_abierto(empresa, usuario):
+    """Devuelve el turno POS abierto del cajero en esa empresa, o None si no tiene uno activo."""
     return TurnoCaja.objects.filter(empresa=empresa, cajero=usuario, cerrado_en__isnull=True).first()
 
 
@@ -110,10 +111,12 @@ def _validar_pagos(pagos, total):
         else:
             raise OperacionCaja("Medio de pago no reconocido.")
 
+    # Primero suma pagos electrónicos (tarjeta/transferencia) y valida que no excedan el total
     sin_efectivo = sum((monto for _, monto, _ in otros), Decimal("0"))
     if sin_efectivo > total:
         raise OperacionCaja("Los pagos con tarjeta o transferencia superan el total: el cambio solo se da en efectivo.")
     falta = total - sin_efectivo
+    # El efectivo cubre exactamente el saldo restante; el excedente será devuelto como cambio
     if falta > 0 and not efectivo:
         raise OperacionCaja(f"Falta por pagar {pesos(falta)}.")
     if efectivo and efectivo < falta:
@@ -126,6 +129,7 @@ def _validar_pagos(pagos, total):
 @transaction.atomic
 def registrar_venta(*, turno, usuario, items, pagos, cliente=None, operacion=None):
     """Crea la factura, descuenta el stock y registra los pagos: todo o nada."""
+    # Valida el identificador de idempotencia enviado por el POS antes de adquirir bloqueos
     operacion_uuid = None
     if operacion is not None:
         if isinstance(operacion, bool):
@@ -143,6 +147,7 @@ def registrar_venta(*, turno, usuario, items, pagos, cliente=None, operacion=Non
     if cliente is not None and cliente.empresa_id != turno.empresa_id:
         raise OperacionCaja("El cliente no pertenece a este negocio.")
 
+    # Idempotencia: si la operación POS ya fue facturada con los mismos datos, devuelve la factura existente
     if operacion_uuid is not None:
         existente = Factura.objects.filter(empresa=turno.empresa, operacion_pos=operacion_uuid).first()
         if existente is not None:

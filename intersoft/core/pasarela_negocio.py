@@ -66,6 +66,7 @@ def _pedir_json(url: str, encabezados: dict | None = None) -> dict:
 
 def _verificar_publica(base: str, llave: str) -> tuple[str, str | None]:
     """(nombre del comercio, error). Wompi expone el comercio de cada llave pública."""
+    # Consulta pública del comercio asociado a la llave para comprobar validez y obtener razón social
     try:
         datos = _pedir_json(f"{base}/merchants/{quote(llave, safe='')}")["data"]
         if not isinstance(datos, dict):
@@ -86,6 +87,7 @@ def _verificar_publica(base: str, llave: str) -> tuple[str, str | None]:
 def _verificar_privada(base: str, llave: str) -> str | None:
     """Consulta una referencia que no existe: con la llave correcta responde 200 y lista vacía."""
     referencia = f"intersoft-verificacion-{uuid.uuid4().hex}"
+    # Solo la llave privada válida tiene permiso de consultar transacciones por referencia
     try:
         datos = _pedir_json(f"{base}/transactions?{urlencode({'reference': referencia})}",
                             {"Authorization": f"Bearer {llave}"})
@@ -108,6 +110,7 @@ def verificar_llaves(config: ConfiguracionPagos) -> ResultadoVerificacion:
     base = API_WOMPI[config.modo]
     comercio, error = _verificar_publica(base, config.llave_publica)
     errores = [error] if error else []
+    # Solo verifica la privada si la pública respondió correctamente y existe llave guardada
     if not errores and config.llave_privada_cifrada:
         error = _verificar_privada(base, config.llave_privada)
         if error:

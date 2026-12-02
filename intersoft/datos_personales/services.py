@@ -35,6 +35,7 @@ def registrar_autorizacion(usuario, *, medio, request=None, mayor_de_edad=True):
     if request is not None:
         from core.ratelimit import obtener_ip_cliente
 
+        # Captura IP real y User-Agent como evidencia técnica de la aceptación.
         ip = obtener_ip_cliente(request)
         ip = None if ip in ("", "0.0.0.0") else ip
         navegador = (request.META.get("HTTP_USER_AGENT") or "")[:300]
@@ -73,12 +74,14 @@ def radicar_solicitud(*, titular, tipo, detalle=""):
     """Radica una consulta o un reclamo con su plazo legal en días hábiles y avisa al titular y al responsable."""
     if tipo not in SolicitudDatos.Tipo.values:
         raise ValidationError("Tipo de solicitud no válido.")
+    # Calcula la fecha límite en días hábiles según si es consulta (art. 14) o reclamo (art. 15).
     dias = politica.PLAZO_CONSULTA_DIAS if tipo in SolicitudDatos.CONSULTAS else politica.PLAZO_RECLAMO_DIAS
     solicitud = SolicitudDatos.objects.create(
         radicado=generar_radicado(), titular=titular, tipo=tipo, detalle=(detalle or "").strip()[:2000],
         fecha_limite=sumar_dias_habiles(timezone.now(), dias),
     )
     plazo = timezone.localtime(solicitud.fecha_limite).strftime("%d/%m/%Y")
+    # Notifica al titular la radicación y al responsable para su seguimiento.
     _correo(
         f"Radicamos tu solicitud {solicitud.radicado} sobre tus datos personales",
         f"Hola,\n\nRecibimos tu solicitud «{solicitud.get_tipo_display()}» con el radicado {solicitud.radicado}.\n"
@@ -97,6 +100,7 @@ def responder_solicitud(solicitud, *, respuesta, actor, rechazar=False):
     texto = (respuesta or "").strip()
     if not texto:
         raise ValidationError("Escribe la respuesta para el titular.")
+    # Bloquea la solicitud durante la transacción para evitar respuestas concurrentes.
     solicitud = SolicitudDatos.objects.select_for_update().get(pk=solicitud.pk)
     solicitud.respuesta = texto
     solicitud.estado = SolicitudDatos.Estado.RECHAZADA if rechazar else SolicitudDatos.Estado.RESPONDIDA
@@ -114,6 +118,7 @@ def exportar_datos(usuario) -> dict:
     from pqrs.models import PQRS
 
     def fecha(valor):
+        """Formatea una fecha a hora local en formato ISO-8601 o devuelve None."""
         return timezone.localtime(valor).isoformat() if valor else None
 
     return {
@@ -171,6 +176,7 @@ def suprimir_datos_titular(usuario, *, actor=None):
     administrador activo de un negocio activo: primero debe entregar la administración a otra persona."""
     from core.models import Comentario, Favorito, Membresia, Pedido
 
+    # Impide suprimir la cuenta si dejaría negocios activos sin administrador.
     unico_admin = [
         m.empresa.nombre for m in Membresia.objects.filter(usuario=usuario, activa=True, rol__es_admin=True,
                                                            empresa__activa=True).select_related("empresa")
@@ -183,6 +189,7 @@ def suprimir_datos_titular(usuario, *, actor=None):
             + ". Debe asignar otro administrador antes de suprimir sus datos."
         )
 
+    # Anonimiza pedidos (retención legal/contable) y elimina datos prescindibles del titular.
     anonimo = f"suprimido-{uuid.uuid4().hex[:12]}@anonimo.invalid"
     Pedido.objects.filter(comprador=usuario).update(
         nombre="Titular suprimido", email=anonimo, telefono="", numero_documento="SUPRIMIDO",
@@ -202,6 +209,7 @@ def suprimir_datos_titular(usuario, *, actor=None):
     Membresia.objects.filter(usuario=usuario).update(activa=False)
     revocar_autorizaciones(usuario)
 
+    # Limpia perfil, foto, credenciales y desactiva el usuario de forma irreversible.
     if usuario.foto:
         usuario.foto.delete(save=False)
     usuario.first_name, usuario.last_name = "Titular", "suprimido"

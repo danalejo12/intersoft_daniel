@@ -1,6 +1,7 @@
 """Catálogo central de permisos y plantillas de roles por defecto para cada negocio."""
 from .models import Permiso, Rol
 
+# Permisos organizados por dominio funcional para mostrarse agrupados en la UI de roles
 GRUPOS_PERMISOS = (
     (
         "Negocio y equipo",
@@ -71,6 +72,7 @@ CATALOGO_PERMISOS = tuple(
     permiso for _, permisos in GRUPOS_PERMISOS for permiso in permisos
 )
 
+# Plantillas de roles operativos creados automáticamente al registrar una empresa nueva
 ROLES_BASE = (
     {
         "nombre": "Cajero POS",
@@ -151,6 +153,7 @@ def sincronizar_catalogo_permisos(modelo_permiso=Permiso):
             permiso = modelo_permiso.objects.create(codigo=codigo, descripcion=descripcion)
             existentes[codigo] = permiso
         elif permiso.descripcion != descripcion:
+            # Actualiza la descripción en BD si cambió en el catálogo central
             permiso.descripcion = descripcion
             permiso.save(update_fields=["descripcion"])
     return existentes
@@ -170,6 +173,7 @@ def crear_roles_base(empresa):
             },
         )
         if creado:
+            # Solo asigna los permisos por defecto cuando el rol acaba de crearse
             rol.permisos.set([permisos_por_codigo[c] for c in plantilla["permisos"]])
             creados.append(rol)
     return creados

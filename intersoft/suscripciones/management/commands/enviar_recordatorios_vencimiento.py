@@ -11,5 +11,6 @@ class Command(BaseCommand):
     help = "Envía recordatorios por correo 7, 3 y 1 día antes del vencimiento de Trials y suscripciones."
 
     def handle(self, *args, **options):
+        """Ejecuta el envío idempotente de recordatorios y reporta el total enviado."""
         enviados = enviar_recordatorios_vencimiento()
         self.stdout.write(f"Recordatorios enviados: {enviados}.")

@@ -64,6 +64,7 @@ class DashboardView(TenantMixin, TemplateView):
     template_name = "core/dashboard.html"
 
     def get_context_data(self, **kwargs):
+        """Prepara los indicadores de inventario, ventas, top de productos y cupones para el panel."""
         contexto = super().get_context_data(**kwargs)
         empresa = self.request.empresa
 
@@ -101,6 +102,7 @@ class DashboardView(TenantMixin, TemplateView):
             or self.request.membresia.tiene_permiso("reportes.ver")
         )
         contexto["puede_ver_ventas"] = puede_ver_ventas
+        # Filtro opcional por bodega activa para segmentar indicadores de ventas
         bodegas_disponibles = list(Bodega.objects.filter(empresa=empresa, activa=True).order_by("-es_principal", "nombre"))
         bodega_id = (self.request.GET.get("bodega") or "").strip()
         bodega_activa = next((b for b in bodegas_disponibles if str(b.pk) == bodega_id), None)
@@ -113,6 +115,7 @@ class DashboardView(TenantMixin, TemplateView):
                 ventas = ventas.filter(bodega=bodega_activa)
             ahora = timezone.localtime()
             inicio_mes = ahora.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+            # Inicio del mes calendario anterior para calcular variación porcentual
             if inicio_mes.month == 1:
                 inicio_mes_anterior = inicio_mes.replace(year=inicio_mes.year - 1, month=12)
             else:
@@ -143,6 +146,7 @@ class DashboardView(TenantMixin, TemplateView):
 
             from .models import CuponTienda, DetalleFactura, Pedido
 
+            # Top 5 de productos más vendidos en los últimos 30 días (excluyendo anuladas)
             desde_30 = ahora - timedelta(days=30)
             detalles_30 = DetalleFactura.objects.filter(
                 factura__empresa=empresa,
@@ -258,10 +262,12 @@ class DatosNegocioView(PermisoRequeridoMixin, SuccessMessageMixin, UpdateView):
     success_message = "¡Listo! Guardamos los datos de tu negocio."
 
     def get_object(self, queryset=None):
+        """Retorna la empresa activa en la sesión sin depender de parámetros en la URL."""
         # El negocio es siempre el activo: nunca se recibe un id desde la URL
         return self.request.empresa
 
     def get_context_data(self, **kwargs):
+        """Agrega al contexto la suscripción actual y la URL absoluta de la tienda pública del negocio."""
         from suscripciones.services import crear_suscripcion_inicial
 
         contexto = super().get_context_data(**kwargs)
@@ -290,6 +296,7 @@ class NegocioQRView(PermisoRequeridoMixin, View):
         bounds = widget.getBounds()
         ancho = bounds[2] - bounds[0]
         alto = bounds[3] - bounds[1]
+        # Escala el código QR generado al tamaño fijo de 220x220 px en SVG
         tamano = 220
         dibujo = Drawing(tamano, tamano, transform=[tamano / ancho, 0, 0, tamano / alto, 0, 0])
         dibujo.add(widget)
@@ -300,6 +307,7 @@ class NegocioQRView(PermisoRequeridoMixin, View):
         return resp
 
     def form_valid(self, form):
+        """Delega en el método base omitiendo la asignación automática de empresa de TenantMixin."""
         # Se salta TenantMixin.form_valid: Empresa no tiene campo empresa
         return super(TenantMixin, self).form_valid(form)
 
@@ -310,9 +318,11 @@ class CambiarNegocioView(TenantMixin, View):
     http_method_names = ["post"]
 
     def post(self, request, *args, **kwargs):
+        """Valida la membresía activa en el negocio solicitado y actualiza la empresa en sesión."""
         empresa_id = (request.POST.get("empresa_id") or "").strip()
         if not empresa_id:
             raise Http404("Negocio no especificado.")
+        # Se valida que tanto la membresía como la empresa destino estén activas
         try:
             membresia = (
                 Membresia.objects.select_related("empresa")
@@ -347,6 +357,7 @@ class ClienteListView(PermisoRequeridoMixin, ListView):
     paginate_by = 20
 
     def get_queryset(self):
+        """Retorna los clientes activos de la empresa filtrados por nombre o documento."""
         # super() ya trae solo los clientes de la empresa activa (TenantMixin)
         queryset = super().get_queryset().filter(activo=True).order_by("nombre")
         self.q = self.request.GET.get("q", "").strip()
@@ -357,6 +368,7 @@ class ClienteListView(PermisoRequeridoMixin, ListView):
         return queryset
 
     def get_context_data(self, **kwargs):
+        """Incluye el término de búsqueda y los permisos de creación, edición y borrado."""
         contexto = super().get_context_data(**kwargs)
         membresia = self.request.membresia
         contexto["q"] = self.q
@@ -377,6 +389,7 @@ class ClienteFormMixin:
     success_message = "Cliente «%(nombre)s» guardado correctamente."
 
     def get_form_kwargs(self):
+        """Inyecta la empresa activa en los argumentos del formulario de cliente."""
         kwargs = super().get_form_kwargs()
         kwargs["empresa"] = self.request.empresa   # llega al __init__ del formulario
         return kwargs
@@ -403,9 +416,11 @@ class PerfilView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
     success_message = "Tu perfil se actualizó correctamente."
 
     def get_object(self, queryset=None):
+        """Retorna el usuario autenticado actual como objeto a editar."""
         return self.request.user
 
     def get_context_data(self, **kwargs):
+        """Selecciona la plantilla base según si el usuario está dentro de un negocio o en la tienda."""
         contexto = super().get_context_data(**kwargs)
         contexto["plantilla_base"] = (
             "core/base.html" if getattr(self.request, "empresa", None) else "core/tienda/base.html"
@@ -419,12 +434,14 @@ class CerrarOtrasSesionesView(LoginRequiredMixin, View):
     http_method_names = ["post"]
 
     def post(self, request):
+        """Recorre las sesiones vigentes y elimina las que pertenecen al usuario fuera de la actual."""
         from django.contrib.sessions.models import Session
         from django.shortcuts import redirect
 
         uid_actual = str(request.user.pk)
         clave_actual = request.session.session_key
         claves_a_borrar = []
+        # Inspecciona sesiones no expiradas para identificar otras sesiones del mismo usuario
         for sesion in Session.objects.filter(expire_date__gte=timezone.now()).iterator():
             if sesion.session_key == clave_actual:
                 continue
@@ -454,8 +471,10 @@ class RecuperarContrasenaView(auth_views.PasswordResetView):
     subject_template_name = "core/auth/password_reset_subject.txt"
 
     def post(self, request, *args, **kwargs):
+        """Aplica limitación de tasa antes de procesar la solicitud de restablecimiento de clave."""
         from .rate_limit import respuesta_limite_excedido, verificar_limite
 
+        # Limita a 6 intentos cada 15 minutos por cliente para evitar abuso del envío de correos
         if not verificar_limite(request, ambito="recuperar_clave", maximo=6, ventana_segundos=900):
             return respuesta_limite_excedido(
                 "Demasiadas solicitudes de recuperación de contraseña. Inténtalo de nuevo en 15 minutos."
@@ -463,7 +482,9 @@ class RecuperarContrasenaView(auth_views.PasswordResetView):
         return super().post(request, *args, **kwargs)
 
     def form_valid(self, form):
+        """Envía el correo de recuperación y, solo en modo DEBUG, guarda el enlace en sesión."""
         respuesta = super().form_valid(form)
+        # En desarrollo se expone el enlace directo en sesión para facilitar pruebas sin SMTP real
         if settings.DEBUG:
             correo = (form.cleaned_data.get("email") or "").strip()
             usuario = next(form.get_users(correo), None)
@@ -487,6 +508,7 @@ class RecuperarContrasenaEnviadoView(auth_views.PasswordResetDoneView):
     template_name = "core/auth/password_reset_done.html"
 
     def get_context_data(self, **kwargs):
+        """Extrae de sesión el enlace de recuperación en modo DEBUG para mostrarlo en la vista."""
         contexto = super().get_context_data(**kwargs)
         if settings.DEBUG:
             contexto["debug_reset_url"] = self.request.session.pop("debug_reset_url", None)

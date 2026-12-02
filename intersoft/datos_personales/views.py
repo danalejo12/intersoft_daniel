@@ -38,6 +38,7 @@ class PoliticaPrivacidadView(TemplateView):
     template_name = "core/tienda/legal/privacidad.html"
 
     def get_context_data(self, **kwargs):
+        """Agrega al contexto la información legal vigente de la política."""
         return {**super().get_context_data(**kwargs), **contexto_politica()}
 
 
@@ -48,17 +49,20 @@ class AutorizarDatosView(LoginRequiredMixin, FormView):
     form_class = AutorizacionForm
 
     def get(self, request, *args, **kwargs):
+        """Redirige de inmediato si el usuario ya cuenta con autorización vigente."""
         if services.autorizacion_vigente(request.user):
             return HttpResponseRedirect(destino_seguro(request) or reverse("marketplace"))
         return super().get(request, *args, **kwargs)
 
     def form_valid(self, form):
+        """Registra la autorización aceptada y redirige al destino seguro."""
         services.registrar_autorizacion(self.request.user, medio="aceptacion_en_linea", request=self.request,
                                         mayor_de_edad=form.cleaned_data["mayor_edad"])
         messages.success(self.request, "Gracias. Guardamos tu autorización.")
         return HttpResponseRedirect(destino_seguro(self.request) or reverse("marketplace"))
 
     def get_context_data(self, **kwargs):
+        """Incluye los datos de la política y la URL de retorno seguro."""
         return {**super().get_context_data(**kwargs), **contexto_politica(), "next": destino_seguro(self.request)}
 
 
@@ -81,9 +85,11 @@ class MisDatosView(LoginRequiredMixin, View):
         }
 
     def get(self, request):
+        """Muestra el historial de autorizaciones, solicitudes y el formulario de radicación."""
         return render(request, self.template_name, self._contexto(request))
 
     def post(self, request):
+        """Valida y radica una nueva solicitud del titular."""
         form = SolicitudDatosForm(request.POST)
         if not form.is_valid():
             return render(request, self.template_name, self._contexto(request, form))
@@ -99,6 +105,7 @@ class DescargarMisDatosView(LoginRequiredMixin, View):
     """Descarga en JSON de todos los datos del titular. Ruta: `/mis-datos/descargar/` («mis_datos_descargar»)."""
 
     def get(self, request):
+        """Genera y descarga el archivo JSON con los datos del titular sin almacenamiento en caché."""
         contenido = json.dumps(services.exportar_datos(request.user), ensure_ascii=False, indent=2)
         respuesta = HttpResponse(contenido, content_type="application/json; charset=utf-8")
         respuesta["Content-Disposition"] = 'attachment; filename="mis-datos-intersoft.json"'
@@ -112,10 +119,12 @@ class PlataformaSolicitudesDatosView(PlataformaMixin, View):
     permiso = "pqrs"
 
     def get(self, request):
+        """Lista solicitudes filtrables por estado junto con contadores de pendientes y vencidas."""
         estado = (request.GET.get("estado") or "").strip()
         solicitudes = SolicitudDatos.objects.select_related("titular").order_by("fecha_limite")
         if estado:
             solicitudes = solicitudes.filter(estado=estado)
+        # Calcula métricas de seguimiento sobre las solicitudes aún abiertas.
         pendientes = SolicitudDatos.objects.filter(
             estado__in=(SolicitudDatos.Estado.RADICADA, SolicitudDatos.Estado.EN_TRAMITE))
         return render(request, "datos_personales/plataforma_lista.html", {
@@ -141,14 +150,18 @@ class PlataformaSolicitudDatosDetalleView(PlataformaMixin, View):
         })
 
     def get(self, request, pk):
+        """Muestra el detalle de la solicitud seleccionada."""
         return self._render(request, get_object_or_404(SolicitudDatos.objects.select_related("titular"), pk=pk))
 
     def post(self, request, pk):
+        """Ejecuta la acción solicitada sobre la solicitud (tomar, responder, rechazar o suprimir)."""
         solicitud = get_object_or_404(SolicitudDatos.objects.select_related("titular"), pk=pk)
         accion = request.POST.get("accion", "")
+        # Impide modificar solicitudes que ya fueron cerradas previamente.
         if solicitud.estado in (SolicitudDatos.Estado.RESPONDIDA, SolicitudDatos.Estado.RECHAZADA):
             messages.error(request, "Esta solicitud ya fue cerrada.")
             return redirect("plataforma_datos_detalle", pk=solicitud.pk)
+        # Cambio rápido de estado cuando un operador asume el trámite.
         if accion == "tomar":
             solicitud.estado = SolicitudDatos.Estado.EN_TRAMITE
             solicitud.atendida_por = request.user
@@ -158,6 +171,7 @@ class PlataformaSolicitudDatosDetalleView(PlataformaMixin, View):
         if not form.is_valid():
             return self._render(request, solicitud, form)
         texto = form.cleaned_data["respuesta"]
+        # Despacha respuesta simple, rechazo o flujo completo con supresión de datos.
         try:
             if accion == "suprimir":
                 services.atender_supresion(solicitud, respuesta=texto, actor=request.user)

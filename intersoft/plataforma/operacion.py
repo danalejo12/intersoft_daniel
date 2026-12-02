@@ -81,6 +81,7 @@ def revisar_base_de_datos():
             cursor.execute("SHOW server_version")
             version = f"PostgreSQL {cursor.fetchone()[0]}"
     ms = (time.perf_counter() - inicio) * 1000
+    # Marca aviso si la latencia supera 200 ms.
     estado = OK if ms < 200 else AVISO
     return Revision("Base de datos", estado, f"Responde en {ms:.0f} ms", version or connection.vendor)
 
@@ -100,6 +101,7 @@ def revisar_cache():
     """Revisa que la caché guarde datos y avisa si no es compartida entre procesos."""
     backend = settings.CACHES["default"]["BACKEND"].rsplit(".", 1)[-1]
     clave = "plataforma:diagnostico"
+    # Prueba escritura/lectura efímera para comprobar conectividad con el backend de caché.
     cache.set(clave, "ok", 10)
     if cache.get(clave) != "ok":
         return Revision("Caché", FALLA, f"{backend} no guarda datos")
@@ -144,6 +146,7 @@ def revisar_modo():
 
 
 def carpeta_respaldos() -> Path:
+    """Devuelve la ruta del directorio donde se almacenan los respaldos de PostgreSQL."""
     return Path(getattr(settings, "RESPALDOS_DIR", "") or (Path(settings.BASE_DIR).parent / "backups" / "postgres"))
 
 
@@ -154,6 +157,7 @@ def revisar_respaldos():
     if not archivos:
         return Revision("Copias de seguridad", AVISO, "No se encontraron copias",
                         f"Programa deploy/backup_postgres.sh (busco en {carpeta}).")
+    # Toma el archivo .dump más reciente y evalúa su antigüedad respecto al límite de 26 h.
     ultimo = archivos[0]
     edad = timezone.now().timestamp() - ultimo.stat().st_mtime
     horas = edad / 3600

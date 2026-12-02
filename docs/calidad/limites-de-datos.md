@@ -1,6 +1,6 @@
 # Límites de los datos de entrada — InterSoft
 
-**Fecha:** 26 de noviembre de 2026 · **Código:** `intersoft/core/limites.py` · **Pruebas:** `core/tests_limites.py`, `core/tests_caja_negra.py`, `core/tests_validacion_entradas.py`
+**Fecha:** 26 de noviembre de 2026 · **Actualizado:** 1 de diciembre de 2026 (textos) · **Código:** `intersoft/core/limites.py` (cantidades y dinero), `intersoft/core/validadores.py` y `intersoft/core/campos.py` (textos) · **Pruebas:** `core/tests_limites.py`, `core/tests_tipos_limites.py`, `core/tests_caja_negra.py`, `core/tests_validacion_entradas.py`
 
 ## Por qué
 
@@ -54,14 +54,62 @@ Para cambiar un límite basta con editar `core/limites.py`.
 
 ## 4. Textos
 
-| Dato | Límite |
-|---|---|
-| Nombres, códigos, NIT, direcciones, correos y teléfonos | El largo de cada campo (por ejemplo, nombre 150, código 30, NIT 20, dirección 200, correo 150) y las reglas de formato de `core/validadores.py`. |
-| Descripción de producto, PQRS y reportes de soporte | 5.000 caracteres |
-| Observaciones, anuncios y respuestas | 2.000 a 4.000 caracteres |
-| Comentarios | 1.000 caracteres |
+Los límites de los textos salen de un solo lugar: `LIMITES` en `intersoft/core/validadores.py`. Cada número se aplica en tres capas a la vez:
 
-El navegador corta lo que se pega por encima del límite, así que no se congela. El servidor también lo valida.
+1. **Navegador:** `campo(tipo)` (`core/campos.py`) pone `minlength` y `maxlength` en el HTML del formulario.
+2. **Servidor:** el validador del tipo normaliza el texto (espacios, mayúsculas) y revisa largo y formato.
+3. **Base de datos:** el largo de la columna es el máximo del tipo. En los campos críticos, una `CheckConstraint` (`longitud_minima`) exige además el mínimo, aunque alguien escriba sin pasar por Django.
+
+Los largos se miden sobre el texto ya normalizado. El vacío lo decide cada campo (`blank`), no el validador.
+
+| Tipo | Mín.–máx. | Regla | Ejemplos |
+|---|---|---|---|
+| `nombre_persona` | 2–25 | Solo letras y un espacio entre palabras | Nombres y apellidos del usuario |
+| `nombre_completo` | 5–60 | Como persona, con al menos dos palabras | Cliente, quien recibe, empleado |
+| `nombre_negocio` | 2–50 | Letras, números y `. , & - '`; al menos una letra | Razón social |
+| `nombre_general` | 2–40 | Letras, números y `. , & - ' ( ) / % +`; al menos una letra | Categorías, bodegas, roles, cuentas |
+| `nombre_producto` | 3–80 | Como nombre general | Productos del marketplace |
+| `ciudad` | 3–30 | Letras, espacios, punto y guion | Bogotá D.C. |
+| `direccion` | 6–50 | Nomenclatura colombiana; letras y al menos un número | Calle 10 # 5-20 |
+| `telefono` | 7–20 | Dígitos, espacios, guiones y `+` al inicio; de 7 a 15 dígitos reales | +57 300 123 4567 |
+| `correo` | 6–80 | En minúsculas; máx. 64 antes de la @; dominio real | ana@correo.co |
+| `documento` | 3–20 | Según el tipo: CC 3–10 dígitos, CE 6–12, PP 5–20 (sin guiones, en mayúsculas), NIT con dígito de verificación | 900123456-8 |
+| `codigo` | 1–40 | Mayúsculas, números y `. - _ /` | SKU-001, TUBO-1/2 |
+| `guia` | 6–40 | Letras, números y guiones | ABC-123456 |
+| `referencia` | 2–60 | Al menos una letra o un número | Factura proveedor 4521 |
+| `texto` | 3–250 | Contenido real (no relleno ni un carácter repetido) | Observaciones, comentarios |
+| `texto_largo` | 10–500 | Igual que texto | Descripción de producto, ideas |
+| `texto_legal` | 20–2000 | Igual que texto | PQRS y solicitudes de datos personales |
+
+Los textos libres (`texto`, `texto_largo`, `texto_legal`) solo se recortan en los extremos: conservan los saltos de línea y los espacios internos. Los demás tipos dejan un solo espacio entre palabras.
+
+**NIT.** Siempre se guarda con el dígito de verificación (módulo 11 de la DIAN). Si se escribe, se comprueba; si falta, se calcula (`900123456` → `900123456-8`). Los duplicados se buscan por el número base, sin el dígito.
+
+**Campos excluidos a propósito:** pagos y llaves, copias de facturas DIAN, registros técnicos, `Permiso.codigo` y `FeatureFlag.codigo`.
+
+### Migraciones de los límites (tarea 7)
+
+| Migración | Qué hace |
+|---|---|
+| `core 0040_validacion_datos` | Revisa los datos existentes: completa el dígito de los NIT de 6 a 9 dígitos y reporta lo que no cumple. Si algo no cabe en las columnas nuevas, **se detiene sin recortar** y lista los registros con `[BLOQUEA]`. No se revierte: sus correcciones son de datos. |
+| `core 0041` y las `columnas_con_limites` de `suscripciones`, `plataforma`, `pqrs`, `soporte` y `datos_personales` | Cambian el largo de las columnas y agregan las restricciones de longitud mínima. Dependen de la 0040. |
+
+Antes de migrar una base con datos:
+
+1. Haz un respaldo con `pg_dump -Fc`.
+2. Corre la auditoría de solo lectura `scripts/auditoria_limites.sql`. Se regenera con `scripts/generar_auditoria_limites.py` cuando cambia `LIMITES`. Supone que la base ya tiene aplicadas las migraciones anteriores a la 0040: en una base más vieja falla por tablas que aún no existen, y en ese caso basta con migrar, porque la 0040 hace la misma revisión.
+3. Corrige a mano lo que se marque y luego ejecuta `python manage.py migrate`.
+
+### Pruebas
+
+`core/tests_tipos_limites.py` tiene un `TestCase` por cada tipo de `LIMITES`: vacío, mínimo − 1, mínimo, máximo, máximo + 1, espacios dobles, números, símbolos, tildes y ñ. También prueba `campo(tipo)`: la normalización con `full_clean()`, `minlength` y `maxlength` en el HTML, y que saltarse Django con `update()` choca con la `CheckConstraint` (`IntegrityError`). Si se agrega un tipo a `LIMITES` sin su `TestCase`, una prueba falla.
+
+### Reglas en el navegador (tarea 9)
+
+En el navegador solo se ponen `minlength` y `maxlength`. No se usa el atributo `pattern`:
+- El servidor normaliza antes de validar (por ejemplo, `sku-001` → `SKU-001`). Un `pattern` rechazaría en el navegador valores que el servidor sí acepta.
+- La regla útil del teléfono (de 7 a 15 dígitos reales) no se puede expresar con `pattern`.
+- Cada `pattern` sería una copia de una regex de `validadores.py` que puede desincronizarse. Además, los navegadores actuales evalúan `pattern` con el modo `v` de las expresiones regulares: ahí clases como `[0-9\s-]` son inválidas y el navegador las ignora sin avisar.
 
 ## 5. Tamaño de las peticiones
 

@@ -27,6 +27,7 @@ def radicar_pqrs(
     prioridad: str = PQRS.Prioridad.MEDIA,
 ) -> PQRS:
     """Radica una nueva PQRS generando radicado único y fecha límite en días hábiles."""
+    # Valida reglas de negocio según el flujo: propiedad del pedido en B y empresa obligatoria.
     if flujo == PQRS.Flujo.COMPRADOR_NEGOCIO:
         if pedido is not None:
             if pedido.comprador_id != autor.pk:
@@ -37,6 +38,7 @@ def radicar_pqrs(
     elif flujo == PQRS.Flujo.NEGOCIO_INTERSOFT and empresa is None:
         raise ValidationError("Toda PQRS del flujo Negocio → Intersoft requiere empresa.")
 
+    # Calcula la fecha límite en días hábiles colombianos y valida el modelo antes de guardar.
     dias_respuesta = getattr(settings, "PQRS_DIAS_RESPUESTA", 15)
     pqrs = PQRS(
         autor=autor,
@@ -82,6 +84,7 @@ def agregar_mensaje_pqrs(
     mensaje.save()
 
     estado_anterior = pqrs.estado
+    # Si el mensaje provoca transición de estado, registra la marca de tiempo correspondiente.
     if nuevo_estado and nuevo_estado != pqrs.estado:
         ahora = timezone.now()
         pqrs.estado = nuevo_estado
@@ -98,6 +101,7 @@ def agregar_mensaje_pqrs(
         pqrs.save(update_fields=campos)
         notificar_pqrs_estado(pqrs, estado_anterior)
 
+    # Omite el aviso por correo cuando el mensaje es una nota interna.
     if not mensaje.interno:
         notificar_pqrs_respuesta(pqrs, mensaje)
 
@@ -117,6 +121,7 @@ def cambiar_estado_pqrs(
     ahora = timezone.now()
     campos = []
 
+    # Solo persiste y notifica los campos que efectivamente cambiaron respecto al estado actual.
     if nuevo_estado and nuevo_estado != pqrs.estado:
         pqrs.estado = nuevo_estado
         campos.append("estado")
@@ -130,6 +135,7 @@ def cambiar_estado_pqrs(
             pqrs.escalada_en = ahora
             campos.append("escalada_en")
 
+    # El centinela Ellipsis (...) permite desasignar explícitamente pasando asignado_a=None.
     if asignado_a is not ... and pqrs.asignado_a != asignado_a:
         pqrs.asignado_a = asignado_a
         campos.append("asignado_a")
@@ -155,6 +161,7 @@ def registrar_encuesta_satisfaccion(
     comentario: str = "",
 ) -> PQRS:
     """Cierra la PQRS (si aún no está cerrada) y guarda la calificación de satisfacción (1 a 5)."""
+    # Valida que la calificación sea entera y esté dentro del rango 1..5.
     try:
         puntaje = int(calificacion)
     except (TypeError, ValueError) as exc:
@@ -167,6 +174,7 @@ def registrar_encuesta_satisfaccion(
     pqrs.calificacion = puntaje
     pqrs.comentario_satisfaccion = (comentario or "").strip()[:255]
     campos = ["calificacion", "comentario_satisfaccion", "actualizado_en"]
+    # Cierra automáticamente la PQRS al recibir la encuesta si seguía abierta.
     if pqrs.estado != PQRS.Estado.CERRADA:
         pqrs.estado = PQRS.Estado.CERRADA
         pqrs.cerrada_en = ahora
@@ -180,6 +188,7 @@ def registrar_encuesta_satisfaccion(
 def escalar_pqrs_vencidas(ahora=None) -> int:
     """Escala a Intersoft las PQRS de flujo B vencidas sin respuesta oportuna."""
     ahora = ahora or timezone.now()
+    # Preselecciona IDs candidatos y revalida cada fila con bloqueo pesimista independiente.
     candidatas_ids = list(
         PQRS.objects.filter(
             flujo=PQRS.Flujo.COMPRADOR_NEGOCIO,
@@ -191,6 +200,7 @@ def escalar_pqrs_vencidas(ahora=None) -> int:
     for pqrs_id in candidatas_ids:
         with transaction.atomic():
             pqrs = PQRS.objects.select_for_update().filter(pk=pqrs_id).first()
+            # Verifica de nuevo las condiciones bajo bloqueo por si cambió concurrentemente.
             if (
                 pqrs is None
                 or pqrs.flujo != PQRS.Flujo.COMPRADOR_NEGOCIO

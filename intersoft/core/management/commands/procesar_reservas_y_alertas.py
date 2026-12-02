@@ -20,6 +20,7 @@ class Command(BaseCommand):
     )
 
     def add_arguments(self, parser):
+        """Agrega la bandera --sin-correo para omitir el envío de notificaciones por email."""
         parser.add_argument(
             "--sin-correo",
             action="store_true",
@@ -27,6 +28,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        """Vence pedidos expirados, agrupa productos y existencias en stock crítico y envía alertas por empresa."""
         vencidos_qs = Pedido.objects.filter(
             estado=Pedido.Estado.PENDIENTE,
             expira_en__lte=timezone.now(),
@@ -35,6 +37,7 @@ class Command(BaseCommand):
             vencer_pedido(pk) for pk in list(vencidos_qs.values_list("pk", flat=True))
         )
 
+        # Consulta productos activos cuyo stock total iguala o cae por debajo del mínimo
         criticos_qs = (
             Producto.objects.filter(
                 activo=True,
@@ -51,6 +54,7 @@ class Command(BaseCommand):
             por_empresa[prod.empresa_id].append(prod)
             empresas_map[prod.empresa_id] = prod.empresa
 
+        # Consulta adicional por bodega para existencias con stock mínimo específico configurado
         existencias_criticas_qs = (
             Existencia.objects.filter(
                 bodega__activa=True,

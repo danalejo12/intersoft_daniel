@@ -13,12 +13,15 @@ class AutorizacionDatosAdmin(admin.ModelAdmin):
     search_fields = ("usuario__email",)
 
     def has_change_permission(self, request, obj=None):
+        """Impide editar autorizaciones para conservar su validez probatoria."""
         return False
 
     def has_delete_permission(self, request, obj=None):
+        """Impide eliminar autorizaciones registradas."""
         return False
 
     def has_add_permission(self, request):
+        """Impide crear autorizaciones manualmente desde el panel de administración."""
         return False
 
 

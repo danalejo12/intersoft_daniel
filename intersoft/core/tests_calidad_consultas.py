@@ -27,7 +27,7 @@ class ConsultasPorPaginaTests(TestCase):
         self.negocio = crear_negocio("Pastelería Consultas", "900", self.duena)
         conectar_pruebas(self.negocio)
         self.cliente_f = Cliente.objects.create(empresa=self.negocio, tipo_documento="CC",
-                                                numero_documento="100000001", nombre="Cliente")
+                                                numero_documento="10001", nombre="Cliente")
         self.creados = 0
 
     def poblar(self, hasta):
@@ -38,7 +38,7 @@ class ConsultasPorPaginaTests(TestCase):
             comprador = Usuario.objects.create_user(username=f"c{i}@x.co", email=f"c{i}@x.co", password="x", first_name="Ana", last_name="Prueba")
             Pedido.objects.create(empresa=self.negocio, comprador=comprador, numero=i + 1, total=Decimal("1190"),
                                   estado=Pedido.Estado.PAGADO, expira_en=timezone.now() + timedelta(minutes=30),
-                                  tipo_documento="CC", numero_documento="1", nombre="N", email="n@x.co",
+                                  tipo_documento="CC", numero_documento="10001", nombre="N", email="n@x.co",
                                   telefono="3", departamento="D", ciudad="C", direccion="X")
             Factura.objects.create(empresa=self.negocio, numero=i + 1, cliente=self.cliente_f,
                                    creada_por=self.duena, total=Decimal("1190"))

@@ -16,6 +16,7 @@ PESO = Decimal("1")
 
 
 def _factor_iva() -> Decimal:
+    """Factor multiplicador del IVA aplicable sobre la comisión de Wompi (ej. 1.19)."""
     return 1 + Decimal(settings.WOMPI_TARIFA_IVA) / CIEN
 
 
@@ -24,6 +25,7 @@ def cargo_pasarela(monto, *, config=None) -> Decimal:
     monto = Decimal(monto)
     if monto <= 0 or config is None or not config.lista_para_cobrar or not config.cobrar_tarifa_al_comprador:
         return Decimal("0.00")
+    # Incluye el IVA de la comisión antes de despejar el total bruto a cobrar
     porcentaje = config.tarifa_porcentaje / CIEN * _factor_iva()
     fijo = config.tarifa_fija * _factor_iva()
     cobrado = (monto + fijo) / (1 - porcentaje)

@@ -55,9 +55,11 @@ class RateLimitMiddleware:
     """Aplica límites de tasa por IP en webhooks de Wompi y endpoints públicos críticos."""
 
     def __init__(self, get_response):
+        """Inicializa el middleware con el manejador de la siguiente capa."""
         self.get_response = get_response
 
     def __call__(self, request):
+        """Evalúa si la petición coincide con una regla protegida y bloquea con 429 si excede el cupo."""
         if not getattr(settings, "RATELIMIT_ACTIVO", True):
             return self.get_response(request)
 
@@ -65,6 +67,7 @@ class RateLimitMiddleware:
         ruta = request.path_info or request.path
         metodo = request.method.upper()
 
+        # Solo aplica la primera regla que coincida en método y prefijo de ruta
         for prefijo, metodos, limite, ventana, grupo in reglas:
             if metodo in metodos and ruta.startswith(prefijo):
                 ip = obtener_ip_cliente(request)

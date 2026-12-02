@@ -7,6 +7,7 @@ from django.http import HttpResponse
 def ip_cliente(request) -> str:
     """Obtiene la IP real del cliente respetando RATELIMIT_PROXIES_DE_CONFIANZA."""
     proxies = getattr(settings, "RATELIMIT_PROXIES_DE_CONFIANZA", 0)
+    # Solo lee X-Forwarded-For cuando hay proxies confiables configurados delante de Django
     if proxies > 0:
         reenviada = (request.META.get("HTTP_X_FORWARDED_FOR") or "").split(",")[0].strip()
         if reenviada:
@@ -26,6 +27,7 @@ def verificar_limite(
     if not getattr(settings, "RATELIMIT_ACTIVO", True):
         return True
     usuario = getattr(request, "user", None)
+    # Permite limitar por ID de usuario autenticado o por IP cuando es anónimo
     if por_usuario and usuario is not None and getattr(usuario, "is_authenticated", False):
         sujeto = f"u:{usuario.pk}"
     else:

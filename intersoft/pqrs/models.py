@@ -32,6 +32,7 @@ class SecuenciaRadicadoPQRS(ModeloBase):
         verbose_name_plural = "secuencias de radicado PQRS"
 
     def __str__(self):
+        """Devuelve el año y el último consecutivo registrado."""
         return f"{self.anio}: {self.ultimo_consecutivo}"
 
 
@@ -39,9 +40,11 @@ def generar_radicado(anio: int | None = None) -> str:
     """Genera un radicado único PQRS-AAAA-00001 bloqueando el consecutivo con select_for_update()."""
     anio = anio or timezone.localdate().year
     with transaction.atomic():
+        # Bloquea la fila del año para evitar radicados duplicados bajo concurrencia.
         seq = SecuenciaRadicadoPQRS.objects.select_for_update().filter(anio=anio).first()
         if seq is None:
             try:
+                # Savepoint interno por si otro proceso crea el registro del año simultáneamente.
                 with transaction.atomic():
                     seq = SecuenciaRadicadoPQRS.objects.create(anio=anio, ultimo_consecutivo=0)
             except IntegrityError:
@@ -161,9 +164,12 @@ class PQRS(ModeloBase):
         ]
 
     def __str__(self):
+        """Devuelve el radicado y el asunto de la PQRS."""
         return f"{self.radicado} · {self.asunto}"
 
     def save(self, *args, **kwargs):
+        """Asigna radicado único y fecha límite en días hábiles antes de guardar."""
+        # Genera radicado y fecha límite por defecto solo en la creación inicial.
         if not self.radicado:
             self.radicado = generar_radicado()
         if not self.fecha_limite:
@@ -173,6 +179,7 @@ class PQRS(ModeloBase):
 
     @property
     def semaforo(self) -> str:
+        """Retorna el color del semáforo de vencimiento ('verde', 'amarillo' o 'rojo')."""
         return semaforo_pqrs(self)
 
 
@@ -207,5 +214,6 @@ class MensajePQRS(ModeloBase):
         ordering = ["creado_en"]
 
     def __str__(self):
+        """Devuelve el radicado, autor y marca de visibilidad si es nota interna."""
         marca = " [Interna]" if self.interno else ""
         return f"{self.pqrs.radicado} · {self.autor}{marca}"

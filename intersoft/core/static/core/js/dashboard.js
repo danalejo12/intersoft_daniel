@@ -1,13 +1,19 @@
+/* Inicialización de las gráficas del panel principal (ventas mensuales y sparkline de 7 días) con Chart.js y soporte de tema dinámico. */
 (function () {
   var elMeses = document.getElementById("datos-meses");
   var elDias = document.getElementById("datos-dias");
   var lienzo = document.getElementById("grafica-ventas");
+  // Evita errores si falta algún elemento de datos o si Chart.js no cargó
   if (!elMeses || !elDias || !lienzo || typeof Chart === "undefined") return;
 
   var meses = JSON.parse(elMeses.textContent);
   var dias = JSON.parse(elDias.textContent);
   var sinAnimacion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  /**
+   * Lee las variables CSS activas del documento para adaptar los colores de las gráficas al tema claro u oscuro.
+   * @returns {{texto: string, rejilla: string, verde: string, azul: string, rellenoInicio: string, rellenoFin: string}} Paleta calculada.
+   */
   var leerColores = function () {
     var estilos = getComputedStyle(document.documentElement);
     var esOscuro = document.documentElement.getAttribute("data-tema") === "oscuro";
@@ -25,6 +31,11 @@
     };
   };
 
+  /**
+   * Formatea cifras monetarias abreviadas para el eje Y (1.250.000 -> $1,3M · 45.000 -> $45K).
+   * @param {number} v - Valor numérico del eje.
+   * @returns {string} Etiqueta abreviada en pesos.
+   */
   // Formato corto de dinero: 1.250.000 -> $1,3M · 45.000 -> $45K
   var corto = function (v) {
     return v >= 1e6 ? "$" + (v / 1e6).toFixed(1) + "M" : v >= 1e3 ? "$" + Math.round(v / 1e3) + "K" : "$" + v;
@@ -32,6 +43,12 @@
 
   var c = leerColores();
   var ctx = lienzo.getContext("2d");
+
+  /**
+   * Construye un degradado vertical de relleno bajo la línea principal de ventas.
+   * @param {Object} col - Paleta retornada por `leerColores`.
+   * @returns {CanvasGradient} Gradiente lineal para el área de la gráfica.
+   */
   var crearRelleno = function (col) {
     var grad = ctx.createLinearGradient(0, 0, 0, 280);
     grad.addColorStop(0, col.rellenoInicio);
@@ -39,6 +56,7 @@
     return grad;
   };
 
+  // Gráfica principal de ventas mensuales
   var graficaVentas = new Chart(lienzo, {
     type: "line",
     data: {
@@ -94,6 +112,7 @@
     });
   }
 
+  /** Observa cambios en el atributo `data-tema` para actualizar colores sin recrear las gráficas. */
   // Re-pintar ejes y colores al cambiar entre modo Claro y Oscuro
   if (typeof MutationObserver !== "undefined") {
     new MutationObserver(function () {

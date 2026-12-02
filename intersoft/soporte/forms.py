@@ -7,6 +7,7 @@ from .models import ComentarioWidget, EncuestaNPS, ErrorRegistrado, Idea, Report
 class ReporteProblemaForm(forms.ModelForm):
     """Formulario corto para que el usuario reporte un problema desde el panel."""
 
+    # Se rellena automáticamente desde el frontend o HTTP_REFERER sin mostrarlo como campo editable.
     url = forms.CharField(widget=forms.HiddenInput(), required=False)
 
     class Meta:
@@ -53,6 +54,7 @@ class IdeaForm(forms.ModelForm):
 
 class ErrorEstadoForm(forms.ModelForm):
     """Formulario de error registrado. Campos: estado, notas_internas."""
+    # Usado en la bandeja interna de plataforma para clasificar y documentar errores 500.
     class Meta:
         model = ErrorRegistrado
         fields = ["estado", "notas_internas"]
@@ -63,6 +65,7 @@ class ErrorEstadoForm(forms.ModelForm):
 
 class IdeaEstadoForm(forms.ModelForm):
     """Formulario de idea. Campos: estado."""
+    # Usado por el equipo de plataforma para mover propuestas entre estados del roadmap.
     class Meta:
         model = Idea
         fields = ["estado"]

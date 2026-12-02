@@ -22,23 +22,27 @@ class PlataformaMixin(LoginRequiredMixin):
         return type(f"Plataforma_{permiso}_Mixin", (cls,), {"permiso": permiso})
 
     def dispatch(self, request, *args, **kwargs):
+        """Verifica autenticación, rol interno activo, permiso requerido y vigencia de la sesión 2FA TOTP."""
         if not request.user.is_authenticated:
             return self.handle_no_permission()
         if not request.user.is_staff:
             raise PermissionDenied("Acceso exclusivo para personal de la plataforma.")
 
+        # Exige un rol interno activo asociado al usuario staff.
         rol_plataforma = (
             RolPlataforma.objects.filter(usuario=request.user, activo=True).first()
         )
         if rol_plataforma is None:
             raise PermissionDenied("No tienes un rol interno asignado en la plataforma.")
 
+        # Prioriza `permiso_plataforma` por vista sobre el atributo base `permiso`.
         permiso_req = getattr(self, "permiso_plataforma", "") or self.permiso
         if permiso_req and not rol_plataforma.tiene_permiso(permiso_req):
             raise PermissionDenied("Tu rol interno no tiene permiso para esta sección.")
 
         request.rol_plataforma = rol_plataforma
         if self.requiere_totp:
+            # Comprueba verificación 2FA vigente para el usuario actual y su ventana de inactividad.
             if request.session.get("plataforma_totp_verificado") != str(request.user.pk):
                 return redirect("plataforma_totp")
             timeout_min = getattr(settings, "PLATAFORMA_TOTP_TIMEOUT_MINUTOS", 30)

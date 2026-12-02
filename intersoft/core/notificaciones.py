@@ -63,6 +63,7 @@ def _correo_html(*, titulo, saludo, parrafos, detalles=None, boton_texto="", bot
             f"{filas}</table>"
         )
     bloque_boton = ""
+    # Solo acepta URLs http/https para evitar esquemas inseguros (javascript:, data:) en botones
     if boton_texto and boton_url and boton_url.startswith(("http://", "https://")):
         bloque_boton = (
             '<p style="margin:20px 0 6px;">'
@@ -112,6 +113,7 @@ def notificar_pedido_pagado(pedido):
         ],
     )
     adjuntos = []
+    # Adjunta el PDF de la factura si ya fue generada para el pedido; un fallo no bloquea el correo
     if pedido.factura_id:
         try:
             from .exportaciones import generar_factura_pdf
@@ -196,6 +198,7 @@ def notificar_stock_disponible(producto):
             html=html,
             reply_to=[producto.empresa.email] if producto.empresa.email else None,
         )
+    # Marca todos los avisos en lote para no volver a notificar en reposiciones futuras
     AvisoStock.objects.filter(pk__in=[a.pk for a in pendientes]).update(notificado=True, notificado_en=ahora)
     return enviados
 
@@ -294,6 +297,7 @@ def notificar_alerta_stock_minimo(*, empresa, productos_criticos, existencias_cr
         .prefetch_related("rol__permisos")
     )
     destinatarios = [empresa.email] if empresa.email else []
+    # Incluye únicamente a miembros con administración o permisos de inventario/compras
     for m in membresias:
         if (
             m.rol.es_admin
@@ -443,6 +447,7 @@ def notificar_negocio_pedido_pagado(pedido):
 
 def _correo_cuenta_cartera(cuenta) -> str:
     """Busca el correo asociado a una cuenta por cobrar (factura o ficha de cliente)."""
+    # Prioriza el correo del cliente vinculado a la factura antes de buscar por nombre de tercero
     if getattr(cuenta, "factura_id", None) and cuenta.factura.cliente_id:
         correo_factura = (cuenta.factura.cliente.email or "").strip()
         if correo_factura:

@@ -55,6 +55,7 @@ class InicioPlataformaView(PlataformaMixin, View):
     template_name = "plataforma/inicio.html"
 
     def get(self, request):
+        """Renderiza el tablero principal con métricas SaaS, alertas de atención y auditoría reciente."""
         negocios_activos = Empresa.objects.filter(activa=True).count()
         negocios_prueba = Suscripcion.objects.filter(
             empresa__activa=True,
@@ -139,6 +140,7 @@ class PlanesCobrosPlataformaView(PlataformaMixin, View):
     template_name = "plataforma/planes_cobros.html"
 
     def _puede_editar_llaves(self, request) -> bool:
+        """Indica si el usuario tiene rol Dueño y permiso para administrar las llaves de Wompi."""
         return (
             request.rol_plataforma.rol == RolPlataforma.Rol.DUENO
             and request.rol_plataforma.tiene_permiso("llaves_wompi")
@@ -204,14 +206,17 @@ class PlanesCobrosPlataformaView(PlataformaMixin, View):
         }
 
     def get(self, request):
+        """Muestra la consola de planes, cobros recientes, cortesías, cupones, flags y llaves Wompi."""
         config = ConfiguracionCobroPlataforma.obtener()
         form = ConfiguracionCobroPlataformaForm(instance=config)
         return render(request, self.template_name, self._contexto(request, config, form))
 
     def post(self, request):
+        """Despacha acciones de planes, cobros, cortesías, cupones, interruptores y llaves Wompi."""
         config = ConfiguracionCobroPlataforma.obtener()
         accion = (request.POST.get("accion") or "guardar").strip()
 
+        # Enruta acciones administrativas generales permitidas para el rol finanzas.
         if accion == "actualizar_cupos_fundador":
             return self._actualizar_cupos_fundador(request, config)
         if accion == "otorgar_cortesia":
@@ -227,6 +232,7 @@ class PlanesCobrosPlataformaView(PlataformaMixin, View):
         if accion == "guardar_feature_flag":
             return self._guardar_feature_flag(request, config)
 
+        # Restringe la modificación o verificación de llaves Wompi exclusivamente al rol Dueño.
         if not self._puede_editar_llaves(request):
             raise PermissionDenied("Solo el rol Dueño puede editar o verificar las llaves de Wompi.")
 
@@ -407,6 +413,7 @@ class PlanesCobrosPlataformaView(PlataformaMixin, View):
 
         actor_nombre = request.user.get_full_name() or request.user.email
         try:
+            # Activa el plan y marca el cobro como aprobado en una sola transacción atómica.
             with transaction.atomic():
                 cambiar_plan(
                     cobro.empresa,
@@ -517,11 +524,13 @@ class EditarPlanPlataformaView(PlataformaMixin, View):
     template_name = "plataforma/editar_plan.html"
 
     def get(self, request, pk):
+        """Muestra el formulario de edición para el plan seleccionado."""
         plan = get_object_or_404(Plan, pk=pk)
         form = PlanPlataformaForm(instance=plan)
         return render(request, self.template_name, {"plan": plan, "form": form})
 
     def post(self, request, pk):
+        """Valida y guarda los cambios del plan dejando trazabilidad en auditoría."""
         plan = get_object_or_404(Plan, pk=pk)
         form = PlanPlataformaForm(request.POST, instance=plan)
         if form.is_valid():
@@ -562,12 +571,15 @@ class PlataformaNegociosView(PlataformaMixin, View):
         }
 
     def get(self, request):
+        """Muestra el directorio de negocios y el listado de anuncios globales."""
         return render(request, self.template_name, self._contexto(request))
 
     def post(self, request):
+        """Procesa el ingreso a modo soporte, cambio de estado o creación de anuncios globales."""
         accion = (request.POST.get("accion") or "").strip()
 
         if accion == "entrar_como":
+            # Solo Dueño o Soporte pueden impersonar temporalmente un negocio cliente.
             if request.rol_plataforma.rol not in (RolPlataforma.Rol.DUENO, RolPlataforma.Rol.SOPORTE):
                 raise PermissionDenied("Solo Dueño o Soporte pueden entrar como un negocio.")
             from core.http_utils import obtener_por_uuid_o_404
@@ -575,6 +587,7 @@ class PlataformaNegociosView(PlataformaMixin, View):
             empresa = obtener_por_uuid_o_404(Empresa, request.POST.get("empresa_id"))
             modo = (request.POST.get("modo") or "lectura").strip().lower()
             solo_lectura = modo != "escritura"
+            # Guarda el contexto de soporte en sesión para que el middleware aplique permisos/solo lectura.
             request.session["plataforma_soporte"] = {
                 "empresa_id": str(empresa.pk),
                 "solo_lectura": solo_lectura,
@@ -635,6 +648,7 @@ class SalirModoSoporteView(PlataformaMixin, View):
     permiso = "negocios"
 
     def post(self, request):
+        """Cierra la sesión temporal de modo soporte y registra la salida en auditoría."""
         soporte_ctx = request.session.pop("plataforma_soporte", None)
         if soporte_ctx:
             empresa_id = str(soporte_ctx.get("empresa_id") or "")
@@ -691,9 +705,11 @@ class PlataformaTOTPView(PlataformaMixin, View):
         cache.delete(self._clave_intentos(user_id))
 
     def get(self, request):
+        """Muestra el flujo de enrolamiento QR o la pantalla de verificación 2FA TOTP."""
         rol = request.rol_plataforma
         codigos_nuevos = request.session.pop("plataforma_totp_codigos_nuevos", None)
         if not rol.totp_activo:
+            # Reutiliza el secreto pendiente en sesión mientras el usuario completa el enrolamiento.
             secreto = request.session.get("plataforma_totp_setup") or generar_secreto_totp()
             request.session["plataforma_totp_setup"] = secreto
             uri = uri_otpauth(secreto, request.user.email)
@@ -719,9 +735,11 @@ class PlataformaTOTPView(PlataformaMixin, View):
         )
 
     def post(self, request):
+        """Valida códigos TOTP o de recuperación aplicando bloqueo temporal ante intentos fallidos."""
         import time
 
         rol = request.rol_plataforma
+        # Bloquea nuevos intentos con HTTP 429 si se superó el límite en la ventana configurada.
         if self._esta_bloqueado(request.user.pk):
             messages.error(
                 request,
@@ -740,6 +758,7 @@ class PlataformaTOTPView(PlataformaMixin, View):
 
         codigo = (request.POST.get("codigo") or "").strip()
 
+        # Flujo 1: activación inicial de 2FA y generación de códigos de recuperación.
         if not rol.totp_activo:
             secreto = request.session.get("plataforma_totp_setup") or ""
             if not verificar_codigo_totp(secreto, codigo):
@@ -786,6 +805,7 @@ class PlataformaTOTPView(PlataformaMixin, View):
             )
             return redirect("plataforma_totp")
 
+        # Flujo 2: verificación cotidiana mediante TOTP o código de respaldo de un solo uso.
         uso_recuperacion = False
         if not verificar_codigo_totp(rol.totp_secreto, codigo):
             if rol.consumir_codigo_recuperacion(codigo):
@@ -832,6 +852,7 @@ class OperacionPlataformaView(PlataformaMixin, View):
     template_name = "plataforma/operacion.html"
 
     def get(self, request):
+        """Muestra el diagnóstico del sistema, revisiones de despliegue, entorno y tareas periódicas."""
         datos = operacion.diagnostico()
         datos["despliegue"] = operacion.revision_despliegue()
         datos["entorno"] = operacion.entorno()
@@ -841,7 +862,9 @@ class OperacionPlataformaView(PlataformaMixin, View):
         return render(request, self.template_name, datos)
 
     def post(self, request):
+        """Ejecuta manualmente una tarea periódica autorizada y registra su resultado en auditoría."""
         nombre = (request.POST.get("tarea") or "").strip()
+        # Valida contra la lista blanca `TAREAS` antes de forzar la ejecución.
         if request.POST.get("accion") != "ejecutar_tarea" or nombre not in {t.nombre for t in TAREAS}:
             messages.error(request, "Tarea no válida.")
             return redirect("plataforma_operacion")
@@ -870,10 +893,12 @@ class AuditoriaPlataformaView(PlataformaMixin, View):
     por_pagina = 50
 
     def get(self, request):
+        """Lista la bitácora de auditoría paginada con filtros por texto y rango de fechas."""
         registros = AuditoriaPlataforma.objects.select_related("actor")
         q = (request.GET.get("q") or "").strip()[:80]
         desde = parse_date(request.GET.get("desde") or "")
         hasta = parse_date(request.GET.get("hasta") or "")
+        # Aplica búsqueda libre sobre acción, objeto y correo del actor, más rango opcional de fechas.
         if q:
             registros = registros.filter(
                 Q(accion__icontains=q) | Q(objeto_tipo__icontains=q) | Q(objeto_id__icontains=q)

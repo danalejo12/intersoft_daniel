@@ -308,9 +308,9 @@ class MigracionCredencialesTests(TransactionTestCase):
         ejecutor = MigrationExecutor(connection)
         ejecutor.migrate(antes)
         apps = ejecutor.loader.project_state(antes).apps
-        empresa = apps.get_model("core", "Empresa").objects.create(nombre="Histórico", nit="900000990-7", slug="historia")
+        empresa = apps.get_model("core", "Empresa").objects.create(nombre="Histórico", nit="990", slug="historia")
         usuario = apps.get_model("core", "Usuario").objects.create(username="historia@c.co", email="historia@c.co")
-        cliente = apps.get_model("core", "Cliente").objects.create(empresa=empresa, nombre="Cliente", numero_documento="100000001")
+        cliente = apps.get_model("core", "Cliente").objects.create(empresa=empresa, nombre="Cliente", numero_documento="10001")
         factura = apps.get_model("core", "Factura").objects.create(
             empresa=empresa, numero=1, cliente=cliente, creada_por=usuario)
         pago = apps.get_model("core", "Pago").objects.create(

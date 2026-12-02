@@ -217,6 +217,7 @@ class Command(BaseCommand):
     help = "Puebla la cuenta de Miguel Angel Ortiz Castillo (o la empresa indicada) con datos e imágenes reales."
 
     def add_arguments(self, parser):
+        """Registra la opción --email para elegir el usuario administrador de destino."""
         parser.add_argument(
             "--email",
             default="miguel2007ortiz@gmail.com",
@@ -224,6 +225,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        """Crea de forma atómica categorías, productos, terceros, compras, facturas, nómina y pedidos demo."""
         sincronizar_catalogo_permisos()
         email = options["email"]
         usuario = Usuario.objects.filter(email__iexact=email).first()
@@ -243,6 +245,7 @@ class Command(BaseCommand):
             return
 
         empresa = membresia.empresa
+        # Completa dirección y teléfono mínimos requeridos para operar el marketplace
         if not empresa.direccion or not empresa.telefono:
             empresa.direccion = empresa.direccion or "Calle 54 Sur # 71B-68, Bogotá D.C."
             empresa.telefono = empresa.telefono or "3223876845"
@@ -250,6 +253,7 @@ class Command(BaseCommand):
 
         self.stdout.write(f"Poblando datos para: {usuario.get_full_name()} · Empresa: {empresa.nombre}...")
 
+        # Envuelve la carga demo en una transacción atómica para evitar datos parciales
         with transaction.atomic():
             asegurar_cuentas_puc(empresa=empresa)
 

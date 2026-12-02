@@ -25,6 +25,7 @@ class CredencialesWompi:
         return f"https://{entorno}.wompi.co/v1"
 
     def cifradas(self):
+        """Serializa y cifra las credenciales para almacenarlas como instantánea en un Pago."""
         return cifrar(json.dumps(self.__dict__))
 
 
@@ -40,6 +41,7 @@ def credenciales_negocio(empresa_id):
     config = configuracion_activa(empresa_id)
     if config is None:
         raise PasarelaNoDisponible("Compra en línea no disponible. El negocio debe activar su pasarela.")
+    # Descifra las llaves vigentes del negocio al construir el objeto de credenciales
     try:
         return CredencialesWompi(config.llave_publica, config.modo, config.llave_privada,
                                 config.secreto_integridad, config.secreto_eventos)
@@ -51,6 +53,7 @@ def credenciales_pago(pago):
     """Llaves guardadas en el propio intento de pago (sirven aunque el negocio cambie las suyas)."""
     if not pago.credenciales_cifradas:
         raise PasarelaNoDisponible("Este intento pertenece al sistema de cobro anterior; requiere conciliación manual.")
+    # Usa la instantánea cifrada del pago para conciliar incluso si el comercio rotó llaves
     try:
         return CredencialesWompi(**json.loads(descifrar(pago.credenciales_cifradas)))
     except (SecretoIlegible, ValueError, TypeError):
