@@ -44,7 +44,7 @@ class FacturacionTests(TestCase):
         self.empresa = Empresa.objects.create(nombre="Empresa Test", nit="900000001", slug="empresa-test")
         self.usuario = Usuario.objects.create_user(username="v@test.co", email="v@test.co", password="x", first_name="Ana", last_name="Prueba")
         self.cliente = Cliente.objects.create(
-            empresa=self.empresa, tipo_documento="CC", numero_documento="1", nombre="Cliente Test"
+            empresa=self.empresa, tipo_documento="CC", numero_documento="10001", nombre="Cliente Test"
         )
         self.producto = Producto.objects.create(
             empresa=self.empresa, codigo="P1", nombre="Producto Test",
@@ -143,7 +143,7 @@ class EliminacionTests(TestCase):
         Membresia.objects.create(usuario=usuario, empresa=self.empresa, rol=rol)
         self.client.force_login(usuario)
         self.cliente = Cliente.objects.create(
-            empresa=self.empresa, tipo_documento="CC", numero_documento="1", nombre="Mío"
+            empresa=self.empresa, tipo_documento="CC", numero_documento="10001", nombre="Mío"
         )
         self.producto = Producto.objects.create(
             empresa=self.empresa, codigo="E1", nombre="Producto", precio=Decimal("1000"), stock=5
@@ -167,7 +167,7 @@ class EliminacionTests(TestCase):
 
     def test_no_elimina_datos_de_otra_empresa(self):
         ajeno = Cliente.objects.create(
-            empresa=self.ajena, tipo_documento="CC", numero_documento="2", nombre="Ajeno"
+            empresa=self.ajena, tipo_documento="CC", numero_documento="10002", nombre="Ajeno"
         )
         respuesta = self.client.post(reverse("clientes_eliminar", args=[ajeno.pk]))
         self.assertEqual(respuesta.status_code, 404)
@@ -180,7 +180,7 @@ class PagoTests(TestCase):
         conectar_pruebas(self.empresa)
         self.usuario = Usuario.objects.create_user(username="p@test.co", email="p@test.co", password="x", first_name="Ana", last_name="Prueba")
         cliente = Cliente.objects.create(
-            empresa=self.empresa, tipo_documento="CC", numero_documento="1", nombre="Cliente"
+            empresa=self.empresa, tipo_documento="CC", numero_documento="10001", nombre="Cliente"
         )
         producto = Producto.objects.create(
             empresa=self.empresa, codigo="P1", nombre="Producto",
@@ -244,7 +244,7 @@ class PagoTests(TestCase):
 class CobroVistaTests(TestCase):
     def crear_factura_de(self, empresa, usuario):
         cliente = Cliente.objects.create(
-            empresa=empresa, tipo_documento="CC", numero_documento="1", nombre="Cliente"
+            empresa=empresa, tipo_documento="CC", numero_documento="10001", nombre="Cliente"
         )
         producto = Producto.objects.create(
             empresa=empresa, codigo="P1", nombre="Producto",
@@ -283,7 +283,7 @@ class CobroVistaTests(TestCase):
 class FlujoPagoTests(TestCase):
     def crear_factura_de(self, empresa):
         cliente = Cliente.objects.create(
-            empresa=empresa, tipo_documento="CC", numero_documento="1", nombre="Cliente"
+            empresa=empresa, tipo_documento="CC", numero_documento="10001", nombre="Cliente"
         )
         producto = Producto.objects.create(
             empresa=empresa, codigo="P1", nombre="Producto",
@@ -392,7 +392,7 @@ class ConsultaWompiTests(TestCase):
         Membresia.objects.create(usuario=self.usuario, empresa=self.empresa, rol=rol)
         self.client.force_login(self.usuario)
         cliente = Cliente.objects.create(
-            empresa=self.empresa, tipo_documento="CC", numero_documento="1", nombre="Cliente"
+            empresa=self.empresa, tipo_documento="CC", numero_documento="10001", nombre="Cliente"
         )
         producto = Producto.objects.create(
             empresa=self.empresa, codigo="P1", nombre="Producto",
@@ -532,7 +532,7 @@ class AislamientoPanelTests(TestCase):
 
         dueno_ajeno = Usuario.objects.create_user(username="otro@test.co", email="otro@test.co", password="x", first_name="Ana", last_name="Prueba")
         self.categoria = Categoria.objects.create(empresa=self.ajena, nombre="Categoría Ajena")
-        self.cliente = Cliente.objects.create(empresa=self.ajena, tipo_documento="CC", numero_documento="9", nombre="Ajeno")
+        self.cliente = Cliente.objects.create(empresa=self.ajena, tipo_documento="CC", numero_documento="10009", nombre="Ajeno")
         self.producto = Producto.objects.create(
             empresa=self.ajena, codigo="AJ1", nombre="Ajeno", precio=Decimal("1000"), stock=10
         )
@@ -549,7 +549,7 @@ class AislamientoPanelTests(TestCase):
             total=Decimal("1000"),
             expira_en=timezone.now() + timedelta(minutes=30),
             tipo_documento="CC",
-            numero_documento="9",
+            numero_documento="10009",
             nombre="Ajeno",
             email="otro@test.co",
             telefono="3001234567",

@@ -260,7 +260,7 @@ class RedondeoIvaTests(TestCase):
         self.assertEqual(pedido.factura.total, esperado)
         self.assertEqual(pedido.factura.detalles.get().valor_iva, Decimal("0.01"))
 
-        cliente = Cliente.objects.create(empresa=self.negocio, tipo_documento="CC", numero_documento="5", nombre="C")
+        cliente = Cliente.objects.create(empresa=self.negocio, tipo_documento="CC", numero_documento="10005", nombre="C")
         factura = crear_factura(empresa=self.negocio, usuario=self.dueno, cliente=cliente, items=[{"producto": self.producto, "cantidad": 1}])
         self.assertEqual(factura.total, esperado)
 
@@ -278,14 +278,14 @@ class LimpiezaTests(TestCase):
 
         from .models import Membresia, Permiso, Producto, Rol, Usuario
 
-        empresa = Empresa.objects.create(nombre="Una", nit="1", slug="una")
+        empresa = Empresa.objects.create(nombre="Una", nit="800000001", slug="una")
         for codigo, debe_eliminar in (("inventario.eliminar", True), ("productos.eliminar", False)):
             with self.subTest(permiso=codigo):
                 usuario = Usuario.objects.create_user(username=f"{codigo}@c.co", email=f"{codigo}@c.co", password="x", first_name="Ana", last_name="Prueba")
                 rol = Rol.objects.create(empresa=empresa, nombre=codigo, es_admin=False)
                 rol.permisos.add(Permiso.objects.get_or_create(codigo=codigo, defaults={"descripcion": codigo})[0])
                 Membresia.objects.create(usuario=usuario, empresa=empresa, rol=rol)
-                producto = Producto.objects.create(empresa=empresa, codigo=codigo, nombre="P", precio=Decimal("1"))
+                producto = Producto.objects.create(empresa=empresa, codigo=codigo, nombre="Producto P", precio=Decimal("1"))
                 self.client.force_login(usuario)
                 respuesta = self.client.post(reverse("productos_eliminar", args=[producto.pk]))
                 producto.refresh_from_db()
@@ -380,7 +380,7 @@ class InicioPanelTests(TestCase):
         Membresia.objects.create(usuario=self.usuario, empresa=self.empresa, rol=rol)
         self.client.force_login(self.usuario)
 
-        cliente = Cliente.objects.create(empresa=self.empresa, tipo_documento="CC", numero_documento="1", nombre="Cliente")
+        cliente = Cliente.objects.create(empresa=self.empresa, tipo_documento="CC", numero_documento="10001", nombre="Cliente")
         self.sano = Producto.objects.create(empresa=self.empresa, codigo="S", nombre="Sano", precio=Decimal("1000"), iva_porcentaje=Decimal("0"), stock=50, stock_minimo=5)
         Producto.objects.create(empresa=self.empresa, codigo="B", nombre="Bajo", precio=Decimal("1"), stock=1, stock_minimo=5)
 
@@ -395,8 +395,8 @@ class InicioPanelTests(TestCase):
 
         # De otra empresa: nunca debe contarse
         otra = Empresa.objects.create(nombre="Otra", nit="900000091", slug="otra-inicio")
-        cliente_otro = Cliente.objects.create(empresa=otra, tipo_documento="CC", numero_documento="2", nombre="C")
-        producto_otro = Producto.objects.create(empresa=otra, codigo="O", nombre="O", precio=Decimal("99999"), iva_porcentaje=Decimal("0"), stock=9)
+        cliente_otro = Cliente.objects.create(empresa=otra, tipo_documento="CC", numero_documento="10002", nombre="C")
+        producto_otro = Producto.objects.create(empresa=otra, codigo="O", nombre="Producto O", precio=Decimal("99999"), iva_porcentaje=Decimal("0"), stock=9)
         self.ajena = vender(1, empresa=otra, cliente=cliente_otro, producto=producto_otro)
 
     def contexto(self):

@@ -148,7 +148,7 @@ class VentaTests(PosBase):
         self.nada_creado()
 
     def test_producto_de_otra_empresa(self):
-        otra = Empresa.objects.create(nombre="Otra", nit="1", slug="otra")
+        otra = Empresa.objects.create(nombre="Otra", nit="800000001", slug="otra")
         ajeno = Producto.objects.create(empresa=otra, codigo="X", nombre="Ajeno", precio=Decimal("10"), stock=5)
         respuesta = self.vender([{"metodo": "efectivo", "recibido": "100"}], lineas=[{"producto": str(ajeno.pk), "cantidad": 1}])
         self.assertEqual(respuesta.status_code, 400)
@@ -170,13 +170,13 @@ class VentaTests(PosBase):
         self.assertEqual(datos["total"], "0.51")
 
     def test_con_cliente_registrado(self):
-        cliente = Cliente.objects.create(empresa=self.empresa, tipo_documento="CC", numero_documento="77", nombre="Marta")
+        cliente = Cliente.objects.create(empresa=self.empresa, tipo_documento="CC", numero_documento="10077", nombre="Marta")
         self.vender([{"metodo": "efectivo", "recibido": "2380"}], cliente=str(cliente.pk))
         self.assertEqual(Factura.objects.get().cliente, cliente)
 
     def test_cliente_de_otra_empresa(self):
-        otra = Empresa.objects.create(nombre="Otra", nit="1", slug="otra")
-        ajeno = Cliente.objects.create(empresa=otra, tipo_documento="CC", numero_documento="77", nombre="Ajeno")
+        otra = Empresa.objects.create(nombre="Otra", nit="800000001", slug="otra")
+        ajeno = Cliente.objects.create(empresa=otra, tipo_documento="CC", numero_documento="10077", nombre="Ajeno")
         self.assertEqual(self.vender([{"metodo": "efectivo", "recibido": "2380"}], cliente=str(ajeno.pk)).status_code, 400)
         self.nada_creado()
 
@@ -334,7 +334,7 @@ class CierreTests(PosBase):
 class BusquedaYTicketTests(PosBase):
     def setUp(self):
         super().setUp()
-        self.otra = Empresa.objects.create(nombre="Otra", nit="1", slug="otra")
+        self.otra = Empresa.objects.create(nombre="Otra", nit="800000001", slug="otra")
         Producto.objects.create(empresa=self.otra, codigo="ARZ-1", nombre="Arroz ajeno", precio=Decimal("1"), stock=5)
 
     def test_codigo_exacto_sin_distinguir_mayusculas(self):
@@ -351,9 +351,9 @@ class BusquedaYTicketTests(PosBase):
         self.assertEqual(self.client.get(reverse("pos_productos"), {"q": "arroz"}).json()["productos"], [])
 
     def test_busqueda_de_clientes_sin_consumidor_final(self):
-        Cliente.objects.create(empresa=self.empresa, tipo_documento="CC", numero_documento="77", nombre="Marta")
+        Cliente.objects.create(empresa=self.empresa, tipo_documento="CC", numero_documento="10077", nombre="Marta")
         caja.consumidor_final(self.empresa)
-        Cliente.objects.create(empresa=self.otra, tipo_documento="CC", numero_documento="78", nombre="Marta ajena")
+        Cliente.objects.create(empresa=self.otra, tipo_documento="CC", numero_documento="10078", nombre="Marta ajena")
         nombres = [c["nombre"] for c in self.client.get(reverse("pos_clientes"), {"q": "a"}).json()["clientes"]]
         self.assertEqual(nombres, ["Marta"])
 
@@ -407,7 +407,7 @@ class BusquedaYTicketTests(PosBase):
 
 class PermisosPosTests(TestCase):
     def test_rol_sin_permiso_de_vender_no_entra(self):
-        empresa = Empresa.objects.create(nombre="Una", nit="1", slug="una")
+        empresa = Empresa.objects.create(nombre="Una", nit="800000001", slug="una")
         usuario = Usuario.objects.create_user(username="v@c.co", email="v@c.co", password="x", first_name="Ana", last_name="Prueba")
         rol = Rol.objects.create(empresa=empresa, nombre="Bodega", es_admin=False)
         perm, _ = Permiso.objects.get_or_create(codigo="inventario.ver", defaults={"descripcion": "Ver inventario"})
@@ -419,7 +419,7 @@ class PermisosPosTests(TestCase):
                 self.assertEqual(self.client.get(reverse(nombre)).status_code, 403)
 
     def test_rol_con_ventas_crear_o_ventas_ver_puede_abrir_ticket(self):
-        empresa = Empresa.objects.create(nombre="Una", nit="1", slug="una")
+        empresa = Empresa.objects.create(nombre="Una", nit="800000001", slug="una")
         admin = crear_admin(empresa, "admin@una.co")
         producto = Producto.objects.create(empresa=empresa, codigo="P1", nombre="Pan", precio=Decimal("1000"), stock=5)
         turno = caja.abrir_turno(empresa=empresa, usuario=admin, base="0")

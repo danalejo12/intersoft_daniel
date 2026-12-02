@@ -200,9 +200,9 @@ class RegistroNegocioTests(TestCase):
 
     def test_slug_repetido_recibe_sufijo(self):
         usuario = crear_usuario()
-        primera = registrar_negocio(usuario=usuario, datos=datos_negocio("La Tienda", "1"))
-        segunda = registrar_negocio(usuario=crear_usuario("b@correo.co"), datos=datos_negocio("La Tienda", "2"))
-        tercera = registrar_negocio(usuario=crear_usuario("c@correo.co"), datos=datos_negocio("La Tienda", "3"))
+        primera = registrar_negocio(usuario=usuario, datos=datos_negocio("La Tienda", "800000001"))
+        segunda = registrar_negocio(usuario=crear_usuario("b@correo.co"), datos=datos_negocio("La Tienda", "800000002"))
+        tercera = registrar_negocio(usuario=crear_usuario("c@correo.co"), datos=datos_negocio("La Tienda", "800000003"))
         self.assertEqual(
             [primera.slug, segunda.slug, tercera.slug],
             ["la-tienda", "la-tienda-2", "la-tienda-3"],
@@ -246,8 +246,8 @@ class ProductoFormularioTests(TestCase):
         self.assertContains(respuesta, 'type="checkbox"')
 
     def test_producto_nuevo_no_se_publica_solo(self):
-        empresa = crear_empresa("Una", "1", "una")
-        producto = Producto.objects.create(empresa=empresa, nombre="X", codigo="X", precio=1)
+        empresa = crear_empresa("Una", "800000001", "una")
+        producto = Producto.objects.create(empresa=empresa, nombre="Producto X", codigo="X", precio=1)
         self.assertFalse(producto.publicado)
 
 
@@ -255,7 +255,7 @@ class ProductoFormularioTests(TestCase):
 class PrecioConIvaTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.empresa = crear_empresa("Una", "1", "una")
+        cls.empresa = crear_empresa("Una", "800000001", "una")
 
     def producto(self, iva, precio="1000", codigo="P-1"):
         producto = crear_producto(self.empresa, "Arroz", codigo=codigo)
@@ -321,9 +321,9 @@ class LoginSinMayusculasTests(TestCase):
 class NegocioElegidoTests(TestCase):
     def setUp(self):
         self.usuario = crear_usuario()
-        self.alfa = registrar_negocio(usuario=self.usuario, datos=datos_negocio("Alfa", "1"))
-        self.beta = registrar_negocio(usuario=self.usuario, datos=datos_negocio("Beta", "2"))
-        self.ajena = registrar_negocio(usuario=crear_usuario("otra@correo.co"), datos=datos_negocio("Ajena", "3"))
+        self.alfa = registrar_negocio(usuario=self.usuario, datos=datos_negocio("Alfa", "800000001"))
+        self.beta = registrar_negocio(usuario=self.usuario, datos=datos_negocio("Beta", "800000002"))
+        self.ajena = registrar_negocio(usuario=crear_usuario("otra@correo.co"), datos=datos_negocio("Ajena", "800000003"))
         self.client.force_login(self.usuario)
 
     def elegir(self, valor):

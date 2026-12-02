@@ -112,7 +112,7 @@ class CobroPlanTests(TestCase):
     def test_no_cobra_un_plan_cuyos_limites_ya_se_superan(self):
         Plan.objects.filter(codigo="emprendedor").update(limites={"productos": 2, "usuarios": 2})
         for i in range(3):
-            Producto.objects.create(empresa=self.empresa, codigo=f"P{i}", nombre=f"P{i}", precio=1)
+            Producto.objects.create(empresa=self.empresa, codigo=f"P{i}", nombre=f"Producto {i}", precio=1)
         respuesta = self.client.post(reverse("suscripcion_panel"), {"plan": "emprendedor", "ciclo": "MENSUAL"},
                                      follow=True)
         self.assertContains(respuesta, "excede sus límites")
