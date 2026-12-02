@@ -70,9 +70,11 @@ class SuscripcionDetalleSerializer(serializers.ModelSerializer):
         return math.ceil(segundos / 86400)
 
     def get_uso_actual(self, obj: Suscripcion) -> dict:
+        """Devuelve el diccionario de consumo actual de recursos de la empresa."""
         return uso_actual(obj.empresa)
 
     def get_limites(self, obj: Suscripcion) -> dict:
+        """Devuelve los límites configurados en el plan de la suscripción."""
         return obj.plan.limites or {}
 
 

@@ -26,6 +26,7 @@ class EjecucionTareaAdmin(admin.ModelAdmin):
                        "fallos_seguidos"]
 
     def has_add_permission(self, request):
+        """Deshabilita la creación manual de registros de ejecución desde el admin."""
         return False
 
 

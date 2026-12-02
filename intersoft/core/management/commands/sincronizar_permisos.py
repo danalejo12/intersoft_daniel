@@ -12,6 +12,7 @@ class Command(BaseCommand):
     help = "Sincroniza el catálogo de permisos y asegura los roles base en todas las empresas. Idempotente."
 
     def handle(self, *args, **options):
+        """Sincroniza el catálogo global de permisos y crea los roles base faltantes por empresa."""
         permisos = sincronizar_catalogo_permisos()
         roles_creados = 0
         for empresa in Empresa.objects.all():

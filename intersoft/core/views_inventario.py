@@ -24,9 +24,11 @@ class EliminarLogicoView(PermisoRequeridoMixin, View):
     url_lista = None
 
     def motivo_bloqueo(self, objeto):
-        return None  # Cada subclase puede impedir la eliminación
+        """Devuelve un mensaje si el registro no puede desactivarse, o None si procede.
+        Por defecto no bloquea: cada subclase puede impedir la eliminación."""
 
     def post(self, request, pk):
+        """Desactiva lógicamente el registro si no existe motivo de bloqueo."""
         # Filtrar por empresa impide tocar registros de otro tenant (da 404)
         objeto = get_object_or_404(
             self.model.objects.de_empresa(request.empresa),
@@ -55,6 +57,7 @@ class CategoriaListView(PermisoRequeridoMixin, ListView):
     paginate_by = 20
 
     def get_queryset(self):
+        """Lista categorías activas anotando su cantidad de productos activos y filtrando por nombre."""
         queryset = (
             super()
             .get_queryset()
@@ -68,6 +71,7 @@ class CategoriaListView(PermisoRequeridoMixin, ListView):
         return queryset
 
     def get_context_data(self, **kwargs):
+        """Agrega al contexto la búsqueda actual y las banderas de permisos de inventario."""
         contexto = super().get_context_data(**kwargs)
         membresia = self.request.membresia
         contexto["q"] = self.q
@@ -86,6 +90,7 @@ class CategoriaFormMixin:
     success_message = "Categoría «%(nombre)s» guardada correctamente."
 
     def get_form_kwargs(self):
+        """Inyecta la empresa activa en los argumentos del formulario de categoría."""
         kwargs = super().get_form_kwargs()
         kwargs["empresa"] = self.request.empresa
         return kwargs
@@ -130,6 +135,7 @@ class ProductoListView(PermisoRequeridoMixin, ListView):
     paginate_by = 20
 
     def get_queryset(self):
+        """Obtiene productos activos filtrando por texto de búsqueda y alerta de stock mínimo."""
         queryset = super().get_queryset().filter(activo=True).select_related("categoria").order_by("nombre")
         self.q = self.request.GET.get("q", "").strip()
         if self.q:
@@ -141,6 +147,7 @@ class ProductoListView(PermisoRequeridoMixin, ListView):
         return queryset
 
     def get_context_data(self, **kwargs):
+        """Añade filtros activos y banderas de permisos de inventario al contexto."""
         contexto = super().get_context_data(**kwargs)
         membresia = self.request.membresia
         contexto["q"] = self.q
@@ -161,11 +168,13 @@ class ProductoFormMixin:
     success_message = "Producto «%(nombre)s» guardado correctamente."
 
     def get_form_kwargs(self):
+        """Inyecta la empresa activa para validar categorías y unicidad dentro del tenant."""
         kwargs = super().get_form_kwargs()
         kwargs["empresa"] = self.request.empresa
         return kwargs
 
     def form_valid(self, form):
+        """Guarda el producto y actualiza su galería de fotos dentro de la misma transacción."""
         # Producto y galería se guardan juntos: si algo falla no queda nada a medias
         with transaction.atomic():
             respuesta = super().form_valid(form)
@@ -192,6 +201,7 @@ class ProductoCreateView(PermisoRequeridoMixin, ProductoFormMixin, SuccessMessag
     permiso_requerido = "inventario.crear"
 
     def dispatch(self, request, *args, **kwargs):
+        """Verifica el límite de productos activos del plan de suscripción antes de crear."""
         if (
             request.user.is_authenticated
             and getattr(request, "empresa", None) is not None
@@ -212,6 +222,7 @@ class ProductoCreateView(PermisoRequeridoMixin, ProductoFormMixin, SuccessMessag
         return super().dispatch(request, *args, **kwargs)
 
     def form_valid(self, form):
+        """Crea el producto y registra el movimiento de stock inicial si es mayor a cero."""
         # Producto + entrada inicial: TODO O NADA
         with transaction.atomic():
             respuesta = super().form_valid(form)   # guarda el producto (stock 0)
@@ -244,6 +255,7 @@ class ProductoKardexView(PermisoRequeridoMixin, DetailView):
     context_object_name = "producto"
 
     def get_context_data(self, **kwargs):
+        """Agrega últimos movimientos de kardex y existencias por bodega si hay más de una activa."""
         contexto = super().get_context_data(**kwargs)
         contexto["movimientos"] = (
             self.object.movimientos.select_related("usuario", "bodega").order_by("-creado_en")[:100]
@@ -263,13 +275,16 @@ class MovimientoCreateView(PermisoRequeridoMixin, View):
     template_name = "core/productos/movimiento.html"
 
     def obtener_producto(self, pk):
+        """Busca el producto activo dentro de la empresa del usuario."""
         # Filtramos por empresa: un producto de otra empresa responde 404
         return get_object_or_404(Producto, pk=pk, empresa=self.request.empresa, activo=True)
 
     def get(self, request, pk):
+        """Muestra el formulario para registrar un movimiento de inventario."""
         return self.mostrar(self.obtener_producto(pk), MovimientoForm(empresa=request.empresa))
 
     def post(self, request, pk):
+        """Valida el formulario y registra el movimiento de entrada, salida o ajuste en kardex."""
         producto = self.obtener_producto(pk)
         form = MovimientoForm(request.POST, empresa=request.empresa)
         if form.is_valid():
@@ -286,6 +301,7 @@ class MovimientoCreateView(PermisoRequeridoMixin, View):
         return self.mostrar(producto, form)
 
     def mostrar(self, producto, form):
+        """Renderiza la plantilla de registro de movimiento con el producto y formulario."""
         return render(self.request, self.template_name, {"producto": producto, "form": form})
 
 

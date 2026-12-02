@@ -41,6 +41,7 @@ class HistorialSuscripcionInline(admin.TabularInline):
     ordering = ("-fecha", "-creado_en")
 
     def has_add_permission(self, request, obj=None):
+        """Impide agregar registros de historial manualmente desde el admin."""
         return False
 
 
@@ -92,9 +93,11 @@ class HistorialSuscripcionAdmin(admin.ModelAdmin):
     )
 
     def has_add_permission(self, request):
+        """Impide crear entradas de historial manualmente desde el admin."""
         return False
 
     def has_delete_permission(self, request, obj=None):
+        """Impide eliminar entradas de auditoría del historial."""
         return False
 
 
@@ -109,7 +112,9 @@ class CobroSuscripcionAdmin(admin.ModelAdmin):
     readonly_fields = [f.name for f in CobroSuscripcion._meta.fields]
 
     def has_add_permission(self, request):
+        """Impide crear cobros manualmente; solo se generan al iniciar un pago."""
         return False
 
     def has_delete_permission(self, request, obj=None):
+        """Impide eliminar registros de cobros de suscripción."""
         return False

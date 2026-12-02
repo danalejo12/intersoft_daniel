@@ -12,6 +12,7 @@ def _notificaciones_panel(empresa, nav_permisos: dict) -> dict:
     from pqrs.models import PQRS
     from .models import CuentaCartera, Pedido, Producto
 
+    # Cada bloque consulta únicamente los conteos permitidos por el rol del usuario
     items = []
     if nav_permisos.get("ver_pedidos"):
         por_despachar = Pedido.objects.filter(
@@ -88,6 +89,7 @@ def carrito(request):
     }
     if hasattr(request, "session"):
         datos["carrito_cantidad"] = carrito_servicio.cantidad_total(request)
+    # Si existe membresía activa en el request, expone sus permisos de navegación y alertas
     membresia = getattr(request, "membresia", None)
     if membresia is not None:
         datos["nav_permisos"] = {

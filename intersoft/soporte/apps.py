@@ -10,8 +10,11 @@ class SoporteConfig(AppConfig):
     verbose_name = "Soporte, errores y feedback"
 
     def ready(self):
+        """Conecta la señal got_request_exception para capturar errores 500 automáticamente."""
+        # Importación diferida para evitar cargar modelos antes de inicializar las apps de Django.
         from .errores import capturar_excepcion_request
 
+        # dispatch_uid evita registros duplicados si ready() se ejecuta más de una vez.
         got_request_exception.connect(
             capturar_excepcion_request,
             dispatch_uid="soporte.capturar_excepcion_request",

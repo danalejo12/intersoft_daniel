@@ -1,5 +1,10 @@
+/* Service Worker de InterSoft: precarga de recursos estáticos críticos, limpieza de cachés antiguas y estrategia cache-first para `/static/`. */
 const CACHE_NAME = "intersoft-static-v1";
 
+/**
+ * Evento de instalación del Service Worker: activa inmediatamente la versión nueva y precarga los estáticos base.
+ * @param {ExtendableEvent} event - Evento de ciclo de vida `install`.
+ */
 self.addEventListener("install", (event) => {
   self.skipWaiting();
   event.waitUntil(
@@ -15,6 +20,10 @@ self.addEventListener("install", (event) => {
   );
 });
 
+/**
+ * Evento de activación: elimina versiones obsoletas de caché y toma control inmediato de los clientes abiertos.
+ * @param {ExtendableEvent} event - Evento de ciclo de vida `activate`.
+ */
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
@@ -23,8 +32,13 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+/**
+ * Intercepta peticiones de red: responde con estrategia cache-first únicamente para archivos GET locales bajo `/static/`.
+ * @param {FetchEvent} event - Evento `fetch` interceptado por el Service Worker.
+ */
 self.addEventListener("fetch", (event) => {
   const req = event.request;
+  // Ignora peticiones que no sean GET o pertenezcan a otro origen
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
@@ -34,6 +48,7 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     caches.match(req).then((cached) => {
       if (cached) return cached;
+      // Si no está en caché, descarga desde red y almacena una copia válida para futuras visitas
       return fetch(req).then((resp) => {
         if (resp && resp.ok) {
           const clone = resp.clone();

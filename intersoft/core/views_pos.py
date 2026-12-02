@@ -38,6 +38,7 @@ def _cantidad_entera(valor):
 
 
 def bodega_del_turno(turno):
+    """Retorna la bodega asignada al turno o la bodega principal de la empresa."""
     return turno.bodega if turno.bodega_id else bodegas.bodega_principal(turno.empresa)
 
 
@@ -86,6 +87,7 @@ class PosMixin(PermisoRequeridoMixin):
     permiso_requerido = "ventas.crear"
 
     def dispatch(self, request, *args, **kwargs):
+        """Valida que la suscripción activa del negocio habilite el módulo POS."""
         if (
             request.user.is_authenticated
             and getattr(request, "empresa", None) is not None
@@ -109,6 +111,7 @@ class PosMixin(PermisoRequeridoMixin):
         return super().dispatch(request, *args, **kwargs)
 
     def turno(self):
+        """Obtiene el turno de caja abierto para el usuario actual en la empresa."""
         return caja.turno_abierto(self.request.empresa, self.request.user)
 
 
@@ -117,6 +120,7 @@ class PosView(PosMixin, View):
     («pos»). Permiso: `ventas.crear`.
     """
     def get(self, request):
+        """Muestra la interfaz de apertura de caja o la pantalla operativa del POS."""
         turno = self.turno()
         if turno is None:
             return render(request, "core/pos/abrir.html", {
@@ -139,6 +143,7 @@ class AbrirTurnoView(PosMixin, View):
     http_method_names = ["post"]
 
     def post(self, request):
+        """Valida la bodega elegida y abre un nuevo turno de caja para el cajero."""
         try:
             bodega = None
             if request.POST.get("bodega"):
@@ -158,6 +163,7 @@ class BuscarProductosView(PosMixin, View):
     `/panel/pos/productos/` («pos_productos»). Permiso: `ventas.crear`.
     """
     def get(self, request):
+        """Retorna en JSON la coincidencia exacta por código y los resultados por nombre o código."""
         q = request.GET.get("q", "").strip()
         if not q:
             return JsonResponse({"exacto": None, "productos": []})
@@ -181,6 +187,7 @@ class BuscarClientesView(PosMixin, View):
     `ventas.crear`.
     """
     def get(self, request):
+        """Devuelve hasta 10 clientes activos coincidentes excluyendo consumidor final."""
         q = request.GET.get("q", "").strip()
         clientes = []
         if q:
@@ -202,9 +209,11 @@ class VenderView(PosMixin, View):
     http_method_names = ["post"]
 
     def error(self, mensaje, estado=400):
+        """Construye una respuesta JSON de error estandarizada para el cliente POS."""
         return JsonResponse({"ok": False, "error": mensaje}, status=estado)
 
     def post(self, request):
+        """Valida el JSON de la venta POS, agrupa cantidades y registra factura y pagos."""
         turno = self.turno()
         if turno is None:
             return self.error("No tienes una caja abierta. Recarga la página para abrirla.", 409)
@@ -293,6 +302,7 @@ class CerrarTurnoView(PosMixin, View):
     `/panel/pos/cerrar/` («pos_cerrar»). Permiso: `ventas.crear`.
     """
     def get(self, request):
+        """Muestra el formulario de cierre a ciegas si el cajero tiene un turno abierto."""
         turno = self.turno()
         if turno is None:
             messages.info(request, "No tienes una caja abierta.")
@@ -301,6 +311,7 @@ class CerrarTurnoView(PosMixin, View):
         return render(request, "core/pos/cerrar.html", {"turno": turno, "ventas": turno.facturas.count()})
 
     def post(self, request):
+        """Registra el efectivo contado y cierra el turno actual calculando diferencias."""
         turno = self.turno()
         if turno is None:
             return redirect("pos")
@@ -325,6 +336,7 @@ class TurnosView(PermisoRequeridoMixin, ListView):
     paginate_by = 20
 
     def get_queryset(self):
+        """Precarga cajero y bodega de cada turno para el listado paginado."""
         return super().get_queryset().select_related("cajero", "bodega")
 
 
@@ -334,6 +346,7 @@ class TurnosExportarExcelView(PermisoRequeridoMixin, View):
     permiso_requerido = "ventas.ver"
 
     def get(self, request):
+        """Genera y descarga el libro Excel con los turnos de caja de la empresa."""
         from .exportaciones import generar_turnos_pos_excel
 
         turnos = TurnoCaja.objects.de_empresa(request.empresa).select_related("cajero", "bodega").order_by("-creado_en")
@@ -354,6 +367,7 @@ class TurnoView(PermisoRequeridoMixin, DetailView):
     context_object_name = "turno"
 
     def get_context_data(self, **kwargs):
+        """Agrega resumen de arqueo, facturas del turno y opciones de traslado a tesorería."""
         contexto = super().get_context_data(**kwargs)
         turno = self.object
         empresa = self.request.empresa
@@ -376,6 +390,7 @@ class TurnoView(PermisoRequeridoMixin, DetailView):
         return contexto
 
     def post(self, request, pk):
+        """Traslada el efectivo de un turno cerrado a la cuenta de tesorería seleccionada."""
         if not (request.membresia and request.membresia.tiene_permiso("tesoreria.gestionar")):
             raise PermissionDenied("No tienes permiso para trasladar fondos a tesorería.")
         turno = self.get_object()
@@ -406,12 +421,14 @@ class TicketView(TenantMixin, View):
     permisos_permitidos = ("ventas.ver", "ventas.crear")
 
     def dispatch(self, request, *args, **kwargs):
+        """Autoriza acceso al ticket si la membresía tiene ventas.ver o ventas.crear."""
         membresia = request.membresia
         if membresia and not any(membresia.tiene_permiso(p) for p in self.permisos_permitidos):
             raise PermissionDenied("No tienes permiso para esta acción.")
         return super().dispatch(request, *args, **kwargs)
 
     def get(self, request, pk):
+        """Renderiza el ticket HTML de la venta POS con sus pagos y cambio."""
         factura = get_object_or_404(
             Factura.objects.de_empresa(request.empresa).select_related("cliente", "creada_por"), pk=pk
         )
@@ -434,12 +451,14 @@ class TicketPDFView(TenantMixin, View):
     permisos_permitidos = ("ventas.ver", "ventas.crear")
 
     def dispatch(self, request, *args, **kwargs):
+        """Autoriza la descarga del ticket PDF si la membresía tiene ventas.ver o ventas.crear."""
         membresia = request.membresia
         if membresia and not any(membresia.tiene_permiso(p) for p in self.permisos_permitidos):
             raise PermissionDenied("No tienes permiso para esta acción.")
         return super().dispatch(request, *args, **kwargs)
 
     def get(self, request, pk):
+        """Genera y responde en línea el comprobante PDF de la factura POS."""
         from .exportaciones import generar_ticket_pos_pdf
 
         factura = get_object_or_404(
@@ -458,12 +477,14 @@ class TicketEnviarCorreoView(TenantMixin, View):
     http_method_names = ["post"]
 
     def dispatch(self, request, *args, **kwargs):
+        """Autoriza el envío por correo si la membresía tiene ventas.ver o ventas.crear."""
         membresia = request.membresia
         if membresia and not any(membresia.tiene_permiso(p) for p in self.permisos_permitidos):
             raise PermissionDenied("No tienes permiso para esta acción.")
         return super().dispatch(request, *args, **kwargs)
 
     def post(self, request, pk):
+        """Valida el correo destino, adjunta el ticket PDF y envía la notificación al cliente."""
         from django.core.validators import validate_email
 
         from .exportaciones import generar_ticket_pos_pdf

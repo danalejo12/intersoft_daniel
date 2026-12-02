@@ -24,6 +24,7 @@ def _es_trama_propia(filename: str) -> bool:
         return False
     ruta = os.path.abspath(filename)
     base = os.path.abspath(str(settings.BASE_DIR))
+    # Excluye dependencias instaladas en site-packages o entornos virtuales locales.
     return ruta.startswith(base) and "site-packages" not in ruta and ".venv" not in ruta
 
 
@@ -32,11 +33,13 @@ def _ubicacion_ultima_trama(exc_tb) -> tuple[str, int]:
     tramas = traceback.extract_tb(exc_tb)
     if not tramas:
         return "", 0
+    # Prioriza la última trama dentro del código del proyecto para agrupar mejor la huella.
     propias = [t for t in tramas if _es_trama_propia(t.filename)]
     elegida = propias[-1] if propias else tramas[-1]
     try:
         archivo = os.path.relpath(elegida.filename, str(settings.BASE_DIR))
     except ValueError:
+        # En Windows os.path.relpath lanza ValueError si BASE_DIR y el archivo están en distinta unidad.
         archivo = elegida.filename
     return archivo[:255], int(elegida.lineno or 0)
 
@@ -56,8 +59,10 @@ def _formatear_traza_sanitizada(request, exc_type, exc_value, exc_tb) -> str:
             filename_rel = filename
         lineas.append(f'  File "{filename_rel}", line {lineno}, in {code.co_name}')
         try:
+            # Redacta llaves, tokens y datos sensibles antes de persistir variables locales.
             vars_limpias = FILTRO_SECRETOS.get_traceback_frame_variables(request, frame)
             if vars_limpias:
+                # Limita cantidad y longitud de variables para mantener la traza legible y acotada.
                 resumen = ", ".join(f"{k}={repr(v)[:120]}" for k, v in vars_limpias[:12])
                 lineas.append(f"    Locals: {resumen}")
         except Exception:
@@ -95,6 +100,7 @@ def _notificar_admins_huella_nueva(error_obj: ErrorRegistrado) -> None:
 def registrar_excepcion(request, exc_type=None, exc_value=None, exc_tb=None) -> ErrorRegistrado | None:
     """Registra o agrupa un error 500 por huella sin lanzar jamás una excepción secundaria."""
     try:
+        # Si no se pasan datos explícitos de la excepción, se toman del contexto activo.
         if exc_type is None or exc_tb is None:
             exc_type, exc_value, exc_tb = sys.exc_info()
         if exc_type is None:
@@ -112,6 +118,7 @@ def registrar_excepcion(request, exc_type=None, exc_value=None, exc_tb=None) -> 
         usuario = None
         if request is not None:
             try:
+                # Extrae contexto de la petición de forma defensiva por si falla antes de middlewares.
                 url = (request.get_full_path() or "")[:500]
                 metodo = (getattr(request, "method", "") or "")[:12]
                 empresa = getattr(request, "empresa", None)
@@ -124,9 +131,11 @@ def registrar_excepcion(request, exc_type=None, exc_value=None, exc_tb=None) -> 
         ahora = timezone.now()
         es_nuevo = False
         with transaction.atomic():
+            # Bloquea el registro existente por huella para incrementar el contador sin condiciones de carrera.
             obj = ErrorRegistrado.objects.select_for_update().filter(huella=huella).first()
             if obj is None:
                 try:
+                    # Savepoint interno: si dos peticiones simultáneas insertan la misma huella, captura IntegrityError.
                     with transaction.atomic():
                         obj = ErrorRegistrado.objects.create(
                             huella=huella,
@@ -159,6 +168,7 @@ def registrar_excepcion(request, exc_type=None, exc_value=None, exc_tb=None) -> 
                     obj.empresa = empresa
                 if usuario is not None:
                     obj.usuario = usuario
+                # Reabre automáticamente errores marcados como resueltos si vuelven a ocurrir.
                 if obj.estado == ErrorRegistrado.Estado.RESUELTO:
                     obj.estado = ErrorRegistrado.Estado.NUEVO
                 obj.save(
@@ -176,6 +186,7 @@ def registrar_excepcion(request, exc_type=None, exc_value=None, exc_tb=None) -> 
                     ]
                 )
 
+        # Notifica por correo solo la primera vez que aparece la huella, fuera de la transacción.
         if es_nuevo:
             _notificar_admins_huella_nueva(obj)
         return obj

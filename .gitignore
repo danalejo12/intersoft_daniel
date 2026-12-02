@@ -25,3 +25,10 @@ Thumbs.db
 # Respaldos locales de la base de datos (pg_dump): nunca al repositorio
 respaldos/
 *.dump
+
+# QA E2E y carga (Node / Playwright / k6)
+qa-e2e/node_modules/
+qa-e2e/k6-bin/
+qa-e2e/playwright-report/
+qa-e2e/test-results/
+qa-e2e/k6.zip

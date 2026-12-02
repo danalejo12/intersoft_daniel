@@ -54,6 +54,7 @@ def _cifrador(claves: tuple[str, ...], secret_key: str) -> MultiFernet:
 
 
 def cifrador() -> MultiFernet:
+    """Devuelve la instancia MultiFernet activa con las claves del entorno y SECRET_KEY."""
     return _cifrador(_claves_configuradas(), settings.SECRET_KEY)
 
 
@@ -82,6 +83,7 @@ def recifrar(token: str, *, incluir_clave_derivada=False) -> str:
     if not token:
         return ""
     actual = cifrador()
+    # Durante la migración desde SECRET_KEY se agrega la clave derivada al final para descifrar tokens previos
     if incluir_clave_derivada:
         if not _claves_configuradas():
             raise ImproperlyConfigured("Configura la nueva PAGOS_CLAVES_CIFRADO antes de migrar el cifrado.")

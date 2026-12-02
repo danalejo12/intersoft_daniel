@@ -20,9 +20,11 @@ class ExigirAutorizacionDatosMiddleware:
     """Redirige a /privacidad/autorizar/ a quien inicia sesión sin autorización vigente."""
 
     def __init__(self, get_response):
+        """Inicializa el middleware con el manejador de la siguiente capa."""
         self.get_response = get_response
 
     def __call__(self, request):
+        """Redirige a la pantalla de autorización cuando el usuario autenticado debe aceptar la política."""
         if self._debe_autorizar(request):
             return redirect(f"/privacidad/autorizar/?next={quote(request.get_full_path())}")
         return self.get_response(request)
@@ -30,11 +32,14 @@ class ExigirAutorizacionDatosMiddleware:
     @staticmethod
     def _debe_autorizar(request) -> bool:
         """Solo aplica a usuarios autenticados, en peticiones GET de páginas que no son libres."""
+        # Permite desactivar la exigencia mediante configuración (por ejemplo, en pruebas).
         if not getattr(settings, "PROTECCION_DATOS_EXIGIR_AUTORIZACION", True):
             return False
         usuario = getattr(request, "user", None)
+        # Solo bloquea navegación GET de usuarios con sesión iniciada.
         if usuario is None or not usuario.is_authenticated or request.method != "GET":
             return False
+        # Excluye páginas legales, de autogestión, estáticos y endpoints técnicos.
         if request.path.startswith(RUTAS_LIBRES):
             return False
         return autorizacion_vigente(usuario) is None

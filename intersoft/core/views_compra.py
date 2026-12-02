@@ -46,6 +46,7 @@ class CarritoView(TemplateView):
     template_name = "core/tienda/carrito.html"
 
     def get_context_data(self, **kwargs):
+        """Agrupa los ítems del carrito por negocio y muestra avisos si varió la disponibilidad."""
         contexto = super().get_context_data(**kwargs)
         contexto["grupos"], avisos = carrito.grupos(self.request)
         _avisar(self.request, avisos)
@@ -59,7 +60,9 @@ class AgregarAlCarritoView(View):
     http_method_names = ["post"]
 
     def post(self, request, pk):
+        """Valida compra en línea y stock disponible, agrega unidades y responde JSON o redirección."""
         producto = get_object_or_404(productos_publicos(), pk=pk)
+        # Bloquea compras en línea si el negocio aún no habilita pasarela/envíos
         if not producto.empresa.compra_en_linea:
             mensaje = "Compra en línea no disponible para este negocio."
             if request.headers.get("x-requested-with") == "XMLHttpRequest":
@@ -70,6 +73,7 @@ class AgregarAlCarritoView(View):
         pedida = max(_entero(request.POST.get("cantidad"), 1), 1)
         agregadas = carrito.agregar(request, producto, pedida)
 
+        # Ajusta el mensaje según si se agregaron todas, parciales o ninguna por tope de stock
         if agregadas == pedida:
             ok, mensaje = True, f"¡Listo! Agregamos {producto.nombre} a tu carrito."
         elif agregadas:
@@ -79,6 +83,7 @@ class AgregarAlCarritoView(View):
         else:
             ok, mensaje = False, f"Ya tienes en tu carrito todas las unidades disponibles de {producto.nombre}."
 
+        # Flujo rápido de compra directa hacia el checkout del negocio
         if request.POST.get("comprar_ahora") and carrito.cantidad_total(request):
             return redirect("checkout", slug=producto.empresa.slug)
 
@@ -99,6 +104,7 @@ class ActualizarCarritoView(View):
     http_method_names = ["post"]
 
     def post(self, request, pk):
+        """Actualiza o retira la línea del carrito ajustándola al stock público vigente."""
         producto = productos_publicos().filter(pk=pk).first()
         if producto is None:
             carrito.quitar(request, pk)
@@ -113,6 +119,7 @@ class QuitarDelCarritoView(View):
     http_method_names = ["post"]
 
     def post(self, request, pk):
+        """Elimina del carrito en sesión el producto indicado y redirige al carrito."""
         carrito.quitar(request, pk)
         messages.info(request, "Quitamos el producto de tu carrito.")
         return redirect("carrito")
@@ -129,6 +136,7 @@ class DatosEnvioMixin(LoginRequiredMixin):
     form_class = DatosEnvioForm
 
     def get_initial(self):
+        """Precarga los datos de envío del último pedido del comprador o su perfil básico."""
         usuario = self.request.user
         ultimo = Pedido.objects.filter(comprador=usuario).first()
         if ultimo is None:
@@ -142,8 +150,8 @@ class DatosEnvioMixin(LoginRequiredMixin):
         }
 
     def stock_cambio(self):
-        # El mensaje del servicio puede incluir el stock exacto, que es información interna del negocio
         """Avisa que alguien se llevó el stock y vuelve al carrito (sin revelar cantidades)."""
+        # El mensaje del servicio puede incluir el stock exacto, que es información interna del negocio
         messages.warning(
             self.request,
             "Otra persona acaba de llevarse alguno de tus productos. Revisa tu carrito y seguimos.",
@@ -156,12 +164,14 @@ class CheckoutTodoView(DatosEnvioMixin, FormView):
     template_name = "core/tienda/checkout_todo.html"
 
     def dispatch(self, request, *args, **kwargs):
+        """Separa los grupos habilitados para compra en línea y frena el POST si cambió el stock."""
         if not request.user.is_authenticated:
             return self.handle_no_permission()
         grupos, avisos = carrito.grupos(request)
         _avisar(request, avisos)
         self.grupos = [g for g in grupos if g["negocio"].compra_en_linea]
         self.sin_compra_en_linea = [g for g in grupos if not g["negocio"].compra_en_linea]
+        # Si hubo ajustes de stock al confirmar (POST), obliga a revisar el resumen en carrito
         if not self.grupos or (avisos and request.method == "POST"):
             if not self.grupos:
                 messages.info(request, "No tienes productos que se puedan comprar en línea.")
@@ -169,6 +179,7 @@ class CheckoutTodoView(DatosEnvioMixin, FormView):
         return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
+        """Agrega al contexto los grupos elegibles, los excluidos y el total consolidado."""
         contexto = super().get_context_data(**kwargs)
         contexto["grupos"] = self.grupos
         contexto["sin_compra_en_linea"] = self.sin_compra_en_linea
@@ -176,6 +187,7 @@ class CheckoutTodoView(DatosEnvioMixin, FormView):
         return contexto
 
     def form_valid(self, form):
+        """Crea la orden multitienda, limpia las líneas compradas del carrito y redirige al detalle."""
         try:
             orden = compras.crear_orden(usuario=self.request.user, grupos=self.grupos, datos=form.cleaned_data)
         except PagoNoPermitido as error:
@@ -186,6 +198,7 @@ class CheckoutTodoView(DatosEnvioMixin, FormView):
             return redirect("carrito")
         except (StockInsuficiente, ValueError):
             return self.stock_cambio()
+        # Solo elimina del carrito los grupos efectivamente incluidos en la orden
         for grupo in self.grupos:
             carrito.quitar_lineas(self.request, grupo["lineas"])
         pedidos = list(orden.pedidos.all())
@@ -199,6 +212,7 @@ class CheckoutView(DatosEnvioMixin, FormView):
     template_name = "core/tienda/checkout.html"
 
     def dispatch(self, request, *args, **kwargs):
+        """Verifica negocio público con compra en línea y valida que su grupo en carrito siga intacto."""
         if not request.user.is_authenticated:
             return self.handle_no_permission()
         self.negocio = get_object_or_404(empresas_publicas(), slug=kwargs["slug"])
@@ -236,6 +250,7 @@ class CheckoutView(DatosEnvioMixin, FormView):
             except compras.OperacionNoPermitida as error:
                 cupon_error = str(error)
             else:
+                # Recalcula envío y recargo de pasarela sobre el neto con descuento aplicado
                 total_neto = max(total_productos - descuento, Decimal("0.00")).quantize(CENTAVOS)
                 peso = sum((linea["producto"].peso_gramos or 0) * linea["cantidad"] for linea in grupo["lineas"])
                 costo_envio = compras.calcular_costo_envio(
@@ -252,6 +267,7 @@ class CheckoutView(DatosEnvioMixin, FormView):
         return grupo, cupon_obj, descuento, codigo, cupon_error
 
     def get_context_data(self, **kwargs):
+        """Agrega el resumen económico del negocio evaluando el cupón ingresado por GET o POST."""
         contexto = super().get_context_data(**kwargs)
         codigo_req = self.request.POST.get("cupon") if self.request.method == "POST" else self.request.GET.get("cupon", "")
         grupo, cupon_obj, descuento, codigo, cupon_error = self._resumen_con_cupon(codigo_req)
@@ -264,6 +280,7 @@ class CheckoutView(DatosEnvioMixin, FormView):
         return contexto
 
     def form_valid(self, form):
+        """Crea el pedido del negocio con cupón opcional y retira sus líneas del carrito."""
         codigo_cupon = (self.request.POST.get("cupon") or "").strip().upper()
         try:
             pedido = compras.crear_pedido(
@@ -294,6 +311,7 @@ class CheckoutView(DatosEnvioMixin, FormView):
 
 
 def _mi_pedido(request, pk):
+    """Obtiene un pedido verificando que pertenezca al usuario autenticado actual."""
     return get_object_or_404(Pedido.objects.filter(comprador=request.user).select_related("empresa"), pk=pk)
 
 
@@ -304,6 +322,7 @@ class MisPedidosView(LoginRequiredMixin, ListView):
     paginate_by = 10
 
     def get_queryset(self):
+        """Retorna los pedidos del comprador aplicando filtros de estado y búsqueda textual o numérica."""
         qs = (
             Pedido.objects.filter(comprador=self.request.user)
             .select_related("empresa")
@@ -323,6 +342,7 @@ class MisPedidosView(LoginRequiredMixin, ListView):
 
         if self.q:
             filtro_q = Q(empresa__nombre__icontains=self.q) | Q(ciudad__icontains=self.q)
+            # Permite buscar por #numero dentro del rango de entero de 32 bits en PostgreSQL
             num_txt = self.q.lstrip("#")
             if num_txt.isdecimal():
                 num = int(num_txt)
@@ -332,6 +352,7 @@ class MisPedidosView(LoginRequiredMixin, ListView):
         return qs
 
     def get_context_data(self, **kwargs):
+        """Agrega filtros activos y conteos resumen por estado de los pedidos del comprador."""
         contexto = super().get_context_data(**kwargs)
         base = Pedido.objects.filter(comprador=self.request.user)
         contexto["estado_filtro"] = self.estado_filtro
@@ -351,6 +372,7 @@ class PedidoDetalleView(LoginRequiredMixin, DetailView):
     context_object_name = "pedido"
 
     def get_queryset(self):
+        """Restringe los pedidos visibles al comprador autenticado precargando relaciones."""
         return (
             Pedido.objects.filter(comprador=self.request.user)
             .select_related("factura", "empresa")
@@ -358,6 +380,7 @@ class PedidoDetalleView(LoginRequiredMixin, DetailView):
         )
 
     def get_object(self, queryset=None):
+        """Obtiene el pedido y sincroniza el estado de sus pagos con la pasarela si llega ?id=."""
         pedido = super().get_object(queryset)
         compras.actualizar_pagos(pedido, transaccion_id=self.request.GET.get("id", ""))
         return pedido
@@ -369,9 +392,11 @@ class OrdenDetalleView(LoginRequiredMixin, DetailView):
     context_object_name = "orden"
 
     def get_queryset(self):
+        """Restringe las órdenes visibles únicamente al comprador propietario."""
         return Orden.objects.filter(comprador=self.request.user)
 
     def get_context_data(self, **kwargs):
+        """Sincroniza pagos de los pedidos de la orden y los agrupa entre pagados y pendientes."""
         contexto = super().get_context_data(**kwargs)
         pedidos = list(self.object.pedidos.select_related("empresa").prefetch_related("lineas__producto")
                        .order_by("empresa__nombre"))
@@ -392,6 +417,7 @@ class EstadoPedidoView(LoginRequiredMixin, View):
     """La página del pedido lo consulta mientras la persona paga en la otra pestaña."""
 
     def get(self, request, pk):
+        """Actualiza y retorna en JSON el estado actual de compra del pedido consultado."""
         pedido = _mi_pedido(request, pk)
         compras.actualizar_pagos(pedido)
         return JsonResponse({"estado": pedido.estado_compra})
@@ -404,6 +430,7 @@ class PagarPedidoView(LoginRequiredMixin, View):
     http_method_names = ["post"]
 
     def post(self, request, pk):
+        """Verifica pagos previos, crea un nuevo intento y redirige al checkout de Wompi."""
         pedido = _mi_pedido(request, pk)
         compras.actualizar_pagos(pedido, forzar=True)  # evita cobrar dos veces si un intento ya se aprobó
         try:
@@ -427,6 +454,7 @@ class CancelarPedidoView(LoginRequiredMixin, View):
     http_method_names = ["post"]
 
     def post(self, request, pk):
+        """Cancela el pedido del comprador si aún es elegible y libera sus reservas de stock."""
         pedido = _mi_pedido(request, pk)
         try:
             compras.cancelar_pedido(pedido)
@@ -443,6 +471,7 @@ class RenovarReservaView(LoginRequiredMixin, View):
     http_method_names = ["post"]
 
     def post(self, request, pk):
+        """Extiende el tiempo de reserva de inventario del pedido pendiente del usuario."""
         pedido = _mi_pedido(request, pk)
         try:
             compras.renovar_reserva(pedido)
@@ -464,6 +493,7 @@ class ComentarView(View):
     http_method_names = ["post"]
 
     def post(self, request, pk):
+        """Valida autenticación, membresía ajena al negocio y formulario antes de guardar la opinión."""
         from .models import Membresia
 
         producto = get_object_or_404(productos_publicos(), pk=pk)
@@ -476,6 +506,7 @@ class ComentarView(View):
 
         from .models import Membresia
 
+        # Impide auto-calificaciones de integrantes activos de la empresa vendedora
         if Membresia.objects.filter(empresa=producto.empresa, usuario=request.user, activa=True).exists():
             messages.warning(request, "No puedes publicar opiniones en productos de tu propio negocio.")
             return HttpResponseRedirect(f"{volver}#comentarios")
@@ -501,6 +532,7 @@ class EliminarComentarioView(LoginRequiredMixin, View):
     http_method_names = ["post"]
 
     def post(self, request, pk):
+        """Elimina la opinión del usuario autenticado y vuelve a la sección de comentarios."""
         comentario = get_object_or_404(Comentario, pk=pk, autor=request.user)
         producto_id = comentario.producto_id
         comentario.delete()
@@ -512,6 +544,7 @@ class FavoritosListView(LoginRequiredMixin, View):
     """Lista los productos guardados como favoritos por el comprador."""
 
     def get(self, request):
+        """Muestra los productos favoritos activos del comprador ordenados del más reciente al más antiguo."""
         from .models import Favorito
 
         favoritos = (
@@ -528,6 +561,7 @@ class ToggleFavoritoView(LoginRequiredMixin, View):
     http_method_names = ["post"]
 
     def post(self, request, pk):
+        """Alterna el estado de favorito del producto público para el usuario actual."""
         from .models import Favorito
 
         producto = get_object_or_404(productos_publicos(), pk=pk)
@@ -546,6 +580,7 @@ class VolverAComprarView(LoginRequiredMixin, View):
     http_method_names = ["post"]
 
     def post(self, request, pk):
+        """Reagrega al carrito cada producto aún disponible del pedido hasta su stock vigente."""
         pedido = get_object_or_404(Pedido, pk=pk, comprador=request.user)
         detalles = list(pedido.lineas.all())
         disponibles = {
@@ -553,6 +588,7 @@ class VolverAComprarView(LoginRequiredMixin, View):
         }
         agregados = 0
         sin_stock = 0
+        # Limita cada línea al máximo disponible actualmente en catálogo público
         for d in detalles:
             prod = disponibles.get(d.producto_id)
             if not prod or (prod.disponible or 0) <= 0:

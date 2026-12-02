@@ -49,6 +49,7 @@ class FacturaListView(PermisoRequeridoMixin, ListView):
     paginate_by = 20
 
     def get_queryset(self):
+        """Obtiene las facturas de la empresa anotando su estado de pago y aplicando búsqueda."""
         # select_related trae el cliente en la MISMA consulta (evita N+1)
         # pagada y pago_en_proceso se calculan en la misma consulta con EXISTS (no una por fila)
         pagos = Pago.objects.filter(factura=OuterRef("pk"))
@@ -80,6 +81,7 @@ class FacturaListView(PermisoRequeridoMixin, ListView):
         return queryset
 
     def get_context_data(self, **kwargs):
+        """Agrega al contexto el permiso de cobro y el término de búsqueda actual."""
         contexto = super().get_context_data(**kwargs)
         contexto["puede_cobrar"] = self.request.membresia.tiene_permiso("ventas.cobrar")
         contexto["q"] = getattr(self, "q", "")
@@ -94,6 +96,7 @@ class FacturaDetailView(PermisoRequeridoMixin, DetailView):
     context_object_name = "factura"
 
     def get_queryset(self):
+        """Precarga cliente, usuario creador, detalles con producto e intentos de pago."""
         # prefetch_related trae TODAS las líneas con su producto en una sola consulta extra
         return (
             super().get_queryset()
@@ -102,6 +105,7 @@ class FacturaDetailView(PermisoRequeridoMixin, DetailView):
         )
 
     def get_object(self, queryset=None):
+        """Carga la factura y sincroniza pagos pendientes en Wompi antes de mostrarla."""
         factura = super().get_object(queryset)
         if factura.pagos.filter(estado=Pago.Estado.PENDIENTE).exists():
             sincronizar_pendientes(factura)
@@ -109,6 +113,7 @@ class FacturaDetailView(PermisoRequeridoMixin, DetailView):
         return factura
 
     def get_context_data(self, **kwargs):
+        """Añade permisos de operación, asientos contables relacionados y saldo en cuenta 1305."""
         contexto = super().get_context_data(**kwargs)
         membresia = self.request.membresia
         factura = self.object
@@ -142,11 +147,13 @@ class FacturaCreateView(PermisoRequeridoMixin, View):
     template_name = "core/facturas/form.html"
 
     def get(self, request):
+        """Muestra el formulario de cabecera de factura y el formset inicial de líneas."""
         form = FacturaForm(empresa=request.empresa)
         lineas = LineasFacturaFormSet(form_kwargs={"empresa": request.empresa})
         return self.mostrar(form, lineas)
 
     def post(self, request):
+        """Valida cabecera y líneas de la factura y delega su creación al servicio."""
         empresa = request.empresa
         form = FacturaForm(request.POST, empresa=empresa)
         lineas = LineasFacturaFormSet(request.POST, form_kwargs={"empresa": empresa})
@@ -174,6 +181,7 @@ class FacturaCreateView(PermisoRequeridoMixin, View):
         return self.mostrar(form, lineas)
 
     def mostrar(self, form, lineas):
+        """Renderiza la plantilla de creación de factura con ambos formularios."""
         return render(self.request, self.template_name, {"form": form, "lineas": lineas})
 
 
@@ -185,6 +193,7 @@ class FacturaAnularView(PermisoRequeridoMixin, View):
     permiso_requerido = "facturas.anular"
 
     def post(self, request, pk):
+        """Anula la factura solicitada y reporta el resultado al usuario."""
         factura = get_object_or_404(Factura.objects.de_empresa(request.empresa), pk=pk)
         try:
             anular_factura(factura=factura, usuario=request.user)
@@ -200,6 +209,7 @@ class FacturaPDFView(PermisoRequeridoMixin, View):
     permiso_requerido = "ventas.ver"
 
     def get(self, request, pk):
+        """Construye y retorna el PDF de la factura como archivo adjunto."""
         factura = get_object_or_404(
             Factura.objects.de_empresa(request.empresa)
             .select_related("empresa", "cliente")
@@ -218,6 +228,7 @@ class FacturaEmitirDianView(TenantMixin, View):
     http_method_names = ["post"]
 
     def post(self, request, pk):
+        """Verifica permisos de ventas o contabilidad y envía la factura al adaptador DIAN."""
         if not (
             request.membresia
             and (
@@ -245,6 +256,7 @@ class FacturaContabilizarView(TenantMixin, View):
     http_method_names = ["post"]
 
     def post(self, request, pk):
+        """Contabiliza la factura y, si ya está pagada, registra también su comprobante de recaudo."""
         if not (
             request.membresia
             and (
@@ -257,6 +269,7 @@ class FacturaContabilizarView(TenantMixin, View):
         try:
             asiento = contabilizar_factura(factura=factura, usuario=request.user)
             if factura.esta_pagada:
+                # Si la factura ya registra pago aprobado o de caja, genera también el asiento de recaudo
                 pago_wompi = factura.pagos.filter(estado=Pago.Estado.APROBADO).first()
                 ref_pago = pago_wompi.referencia if pago_wompi else ("POS" if factura.pagos_caja.exists() else "PAGO")
                 asiento_rec = contabilizar_recaudo_factura(
@@ -283,6 +296,7 @@ class FacturaCobrarView(PermisoRequeridoMixin, View):
     permiso_requerido = "ventas.cobrar"
 
     def post(self, request, pk):
+        """Sincroniza pagos previos, crea un nuevo intento y redirige al checkout o simulador."""
         factura = get_object_or_404(Factura.objects.de_empresa(request.empresa), pk=pk)
         sincronizar_pendientes(factura, forzar=True)  # evita cobrar dos veces si un intento ya se aprobó
         try:
@@ -304,6 +318,7 @@ class PagoResultadoView(PermisoRequeridoMixin, View):
     permiso_requerido = "ventas.ver"
 
     def get(self, request, pk):
+        """Consulta el estado del pago contra la pasarela real si aplica y muestra el resultado."""
         pago = get_object_or_404(
             Pago.objects.de_empresa(request.empresa).select_related("factura"), pk=pk
         )
@@ -323,11 +338,13 @@ class PagoSimuladorView(PermisoRequeridoMixin, View):
     RESULTADOS = {"APPROVED", "DECLINED", "ERROR"}
 
     def dispatch(self, request, *args, **kwargs):
+        """Restringe el simulador exclusivamente a entornos con pasarela simulada activa."""
         if not pasarela_simulada():
             raise Http404
         return super().dispatch(request, *args, **kwargs)
 
     def obtener_pago(self, request, pk):
+        """Obtiene el intento de pago pendiente asociado a una factura de la empresa."""
         return get_object_or_404(
             Pago.objects.de_empresa(request.empresa).select_related("factura"),
             pk=pk,
@@ -336,10 +353,12 @@ class PagoSimuladorView(PermisoRequeridoMixin, View):
         )
 
     def get(self, request, pk):
+        """Muestra la pantalla de simulación de respuesta de pago."""
         pago = self.obtener_pago(request, pk)
         return render(request, "core/pagos/simulador.html", {"pago": pago})
 
     def post(self, request, pk):
+        """Genera un evento simulado firmado y aplica la transición de estado al pago."""
         pago = self.obtener_pago(request, pk)
         resultado = request.POST.get("resultado")
         if resultado not in self.RESULTADOS:
@@ -361,6 +380,7 @@ class WompiWebhookNegocioView(View):
     http_method_names = ["post"]
 
     def post(self, request, empresa_id):
+        """Valida el payload, firma criptográfica y transacción real en Wompi antes de aplicarla."""
         from .pagos import consultar_transaccion
         from .pasarelas import PasarelaNoDisponible, credenciales_pago
 
@@ -405,4 +425,5 @@ class WompiWebhookView(WompiWebhookNegocioView):
     """Solo avisos históricos: usa la instantánea cifrada, nunca las llaves de .env."""
 
     def post(self, request):
+        """Delega el procesamiento de webhooks globales sin empresa_id en la ruta."""
         return super().post(request, empresa_id=None)

@@ -2,6 +2,10 @@
    Se abre con Ctrl+K / Cmd+K, con "/" o al tocar el buscador de la barra. Los comandos vienen del HTML
    (#paleta-comandos), ya filtrados por permisos en el servidor. Archivo externo: la CSP no permite scripts
    en línea. Sin JavaScript, el buscador de la barra sigue buscando productos como antes. */
+
+/**
+ * Inicializa la paleta de comandos global a partir de la lista #paleta-comandos del DOM.
+ */
 (function () {
   var fuente = document.getElementById("paleta-comandos");
   if (!fuente) return;
@@ -10,10 +14,16 @@
   var MAX_RECIENTES = 5;
   var ORDEN_GRUPOS = ["Recientes", "Resultados", "Crear", "Ir a", "Buscar", "Preferencias"];
 
+  /**
+   * Normaliza un texto eliminando diacríticos y pasando a minúsculas para búsquedas tolerantes.
+   * @param {string} texto - Cadena original.
+   * @returns {string} Texto normalizado sin tildes ni espacios extremos.
+   */
   function normalizar(texto) {
     return (texto || "").toString().normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
   }
 
+  // Extrae los comandos autorizados por el servidor y construye su índice de búsqueda
   var comandos = Array.prototype.map.call(fuente.querySelectorAll("li"), function (li, i) {
     var etiqueta = li.textContent.trim();
     return {
@@ -51,9 +61,18 @@
   var focoAnterior = null;
 
   // ---------- Recientes ----------
+  /**
+   * Lee desde localStorage la lista de accesos recientes de la paleta.
+   * @returns {Array<{url: string, etiqueta: string}>} Comandos visitados recientemente.
+   */
   function leerRecientes() {
     try { return JSON.parse(localStorage.getItem(CLAVE_RECIENTES) || "[]"); } catch (e) { return []; }
   }
+
+  /**
+   * Registra un comando navegado en el historial reciente (hasta MAX_RECIENTES elementos).
+   * @param {Object} cmd - Objeto de comando ejecutado.
+   */
   function guardarReciente(cmd) {
     if (!cmd.url) return;
     try {
@@ -64,6 +83,13 @@
   }
 
   // ---------- Búsqueda ----------
+  /**
+   * Calcula la relevancia de un comando frente a las palabras de búsqueda.
+   * @param {Object} cmd - Comando evaluado.
+   * @param {string[]} palabras - Palabras normalizadas de la consulta.
+   * @param {string} consulta - Consulta completa normalizada.
+   * @returns {number} Puntaje (3 prefijo, 2 subcadena en etiqueta, 1 coincidencia en índice, -1 sin coincidencia).
+   */
   function puntaje(cmd, palabras, consulta) {
     for (var i = 0; i < palabras.length; i++) {
       if (cmd.indice.indexOf(palabras[i]) === -1) return -1;   // todas las palabras deben aparecer
@@ -73,10 +99,16 @@
     return 1;
   }
 
+  /**
+   * Calcula los resultados a mostrar según el texto ingresado o devuelve recientes y secciones si está vacío.
+   * @param {string} texto - Texto actual en el campo de búsqueda.
+   * @returns {Array<Object>} Lista de elementos listos para renderizar.
+   */
   function calcular(texto) {
     var consulta = normalizar(texto);
     var navegables = comandos.filter(function (c) { return !c.buscar; });
     if (!consulta) {
+      // Sin consulta: antepone los comandos recientes que aún existen en el catálogo permitido
       var vistos = {};
       var recientes = leerRecientes()
         .map(function (r) {
@@ -86,6 +118,7 @@
         .filter(function (r) { return r && !vistos[r.cmd.url] && (vistos[r.cmd.url] = true); });
       return recientes.concat(navegables.map(function (c) { return { cmd: c, grupo: c.grupo }; }));
     }
+    // Con consulta: ordena comandos por puntaje y añade búsquedas dinámicas con parámetro ?q=
     var palabras = consulta.split(/\s+/);
     var encontrados = navegables
       .map(function (c) { return { cmd: c, grupo: "Resultados", p: puntaje(c, palabras, consulta) }; })
@@ -103,6 +136,9 @@
     return encontrados.concat(busquedas);
   }
 
+  /**
+   * Renderiza la lista agrupada de resultados en el diálogo de la paleta.
+   */
   function pintar() {
     resultados = calcular(entrada.value);
     if (!entrada.value.trim()) {
@@ -140,6 +176,9 @@
     marcar();
   }
 
+  /**
+   * Resalta visualmente la opción activa y sincroniza aria-activedescendant.
+   */
   function marcar() {
     lista.querySelectorAll(".paleta-item").forEach(function (li) {
       var sel = Number(li.dataset.indice) === activo;
@@ -152,6 +191,10 @@
     });
   }
 
+  /**
+   * Ejecuta el comando seleccionado: dispara acción especial o navega a su URL.
+   * @param {Object} r - Resultado seleccionado de la paleta.
+   */
   function ejecutar(r) {
     if (!r) return;
     if (r.cmd.accion === "tema") {
@@ -166,6 +209,10 @@
   }
 
   // ---------- Abrir / cerrar ----------
+  /**
+   * Muestra la paleta modal, conserva el foco previo y enfoca el campo de búsqueda.
+   * @param {string} [textoInicial] - Texto opcional para precargar la búsqueda.
+   */
   function abrir(textoInicial) {
     if (!fondo.hidden) return;
     focoAnterior = document.activeElement;
@@ -175,6 +222,10 @@
     pintar();
     entrada.focus();
   }
+
+  /**
+   * Oculta la paleta modal y restaura el foco al elemento previo cuando corresponde.
+   */
   function cerrar() {
     if (fondo.hidden) return;
     entrada.blur();                       // que el foco no se quede en un campo oculto
@@ -183,7 +234,15 @@
     if (focoAnterior && focoAnterior.focus && !focoAnterior.hasAttribute("data-paleta-abrir")) focoAnterior.focus();
   }
 
+  /**
+   * Actualiza los resultados cada vez que cambia el texto del buscador de la paleta.
+   */
   entrada.addEventListener("input", pintar);
+
+  /**
+   * Permite navegar, ejecutar o cerrar la paleta mediante teclado dentro del input.
+   * @param {KeyboardEvent} ev - Evento de teclado.
+   */
   entrada.addEventListener("keydown", function (ev) {
     if (ev.key === "ArrowDown") { ev.preventDefault(); activo = Math.min(activo + 1, resultados.length - 1); marcar(); }
     else if (ev.key === "ArrowUp") { ev.preventDefault(); activo = Math.max(activo - 1, 0); marcar(); }
@@ -191,16 +250,35 @@
     else if (ev.key === "Escape") { ev.preventDefault(); cerrar(); }
     else if (ev.key === "Tab") { ev.preventDefault(); }          // el foco se queda en la paleta
   });
+
+  /**
+   * Sincroniza el elemento activo al pasar el puntero sobre la lista de opciones.
+   * @param {MouseEvent} ev - Evento de movimiento del ratón.
+   */
   lista.addEventListener("mousemove", function (ev) {
     var li = ev.target.closest(".paleta-item");
     if (li && Number(li.dataset.indice) !== activo) { activo = Number(li.dataset.indice); marcar(); }
   });
+
+  /**
+   * Ejecuta la opción pulsada con el ratón.
+   * @param {MouseEvent} ev - Evento de clic en la lista.
+   */
   lista.addEventListener("click", function (ev) {
     var li = ev.target.closest(".paleta-item");
     if (li) ejecutar(resultados[Number(li.dataset.indice)]);
   });
+
+  /**
+   * Cierra la paleta si el usuario hace clic sobre el fondo oscuro exterior.
+   * @param {MouseEvent} ev - Evento mousedown en el overlay.
+   */
   fondo.addEventListener("mousedown", function (ev) { if (ev.target === fondo) cerrar(); });
 
+  /**
+   * Atajos globales de teclado: Ctrl/Cmd+K alterna la paleta y "/" la abre si no se está editando texto.
+   * @param {KeyboardEvent} ev - Evento de teclado global.
+   */
   document.addEventListener("keydown", function (ev) {
     var escribiendo = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || document.activeElement.isContentEditable;
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "k") {
@@ -213,7 +291,14 @@
   });
 
   // El buscador de la barra abre la paleta (conserva lo que ya se haya escrito)
+  /**
+   * Conecta los disparadores de la barra superior para abrir la paleta al enfocar o hacer clic.
+   */
   document.querySelectorAll("[data-paleta-abrir]").forEach(function (disparador) {
+    /**
+     * Abre la paleta preservando el valor escrito en el disparador y retira el foco de este.
+     * @param {Event} ev - Evento focus o click del disparador.
+     */
     function desdeDisparador(ev) {
       ev.preventDefault();
       abrir(disparador.value || "");

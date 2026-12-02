@@ -1,9 +1,9 @@
 """
-ASGI config for intersoft project.
+Configuración ASGI del proyecto InterSoft.
 
-It exposes the ASGI callable as a module-level variable named ``application``.
+Expone el objeto invocable ASGI en la variable de módulo ``application``.
 
-For more information on this file, see
+Para más información sobre este archivo, consulta:
 https://docs.djangoproject.com/en/6.1/howto/deployment/asgi/
 """
 
@@ -11,6 +11,7 @@ import os
 
 from django.core.asgi import get_asgi_application
 
+# Selecciona el módulo de configuración principal si no viene definido en el entorno
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'intersoft.settings')
 
 application = get_asgi_application()

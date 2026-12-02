@@ -96,6 +96,7 @@ def existencias_por_producto(bodega, productos):
 
 
 def existencia(producto, bodega) -> int:
+    """Devuelve las unidades disponibles de un producto específico en la bodega indicada."""
     return existencias_por_producto(bodega, [producto])[producto.pk]
 
 
@@ -106,6 +107,7 @@ def mover(*, producto, bodega, variacion, error=None):
 
     if variacion == 0:
         return
+    # Reconcilia diferencias previas antes de bloquear y actualizar la fila de Existencia
     cuadrar(producto)
     fila, _ = Existencia.objects.get_or_create(
         empresa_id=producto.empresa_id, bodega=bodega, producto=producto, defaults={"cantidad": 0}
@@ -118,6 +120,7 @@ def mover(*, producto, bodega, variacion, error=None):
             f"Stock insuficiente de {producto.nombre} en {bodega.nombre}: hay {fila.cantidad}, "
             f"se piden {-variacion}."
         )
+    # Actualización atómica en BD para mantener la invariante entre Existencia y Producto.stock
     Existencia.objects.filter(pk=fila.pk).update(cantidad=F("cantidad") + variacion)
     Producto.objects.filter(pk=producto.pk).update(stock=F("stock") + variacion)
 
@@ -133,10 +136,12 @@ def trasladar(*, empresa, producto, origen, destino, cantidad, usuario):
     destino = validar_bodega(empresa, destino)
     if origen.pk == destino.pk:
         raise ValueError("El origen y el destino deben ser bodegas distintas.")
+    # Bloquea el producto primero respetando la jerarquía de locks del módulo
     producto = Producto.objects.select_for_update().get(pk=producto.pk, empresa=empresa)
     referencia = f"Traslado {origen.nombre} → {destino.nombre}"[:60]
     mover(producto=producto, bodega=origen, variacion=-cantidad)
     mover(producto=producto, bodega=destino, variacion=cantidad)
+    # Registra ambos movimientos en el kardex con la misma referencia trazable
     for bodega, tipo in ((origen, MovimientoInventario.Tipo.SALIDA), (destino, MovimientoInventario.Tipo.ENTRADA)):
         MovimientoInventario.objects.create(
             empresa=empresa, producto=producto, bodega=bodega, tipo=tipo, cantidad=cantidad,
@@ -183,6 +188,7 @@ def guardar_bodega(*, empresa, bodega=None, nombre, direccion="", es_principal=F
         bodega = Bodega(empresa=empresa)
     elif bodega.empresa_id != empresa.pk:
         raise OperacionBodega("La bodega no pertenece a este negocio.")
+    # Valida que no exista duplicado de nombre ni se deje el negocio sin roles críticos
     if Bodega.objects.filter(empresa=empresa, nombre__iexact=nombre.strip()).exclude(pk=bodega.pk).exists():
         raise OperacionBodega(f"Ya existe una bodega llamada {nombre.strip()}.")
     if not nueva and bodega.es_principal and not es_principal:
@@ -208,6 +214,7 @@ def desactivar_bodega(*, empresa, bodega):
     from .models import TurnoCaja
 
     bodega = Bodega.objects.select_for_update().get(pk=bodega.pk, empresa=empresa)
+    # Impide desactivar sedes operativas clave, con stock o con turnos POS abiertos
     if bodega.es_principal or bodega.vende_en_linea:
         raise OperacionBodega("La bodega Principal y la de venta en línea no se pueden desactivar.")
     if Existencia.objects.filter(bodega=bodega, cantidad__gt=0).exists():
@@ -270,6 +277,7 @@ def confirmar_traslado(*, empresa, pk, usuario):
         .select_related("producto", "origen", "destino")
         .get(pk=pk, empresa=empresa)
     )
+    # Idempotencia: si ya fue recibido, retorna sin duplicar entradas
     if traslado.estado == TrasladoBodega.Estado.RECIBIDO:
         return traslado
     if traslado.estado != TrasladoBodega.Estado.ENVIADO:
@@ -314,6 +322,7 @@ def aplicar_conteo_fisico(*, empresa, bodega, conteos: dict, usuario, observacio
         aplicado_en=timezone.now(),
     )
 
+    # Orden determinista por PK para evitar deadlocks cuando hay conteos concurrentes
     productos = list(
         Producto.objects.filter(empresa=empresa, activo=True, pk__in=list(conteos_str.keys())).order_by("pk")
     )
@@ -330,6 +339,7 @@ def aplicar_conteo_fisico(*, empresa, bodega, conteos: dict, usuario, observacio
             stock_contado=stock_contado,
             diferencia=diferencia,
         )
+        # Solo genera ajuste en kardex cuando el conteo físico difiere del sistema
         if diferencia != 0:
             registrar_movimiento(
                 empresa=empresa,

@@ -20,6 +20,7 @@ class TenantQuerySet(models.QuerySet):
     """Consultas reutilizables para modelos que pertenecen a una empresa."""
 
     def de_empresa(self, empresa):
+        """Filtra los registros pertenecientes a la empresa indicada."""
         return self.filter(empresa=empresa)
 
 

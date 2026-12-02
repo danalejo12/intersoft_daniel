@@ -25,6 +25,7 @@ class OperacionNoPermitida(Exception):
 
 
 def _nuevo_vencimiento():
+    """Calcula la fecha límite de reserva de stock para un pedido nuevo o renovado."""
     return timezone.now() + timedelta(minutes=settings.PEDIDO_MINUTOS_RESERVA)
 
 
@@ -37,6 +38,7 @@ def calcular_costo_envio(*, negocio, total_productos, peso_total_gramos=0):
         return Decimal("0.00")
     if gratis_desde > 0 and total_productos >= gratis_desde:
         return Decimal("0.00")
+    # Redondea el peso hacia arriba en kilogramos enteros (fracción cuenta como kilo adicional)
     peso = max(int(peso_total_gramos or 0), 0)
     kilos = Decimal((peso + 999) // 1000) if peso > 0 else Decimal("0")
     return (base + por_kg * kilos).quantize(CENTAVOS)
@@ -71,6 +73,7 @@ def crear_pedido(*, usuario, negocio, lineas, datos, codigo_cupon=""):
     except PasarelaNoDisponible as error:
         raise PagoNoPermitido(str(error)) from None
 
+    # Valida límites de pedidos pendientes activos por comprador para evitar acaparamiento de stock
     max_pendientes = getattr(settings, "PEDIDO_MAX_PENDIENTES_POR_COMPRADOR", 5)
     if max_pendientes > 0:
         pendientes_activos = Pedido.objects.filter(
@@ -106,6 +109,7 @@ def crear_pedido(*, usuario, negocio, lineas, datos, codigo_cupon=""):
     subtotal_redondeado = subtotal.quantize(CENTAVOS)
     total_productos = (subtotal_redondeado + iva).quantize(CENTAVOS)
 
+    # Si hay cupón, bloquea su fila para validar y descontar usos de forma segura bajo concurrencia
     cupon_aplicado = None
     descuento = Decimal("0.00")
     codigo_limpio = (codigo_cupon or "").strip().upper()
@@ -123,6 +127,7 @@ def crear_pedido(*, usuario, negocio, lineas, datos, codigo_cupon=""):
             raise OperacionNoPermitida(str(error)) from None
         descuento = cupon_aplicado.calcular_descuento(total_productos)
 
+    # Calcula envío sobre el neto con descuento y exige el monto mínimo cobrable de pasarela
     total_productos_neto = max(total_productos - descuento, Decimal("0.00")).quantize(CENTAVOS)
     costo_envio = calcular_costo_envio(
         negocio=negocio,
@@ -285,6 +290,7 @@ def renovar_reserva(pedido):
 
 
 def compro_el_producto(usuario, producto):
+    """Indica si el usuario tiene al menos un pedido pagado que incluya este producto."""
     return DetallePedido.objects.filter(
         producto=producto,
         pedido__comprador=usuario,

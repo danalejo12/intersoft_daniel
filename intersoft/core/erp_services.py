@@ -33,6 +33,7 @@ def bloquear(modelo, empresa, pk):
 def recibir_compra(*, empresa, pk, usuario):
     """Recibe una compra: entra la mercancía a la bodega, calcula totales y crea la cuenta por pagar."""
     compra = bloquear(Compra, empresa, pk)
+    # Idempotencia: si la compra ya fue recibida, evita duplicar movimientos ni cartera
     if compra.recibida:
         return compra
     lineas = list(compra.lineas.select_related("producto"))
@@ -42,6 +43,7 @@ def recibir_compra(*, empresa, pk, usuario):
     from .bodegas import bodega_principal
 
     bodega_destino = compra.bodega or bodega_principal(empresa)
+    # Valida cada línea, acumula totales y registra entradas de inventario en kardex
     for linea in lineas:
         linea.full_clean()
         subtotal += linea.costo * linea.cantidad
@@ -56,6 +58,7 @@ def recibir_compra(*, empresa, pk, usuario):
     compra.total = subtotal + iva
     compra.recibida = True
     guardar(compra)
+    # Genera la cuenta por pagar en cartera cuando el total es positivo
     if compra.total > 0:
         guardar(CuentaCartera(empresa=empresa, tipo="pagar", tercero=compra.proveedor.nombre,
                              concepto=f"Compra {compra.referencia}", total=compra.total,
@@ -70,6 +73,7 @@ def registrar_tesoreria(*, empresa, usuario, cuenta, monto, tipo, concepto, fech
     ya creado (idempotente) y falla si se reutiliza con otros datos.
     """
     cuenta = bloquear(CuentaTesoreria, empresa, cuenta.pk)
+    # Verifica idempotencia por clave de operación y rechaza reutilización con parámetros distintos
     anterior = MovimientoTesoreria.objects.filter(operacion=operacion).first()
     if anterior:
         if (anterior.empresa_id != empresa.pk or anterior.cuenta_id != cuenta.pk
@@ -83,6 +87,7 @@ def registrar_tesoreria(*, empresa, usuario, cuenta, monto, tipo, concepto, fech
         raise ValidationError("La cuenta de tesorería está inactiva.")
     if monto <= 0:
         raise ValidationError("El monto debe ser mayor que cero.")
+    # Si abona a una cuenta de cartera, valida correspondencia ingreso/cobrar o egreso/pagar
     if cartera:
         cartera = bloquear(CuentaCartera, empresa, cartera.pk)
         if monto > cartera.saldo:
@@ -139,6 +144,7 @@ def aprobar_nomina(*, empresa, pk):
         return nomina
     if not nomina.empleado.activo:
         raise ValidationError("El empleado está inactivo.")
+    # Verifica que no exista otra liquidación aprobada que traslape fechas para el mismo empleado
     if LiquidacionNomina.objects.filter(empresa=empresa, empleado=nomina.empleado, aprobada=True,
                                        desde__lte=nomina.hasta, hasta__gte=nomina.desde).exclude(pk=pk).exists():
         raise ValidationError("El empleado ya tiene una liquidación aprobada que cruza este período.")
@@ -162,6 +168,7 @@ def completar_produccion(*, empresa, pk, usuario):
         raise ValidationError("Agrega los insumos antes de completar la producción.")
     if not orden.producto.activo:
         raise ValidationError("El producto terminado está inactivo.")
+    # Descuenta primero cada insumo y luego registra la entrada del producto terminado
     for insumo in insumos:
         insumo.full_clean()
         if insumo.producto_id == orden.producto_id:
@@ -179,6 +186,7 @@ def completar_produccion(*, empresa, pk, usuario):
 @transaction.atomic
 def reservar_cita(cita):
     """Agenda una cita: calcula su fin y total, y evita cruces de horario del profesional."""
+    # Bloquea al empleado para serializar reservas simultáneas en su agenda
     bloquear(Empleado, cita.empresa, cita.empleado_id)
     if not cita.empleado.activo or not cita.servicio.activo or not cita.cliente.activo:
         raise ValidationError("El cliente, profesional y servicio deben estar activos.")

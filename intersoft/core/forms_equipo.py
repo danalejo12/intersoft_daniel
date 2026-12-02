@@ -28,6 +28,7 @@ class RolForm(forms.ModelForm):
         }
 
     def __init__(self, *args, empresa, **kwargs):
+        """Sincroniza el catálogo de permisos, vincula la empresa y ordena las opciones de permisos."""
         sincronizar_catalogo_permisos()
         super().__init__(*args, **kwargs)
         self.empresa = empresa
@@ -35,6 +36,7 @@ class RolForm(forms.ModelForm):
         self.fields["permisos"].queryset = Permiso.objects.all().order_by("codigo")
 
     def clean_nombre(self):
+        """Valida que no exista otro rol con el mismo nombre en la empresa."""
         nombre = self.cleaned_data["nombre"].strip()
         if (
             Rol.objects.filter(empresa=self.empresa, nombre__iexact=nombre)
@@ -45,6 +47,7 @@ class RolForm(forms.ModelForm):
         return nombre
 
     def clean(self):
+        """Impide retirar el rol de administrador si dejaría a la empresa sin administradores activos."""
         datos = super().clean()
         es_admin = datos.get("es_admin", False)
         if self.instance.pk and self.instance.es_admin and not es_admin:
@@ -54,6 +57,7 @@ class RolForm(forms.ModelForm):
                 .exclude(rol=self.instance)
                 .exists()
             )
+            # Evita bloquear el panel dejando la empresa sin ningún miembro administrador activo
             if tiene_miembros_activos and not otros_admins:
                 raise ValidationError(
                     "No puedes quitar el acceso de administrador al único rol con administradores activos."
@@ -106,18 +110,21 @@ class MiembroCrearForm(forms.Form):
     )
 
     def __init__(self, *args, empresa, **kwargs):
+        """Inicializa el formulario cargando los roles disponibles en la empresa activa."""
         super().__init__(*args, **kwargs)
         self.empresa = empresa
         self.usuario_existente = None
         self.fields["rol"].queryset = Rol.objects.de_empresa(empresa).order_by("-es_admin", "nombre")
 
     def clean_email(self):
+        """Normaliza el correo y verifica que no pertenezca ya al equipo del negocio."""
         correo = self.cleaned_data["email"].strip().lower()
         if Membresia.objects.filter(empresa=self.empresa, usuario__email__iexact=correo).exists():
             raise ValidationError("Esta persona ya hace parte del equipo de tu negocio.")
         return correo
 
     def clean(self):
+        """Valida la pertenencia del rol y exige datos personales y contraseña si la cuenta es nueva."""
         datos = super().clean()
         correo = datos.get("email")
         rol = datos.get("rol")
@@ -178,11 +185,13 @@ class MiembroEditarForm(forms.ModelForm):
         }
 
     def __init__(self, *args, empresa, **kwargs):
+        """Filtra los roles seleccionables a los pertenecientes a la empresa activa."""
         super().__init__(*args, **kwargs)
         self.empresa = empresa
         self.fields["rol"].queryset = Rol.objects.de_empresa(empresa).order_by("-es_admin", "nombre")
 
     def clean(self):
+        """Valida que el rol pertenezca a la empresa y garantiza al menos un administrador activo."""
         datos = super().clean()
         rol = datos.get("rol")
         activa = datos.get("activa", False)
@@ -191,6 +200,7 @@ class MiembroEditarForm(forms.ModelForm):
             self.add_error("rol", "El rol seleccionado no pertenece a esta empresa.")
             return datos
 
+        # Verifica si el miembro actual es administrador y si el cambio lo retiraría de ese rol
         era_admin_activo = bool(
             self.instance.pk and self.instance.activa and self.instance.rol.es_admin
         )

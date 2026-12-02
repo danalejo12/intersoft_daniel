@@ -11,5 +11,6 @@ class Command(BaseCommand):
     help = "Escala a Intersoft las PQRS de compradores vencidas sin respuesta del negocio."
 
     def handle(self, *args, **options):
+        """Ejecuta el escalamiento de PQRS vencidas e imprime el total procesado."""
         escaladas = escalar_pqrs_vencidas()
         self.stdout.write(f"Escalada(s): {escaladas} PQRS.")

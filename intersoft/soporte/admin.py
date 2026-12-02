@@ -10,6 +10,7 @@ class ErrorRegistradoAdmin(admin.ModelAdmin):
     list_display = ("tipo_excepcion", "archivo", "linea", "estado", "contador", "ultima_vez")
     list_filter = ("estado", "tipo_excepcion")
     search_fields = ("tipo_excepcion", "archivo", "url", "mensaje")
+    # Campos autogenerados por el capturador de excepciones; solo lectura para preservar evidencia.
     readonly_fields = ("huella", "traza", "primera_vez", "ultima_vez", "contador")
 
 

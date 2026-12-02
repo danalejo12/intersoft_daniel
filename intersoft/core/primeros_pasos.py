@@ -17,12 +17,14 @@ class Paso:
 
 
 def _cobros_activos(empresa) -> bool:
+    """Indica si el negocio ya tiene habilitada la compra en línea con pasarela verificada."""
     return empresa.compra_en_linea
 
 
 def pasos_del_negocio(empresa, usuario) -> list[Paso]:
     """Pasos de la guía de inicio del negocio y si cada uno ya está hecho."""
     productos = Producto.objects.de_empresa(empresa).filter(activo=True)
+    # Datos fiscales y de contacto mínimos requeridos para vender públicamente
     perfil_completo = all([empresa.nit, empresa.direccion, empresa.telefono, empresa.email])
     vendio = (
         Factura.objects.de_empresa(empresa).exclude(estado=Factura.Estado.ANULADA).exists()

@@ -17,7 +17,8 @@ from .base import ModeloTenant
 
 
 def importe(validators=None, **kwargs):
-    """Dinero del ERP: no negativo y, si se indica, con los validadores extra (por ejemplo un máximo)."""
+    """Campo decimal no negativo para montos monetarios (14 dígitos, 2 decimales); `validators`
+    reemplaza el mínimo por defecto (por ejemplo, para agregar un máximo)."""
     return models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0"),
                                validators=validators or [MinValueValidator(0)], **kwargs)
 
@@ -29,7 +30,9 @@ class RegistroERP(ModeloTenant):
         ordering = ["-creado_en"]
 
     def clean(self):
+        """Valida que todas las relaciones del documento pertenezcan a la misma empresa."""
         super().clean()
+        # Evita cruzar registros de distintos negocios mediante claves foráneas.
         for campo_modelo in self._meta.fields:
             if campo_modelo.is_relation and campo_modelo.name != "empresa" and getattr(self, campo_modelo.attname):
                 relacionado = getattr(self, campo_modelo.name)
@@ -51,6 +54,7 @@ class Proveedor(RegistroERP):
         constraints = [models.UniqueConstraint(fields=["empresa", "documento"], name="uq_proveedor_documento")]
 
     def __str__(self):
+        """Representación legible del proveedor por su nombre."""
         return self.nombre
 
 
@@ -84,6 +88,7 @@ class Compra(RegistroERP):
             raise ValidationError({"vencimiento": "La fecha de vencimiento no puede ser anterior a la fecha de compra."})
 
     def __str__(self):
+        """Representación legible de la compra con referencia y proveedor."""
         return f"Compra {self.referencia} · {self.proveedor}"
 
 
@@ -110,6 +115,7 @@ class CuentaTesoreria(RegistroERP):
         constraints = [models.UniqueConstraint(fields=["empresa", "nombre"], name="uq_tesoreria_nombre")]
 
     def __str__(self):
+        """Representación legible de la cuenta de tesorería por su nombre."""
         return self.nombre
 
 
@@ -130,6 +136,7 @@ class CuentaCartera(RegistroERP):
 
     @property
     def saldo(self):
+        """Saldo pendiente de la cuenta por cobrar o por pagar."""
         return self.total - self.abonado
 
     @property
@@ -140,6 +147,7 @@ class CuentaCartera(RegistroERP):
         return "Vencida" if self.vencimiento < timezone.localdate() else "Pendiente"
 
     def __str__(self):
+        """Representación legible de la cuenta de cartera con tercero y concepto."""
         return f"{self.tercero} · {self.concepto}"
 
 
@@ -174,6 +182,7 @@ class CuentaContable(RegistroERP):
         constraints = [models.UniqueConstraint(fields=["empresa", "codigo"], name="uq_contable_codigo")]
 
     def __str__(self):
+        """Representación legible de la cuenta contable con código y nombre."""
         return f"{self.codigo} · {self.nombre}"
 
 
@@ -186,6 +195,7 @@ class AsientoContable(RegistroERP):
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
 
     def __str__(self):
+        """Representación legible del asiento contable por su concepto."""
         return self.concepto
 
 
@@ -200,9 +210,11 @@ class LineaAsiento(RegistroERP):
         constraints = [models.CheckConstraint(condition=(Q(debito__gt=0) & Q(credito=0)) | (Q(credito__gt=0) & Q(debito=0)), name="ck_asiento_un_lado")]
 
     def clean(self):
+        """Exige que la línea tenga valor positivo exclusivamente en débito o en crédito."""
         super().clean()
         debito = self.debito or Decimal("0")
         credito = self.credito or Decimal("0")
+        # Regla contable de partida doble por línea: nunca ambos positivos ni ambos en cero.
         if (debito > 0 and credito > 0) or (debito <= 0 and credito <= 0):
             raise ValidationError("Cada línea debe tener un valor mayor que cero en débito o en crédito, pero no en ambos.")
 
@@ -224,6 +236,7 @@ class Empleado(RegistroERP):
         ]
 
     def __str__(self):
+        """Representación legible del empleado por su nombre."""
         return self.nombre
 
 
@@ -249,6 +262,7 @@ class LiquidacionNomina(RegistroERP):
         constraints = [models.CheckConstraint(condition=Q(hasta__gte=models.F("desde")) & Q(neto__gte=0), name="ck_nomina_periodo_neto")]
 
     def clean(self):
+        """Valida las fechas del período y calcula el neto a pagar verificando que sea positivo."""
         super().clean()
         if self.desde and self.hasta and self.hasta < self.desde:
             raise ValidationError({"hasta": "La fecha final del período no puede ser anterior a la inicial."})
@@ -258,12 +272,14 @@ class LiquidacionNomina(RegistroERP):
             self.auxilio_transporte = Decimal("0")
         auxilio = self.auxilio_transporte
         deducciones = self.deducciones if self.deducciones is not None else Decimal("0")
+        # El neto consolidado se recalcula aquí para mantener coherencia antes de guardar.
         self.neto = base + adicionales + auxilio - deducciones
         if self.neto <= 0:
             raise ValidationError(
                 "El neto a pagar (base + adicionales + auxilio de transporte − deducciones) debe ser mayor que cero.")
 
     def __str__(self):
+        """Representación legible de la liquidación con empleado y período."""
         return f"{self.empleado} · {self.desde} / {self.hasta}"
 
 
@@ -279,6 +295,7 @@ class OrdenProduccion(RegistroERP):
         constraints = [models.CheckConstraint(condition=Q(cantidad__gt=0), name="ck_produccion_cantidad")]
 
     def __str__(self):
+        """Representación legible de la orden de producción con producto y cantidad."""
         return f"{self.producto} × {self.cantidad}"
 
 
@@ -292,6 +309,7 @@ class InsumoProduccion(RegistroERP):
         constraints = [models.UniqueConstraint(fields=["orden", "producto"], name="uq_produccion_insumo"), models.CheckConstraint(condition=Q(cantidad__gt=0), name="ck_insumo_cantidad")]
 
     def clean(self):
+        """Impide que el producto terminado figure como insumo de su propia orden."""
         super().clean()
         if self.orden_id and self.producto_id and self.orden.producto_id == self.producto_id:
             raise ValidationError("El producto terminado no puede ser su propio insumo.")
@@ -310,6 +328,7 @@ class Servicio(RegistroERP):
         constraints = [models.CheckConstraint(condition=Q(precio__gte=0) & Q(duracion_minutos__gt=0) & Q(iva_porcentaje__gte=0) & Q(iva_porcentaje__lte=100), name="ck_servicio_valores")]
 
     def __str__(self):
+        """Representación legible del servicio por su nombre."""
         return self.nombre
 
 
@@ -330,4 +349,5 @@ class Cita(RegistroERP):
         constraints = [models.CheckConstraint(condition=Q(fin__gt=models.F("inicio")), name="ck_cita_horario")]
 
     def __str__(self):
+        """Representación legible de la cita con cliente y servicio."""
         return f"{self.cliente} · {self.servicio}"

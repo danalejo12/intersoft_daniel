@@ -31,6 +31,7 @@ class Tarea:
     argumentos: tuple = ()
 
 
+# Registro declarativo de tareas programadas y su frecuencia mínima entre ejecuciones
 TAREAS = (
     Tarea("liberar_reservas", "liberar_pedidos_vencidos", timedelta(minutes=5),
           "Vence pedidos sin pagar y devuelve su stock."),
@@ -50,6 +51,7 @@ TAREAS = (
 def _reclamar(tarea, ahora):
     """True si esta ejecución ganó el turno de la tarea (y ya quedó marcada)."""
     EjecucionTarea.objects.get_or_create(nombre=tarea.nombre)
+    # UPDATE atómico condicional: solo una instancia reclama la ejecución si ya venció su intervalo
     return bool(
         EjecucionTarea.objects
         .filter(nombre=tarea.nombre)
@@ -82,11 +84,13 @@ def ejecutar_pendientes(*, forzar=False, solo=None):
             fila.fallos_seguidos += 1
             fila.ejecuciones += 1
             fila.save(update_fields=["ultimo_error", "fallos_seguidos", "ejecuciones", "actualizado_en"])
+            # Escala a CRITICAL al alcanzar tres fallos consecutivos sin recuperación
             if fila.fallos_seguidos == 3:
                 logger.critical("La tarea periódica %s lleva 3 fallos seguidos: %s", tarea.nombre, fila.ultimo_error)
             resultados[tarea.nombre] = "error"
             continue
 
+        # Reinicia el contador de fallos al completarse con éxito
         fila = EjecucionTarea.objects.get(nombre=tarea.nombre)
         fila.ultimo_resultado = salida.getvalue().strip()[:500]
         fila.ultimo_error = ""

@@ -9,4 +9,5 @@ class SuscripcionesConfig(AppConfig):
     verbose_name = "Suscripciones y planes"
 
     def ready(self):
+        """Importa las señales de la app para registrar los receptores al iniciar Django."""
         from . import signals  # noqa: F401

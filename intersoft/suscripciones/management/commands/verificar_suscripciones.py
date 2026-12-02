@@ -14,6 +14,7 @@ class Command(BaseCommand):
     )
 
     def handle(self, *args, **options):
+        """Ejecuta la revisión de vencimientos y reporta las suscripciones migradas a gratis."""
         resumen = verificar_vencimientos()
         self.stdout.write(
             self.style.SUCCESS(

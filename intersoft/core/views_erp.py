@@ -73,10 +73,12 @@ def valor(objeto, campo):
 class AccesoERP(TenantMixin, View):
     """Base de las vistas del ERP: carga la configuración del módulo y exige `<módulo>.ver` o `<módulo>.gestionar`."""
     def dispatch(self, request, *args, **kwargs):
+        """Valida que el módulo exista y que la membresía tenga permisos para la operación solicitada."""
         self.config = MODULOS.get(kwargs.get("modulo"))
         if kwargs.get("modulo") and self.config is None:
             raise Http404
         if request.user.is_authenticated and request.membresia and self.config:
+            # Contabilizar desde otro módulo solo requiere permiso de lectura del módulo origen y contabilidad.gestionar
             es_contabilizar = (
                 request.method == "POST"
                 and request.POST.get("accion") == "contabilizar"
@@ -89,12 +91,14 @@ class AccesoERP(TenantMixin, View):
         return super().dispatch(request, *args, **kwargs)
 
     def puede_gestionar(self):
+        """Indica si el usuario actual tiene permiso de escritura sobre el módulo activo."""
         return self.request.membresia.tiene_permiso(f"{self.config['permiso']}.gestionar")
 
 
 class InicioERP(AccesoERP):
     """Tablero de módulos del ERP visibles para el rol. Ruta: `/panel/erp/` («erp_inicio»)."""
     def get(self, request):
+        """Construye las tarjetas de módulos autorizados y sus conteos para la empresa."""
         tarjetas = []
         categorias = []
         for slug, config in MODULOS.items():
@@ -132,8 +136,10 @@ class ListaERP(AccesoERP):
     `/panel/erp/<slug:modulo>/` («erp_lista»).
     """
     def get(self, request, modulo):
+        """Lista los registros filtrados del módulo o los exporta en CSV con protección de fórmulas."""
         config = self.config
         qs = config["model"].objects.filter(empresa=request.empresa)
+        # Precarga relaciones directas del modelo para evitar consultas N+1 al renderizar columnas
         relaciones = [f.name for f in config["model"]._meta.fields if f.is_relation and f.name != "empresa"]
         qs = qs.select_related(*relaciones)
         q = request.GET.get("q", "").strip()[:150]
@@ -160,6 +166,7 @@ class ListaERP(AccesoERP):
             escritor.writerow(cabeceras)
             for obj in qs.iterator():
                 fila = [valor(obj, c) for c in columnas]
+                # Antepone apóstrofe a celdas que inicien con caracteres de fórmula para evitar CSV injection
                 escritor.writerow(["'" + v if v.lstrip().startswith(("=", "+", "-", "@", "\t", "\r")) else v for v in fila])
             return respuesta
         pagina = Paginator(qs, 25).get_page(request.GET.get("page"))
@@ -175,6 +182,7 @@ class CrearERP(AccesoERP):
     («erp_crear»).
     """
     def mostrar(self, request, modulo, form):
+        """Renderiza la plantilla de creación con el formulario del módulo."""
         return render(request, "core/erp/form.html", {"form": form, "config": self.config, "modulo": modulo})
 
     def construir(self, request):
@@ -188,9 +196,11 @@ class CrearERP(AccesoERP):
         return clase(request.POST if request.method == "POST" else None, empresa=request.empresa)
 
     def get(self, request, modulo):
+        """Muestra el formulario vacío para crear un nuevo registro."""
         return self.mostrar(request, modulo, self.construir(request))
 
     def post(self, request, modulo):
+        """Valida y guarda el nuevo registro dentro de una transacción atómica."""
         form = self.construir(request)
         if form.is_valid():
             try:
@@ -216,6 +226,7 @@ class DetalleERP(AccesoERP):
     borrador). Ruta: `/panel/erp/<slug:modulo>/<uuid:pk>/` («erp_detalle»).
     """
     def objeto(self, request, pk):
+        """Obtiene el documento por clave primaria asegurando aislamiento por empresa."""
         return get_object_or_404(self.config["model"].objects.filter(empresa=request.empresa), pk=pk)
 
     def mostrar(self, request, modulo, obj, form=None):
@@ -276,6 +287,7 @@ class DetalleERP(AccesoERP):
             "correo_recordatorio": correo_recordatorio})
 
     def get(self, request, modulo, pk):
+        """Muestra la vista de detalle del documento solicitado."""
         return self.mostrar(request, modulo, self.objeto(request, pk))
 
     # Acciones propias de un módulo: (módulo, acción) → método. Las de líneas, contabilizar y eliminar
@@ -298,10 +310,12 @@ class DetalleERP(AccesoERP):
     }
 
     def post(self, request, modulo, pk):
+        """Ejecuta una acción de negocio sobre el documento con bloqueo pesimista de fila."""
         self.objeto(request, pk)  # 404 si el documento no es de esta empresa
         accion = request.POST.get("accion")
         try:
             with transaction.atomic():
+                # Bloquea el registro para evitar transiciones concurrentes sobre el mismo documento
                 obj = s.bloquear(self.config["model"], request.empresa, pk)
                 respuesta = self._ejecutar(request, modulo, accion, obj)
                 if respuesta is not None:
@@ -354,18 +368,23 @@ class DetalleERP(AccesoERP):
         return None
 
     def _recibir_compra(self, request, obj, accion):
+        """Delega la recepción de la compra y su ingreso a inventario."""
         s.recibir_compra(empresa=request.empresa, pk=obj.pk, usuario=request.user)
 
     def _confirmar_asiento(self, request, obj, accion):
+        """Confirma el asiento contable validando partida doble."""
         s.confirmar_asiento(empresa=request.empresa, pk=obj.pk)
 
     def _aprobar_nomina(self, request, obj, accion):
+        """Aprueba la liquidación de nómina y genera su cuenta por pagar."""
         s.aprobar_nomina(empresa=request.empresa, pk=obj.pk)
 
     def _completar_produccion(self, request, obj, accion):
+        """Consume insumos y registra el producto terminado de la orden de producción."""
         s.completar_produccion(empresa=request.empresa, pk=obj.pk, usuario=request.user)
 
     def _cambiar_cita(self, request, obj, accion):
+        """Actualiza el estado de la cita en agenda (atendida o cancelada)."""
         s.cambiar_cita(empresa=request.empresa, pk=obj.pk, estado=accion)
 
     def _conciliar(self, request, obj, accion):
@@ -415,14 +434,17 @@ class CarteraFacturaERP(AccesoERP):
     `/panel/erp/cartera/factura/` («erp_cartera_factura»).
     """
     def get(self, request):
+        """Muestra el formulario para asociar una factura emitida a cartera."""
         if not request.membresia.tiene_permiso("cartera.gestionar") or not request.membresia.tiene_permiso("ventas.ver"):
             raise PermissionDenied
         return self.mostrar(request, CarteraFacturaForm(empresa=request.empresa))
 
     def mostrar(self, request, form):
+        """Renderiza el formulario de traslado de factura a cartera."""
         return render(request, "core/erp/form.html", {"form": form, "config": {"titulo": "Llevar factura a cartera"}, "modulo": "cartera"})
 
     def post(self, request):
+        """Valida los datos y crea la cuenta por cobrar asociada a la factura."""
         if not request.membresia.tiene_permiso("cartera.gestionar") or not request.membresia.tiene_permiso("ventas.ver"):
             raise PermissionDenied
         form = CarteraFacturaForm(request.POST, empresa=request.empresa)
@@ -485,6 +507,7 @@ def _datos_reportes(request):
         .order_by("-turno__creado_en")[:20]
     )
 
+    # Estima rotación y margen cruzando unidades vendidas contra costo promedio de compras recibidas
     costos_promedio = {
         row["producto_id"]: row["costo_prom"] or Decimal("0")
         for row in m.LineaCompra.objects.filter(
@@ -548,6 +571,7 @@ class ReportesERP(AccesoERP):
     `/panel/erp/reportes/` («erp_reportes»).
     """
     def get(self, request):
+        """Renderiza los reportes operativos visibles según los permisos del rol."""
         if not request.membresia.tiene_permiso("reportes.ver"):
             raise PermissionDenied
         return render(request, "core/erp/reportes.html", _datos_reportes(request))
@@ -557,6 +581,7 @@ class ReportesExportarExcelView(AccesoERP):
     """Exporta los reportes financieros a Excel (.xlsx), sujeto a la feature 'exportacion' del plan."""
 
     def get(self, request):
+        """Genera y descarga el libro Excel con los reportes financieros si el plan lo habilita."""
         if not request.membresia.tiene_permiso("reportes.ver"):
             raise PermissionDenied
         from suscripciones.services import crear_suscripcion_inicial

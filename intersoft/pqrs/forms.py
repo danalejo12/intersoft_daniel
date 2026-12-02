@@ -35,6 +35,7 @@ class RadicarPQRSCompradorForm(forms.Form):
     )
 
     def __init__(self, *args, usuario=None, **kwargs):
+        """Inicializa el formulario filtrando los pedidos que pertenecen al comprador."""
         super().__init__(*args, **kwargs)
         if usuario is not None:
             self.fields["pedido"].queryset = (
@@ -52,9 +53,11 @@ class RadicarPQRSCompradorForm(forms.Form):
         return validar_texto_util(self.cleaned_data["descripcion"], min_caracteres=5)
 
     def clean(self):
+        """Deriva la empresa desde el pedido seleccionado o exige elegir un negocio."""
         datos = super().clean()
         pedido = datos.get("pedido")
         empresa = datos.get("empresa")
+        # Si el comprador eligió un pedido, se impone su negocio asociado.
         if pedido is not None:
             datos["empresa"] = pedido.empresa
         elif empresa is None:
@@ -102,6 +105,7 @@ class MensajePQRSForm(forms.ModelForm):
         }
 
     def __init__(self, *args, permitir_interno: bool = False, **kwargs):
+        """Inicializa el formulario y oculta el campo de nota interna si no está autorizado."""
         super().__init__(*args, **kwargs)
         if not permitir_interno:
             self.fields.pop("interno", None)

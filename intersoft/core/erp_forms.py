@@ -8,10 +8,12 @@ from . import models
 
 
 class FormularioERP(forms.ModelForm):
-    """Formulario."""
+    """Formulario base del ERP que restringe relaciones al ámbito de la empresa activa."""
     def __init__(self, *args, empresa, **kwargs):
+        """Asigna la empresa a la instancia, filtra relaciones activas y ajusta widgets de fecha y texto."""
         super().__init__(*args, **kwargs)
         self.instance.empresa = empresa
+        # Restringe los selectores foráneos a registros activos de la empresa actual
         for campo in self.fields.values():
             if isinstance(campo, forms.ModelChoiceField):
                 campo.empty_label = "Selecciona una opción"
@@ -29,6 +31,7 @@ class FormularioERP(forms.ModelForm):
 
 
 def formulario(modelo, campos):
+    """Construye un ModelForm ERP limitado al modelo y lista de campos especificados."""
     return forms.modelform_factory(modelo, form=FormularioERP, fields=campos)
 
 
@@ -49,6 +52,7 @@ class MovimientoForm(forms.Form):
     operacion = forms.UUIDField(widget=forms.HiddenInput, initial=uuid.uuid4)
 
     def __init__(self, *args, empresa, **kwargs):
+        """Carga las cuentas de tesorería activas y las cuentas de cartera con saldo pendiente de la empresa."""
         super().__init__(*args, **kwargs)
         self.fields["cuenta"].queryset = models.CuentaTesoreria.objects.filter(empresa=empresa, activa=True)
         self.fields["cartera"].queryset = models.CuentaCartera.objects.filter(empresa=empresa, abonado__lt=F("total"))
@@ -60,7 +64,9 @@ class CarteraFacturaForm(forms.Form):
     vencimiento = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
 
     def __init__(self, *args, empresa, **kwargs):
+        """Filtra facturas emitidas sin cartera ni pagos en línea, pendientes o POS asociados."""
         super().__init__(*args, **kwargs)
+        # Subconsultas para descartar facturas que ya tienen cobro aprobado, pendiente o en caja
         pagos_aprobados = models.Pago.objects.filter(
             factura=OuterRef("pk"), estado=models.Pago.Estado.APROBADO
         )

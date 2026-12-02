@@ -18,11 +18,14 @@ class Command(BaseCommand):
     help = "Recifra las llaves de Wompi de cada negocio con la clave principal de PAGOS_CLAVES_CIFRADO."
 
     def add_arguments(self, parser):
+        """Agrega la opción --desde-secret-key para migrar cifrados derivados de SECRET_KEY."""
         parser.add_argument("--desde-secret-key", action="store_true",
                             help="Migra datos cifrados con la derivación de SECRET_KEY a la clave maestra nueva.")
 
     def handle(self, *args, **options):
+        """Recifra atómicamente las credenciales en ConfiguracionPagos y Pago usando la clave principal vigente."""
         total = 0
+        # Bloquea filas y garantiza reversión total si alguna credencial no puede descifrarse
         with transaction.atomic():
             for config in ConfiguracionPagos.objects.select_for_update():
                 columnas = list(CAMPOS_SECRETOS.values())
