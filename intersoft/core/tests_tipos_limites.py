@@ -130,6 +130,9 @@ class NombreNegocioTests(CasosBorde, SimpleTestCase):
     def test_tildes_y_enie(self):
         self.assertEqual(self.validar("Panadería Peñalosa"), "Panadería Peñalosa")
 
+    def test_apostrofo_y_guion(self):
+        self.assertEqual(self.validar("Niño's 24-7"), "Niño's 24-7")
+
 
 class NombreGeneralTests(CasosBorde, SimpleTestCase):
     tipo = "nombre_general"
@@ -253,6 +256,11 @@ class CorreoTests(CasosBorde, SimpleTestCase):
     def test_usuario_de_mas_de_64(self):
         self.assertRechaza("a" * 65 + "@x.co", "correo_usuario_largo")
 
+    def test_usuario_de_64_en_el_maximo_total(self):
+        correo = "a" * 64 + "@" + "d" * 12 + ".co"
+        self.assertEqual(len(correo), LIMITES["correo"][1])
+        self.assertEqual(self.validar(correo), correo)
+
     def test_dominios_invalidos(self):
         self.assertRechaza("ana@gmial.com", "correo_dominio_typo")
         for valor in ("ana@localhost", "ana@x.test", "ana@x.c"):
@@ -296,6 +304,22 @@ class DocumentoTests(CasosBorde, SimpleTestCase):
             v.validar_nit("900123456-7")
         self.assertEqual(error.exception.code, "nit_digito_verificacion")
 
+    def test_rangos_por_tipo(self):
+        for tipo, valido in (("CC", "123"), ("CC", "1234567890"), ("CE", "123456789012")):
+            with self.subTest(tipo=tipo, valor=valido):
+                self.assertEqual(v.validar_documento(tipo, valido), valido)
+        for tipo, invalido, code in (("CC", "12", "longitud_invalida"),
+                                     ("CE", "1234567890123", "documento_invalido"),
+                                     ("NIT", "12345", "documento_invalido"),
+                                     ("NIT", "90012345678", "documento_invalido"),
+                                     ("NIT", "90012345A", "documento_invalido")):
+            with self.subTest(tipo=tipo, valor=invalido), self.assertRaises(ValidationError) as error:
+                v.validar_documento(tipo, invalido)
+            self.assertEqual(error.exception.code, code)
+
+    def test_numero_base_del_nit(self):
+        self.assertEqual(v.numero_base_nit("900.123.456-8"), "900123456")
+
     def test_tipo_desconocido(self):
         with self.assertRaises(ValidationError) as error:
             v.validar_documento("XX", "123456")
@@ -335,7 +359,7 @@ class GuiaTests(CasosBorde, SimpleTestCase):
         self.assertEqual(self.validar("1234567890"), "1234567890")
 
     def test_simbolos_y_espacios(self):
-        for valor in ("ABC 123456", "ABC/123456", "-ABC123"):
+        for valor in ("ABC 123456", "ABC/123456", "-ABC123", "ABC_123456"):
             self.assertRechaza(valor, "guia_invalida")
 
     def test_tildes_y_enie(self):
@@ -459,6 +483,18 @@ class CampoNormalizaConFullCleanTests(TestCase):
         self.assertEqual(self.empresa.telefono, "300 123 4567")
         self.assertEqual(self.empresa.direccion, "Calle 10 # 5-20")
 
+    def test_producto_codigo_en_mayusculas_y_nombre_normalizado(self):
+        producto = Producto(empresa=self.empresa, codigo="  sku-01  ", nombre="  Pan   Integral ", precio=1000)
+        producto.full_clean()
+        self.assertEqual(producto.codigo, "SKU-01")
+        self.assertEqual(producto.nombre, "Pan Integral")
+
+    def test_nombre_y_nit_de_la_empresa(self):
+        empresa = Empresa(nombre="  Café   &   Pan  ", nit=" 900000101-0 ", slug="cafe-pan")
+        empresa.full_clean()
+        self.assertEqual(empresa.nombre, "Café & Pan")
+        self.assertEqual(empresa.nit, "900000101-0")
+
     def test_full_clean_rechaza_fuera_de_limites(self):
         categoria = Categoria(empresa=self.empresa, nombre="A")
         with self.assertRaises(ValidationError) as error:
@@ -492,6 +528,13 @@ class LongitudMinimaEnBaseDeDatosTests(TestCase):
         Empresa.objects.filter(pk=self.empresa.pk).update(nombre="AB")
         self.empresa.refresh_from_db()
         self.assertEqual(self.empresa.nombre, "AB")
+
+    def test_producto_y_cliente(self):
+        producto = Producto.objects.create(empresa=self.empresa, codigo="P1", nombre="Pan integral", precio=100)
+        self.assertIntegrityError(Producto.objects.filter(pk=producto.pk), nombre="Ab")
+        cliente = Cliente.objects.create(empresa=self.empresa, tipo_documento="CC", numero_documento="1020304",
+                                         nombre="Ana Gómez")
+        self.assertIntegrityError(Cliente.objects.filter(pk=cliente.pk), numero_documento="12")
 
     def test_producto_y_cliente_tienen_su_restriccion(self):
         for modelo, nombre in ((Producto, "ck_producto_nombre_min"), (Cliente, "ck_cliente_numero_documento_min")):
