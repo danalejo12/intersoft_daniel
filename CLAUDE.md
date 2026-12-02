@@ -46,6 +46,7 @@ Para una corrida larga, guarda la salida en un archivo y lee solo el resumen fin
 - En el navegador **no se usa el atributo `pattern`** (decisión de la tarea 9, explicada en `docs/calidad/limites-de-datos.md`).
 - Los cambios de cantidades y dinero van en `core/limites.py`.
 - La cadena de migraciones es una sola: nunca se crean dos migraciones hoja en la misma app.
+- **Cada computador tiene su propia base local.** Las migraciones son solo para cambios de estructura o transformaciones que apliquen a cualquier base; **nunca para corregir registros puntuales de un equipo**. Esos datos se corrigen a mano en la base donde están.
 - **No toques `docs/aprendizaje/`.** Son archivos personales del autor que no están en git.
 - No subas a git `*.log`, `test_*.txt`, respaldos (`*.dump`) ni `.env`.
 
@@ -57,7 +58,9 @@ Las migraciones `core 0040_validacion_datos` y `0041`, y las de `columnas_con_li
 2. Corre la auditoría de solo lectura `scripts/auditoria_limites.sql`. Se regenera con `scripts/generar_auditoria_limites.py`. Si la base va por debajo de `core 0039`, la auditoría falla por tablas que faltan; en ese caso basta con migrar.
 3. Corrige a mano lo que la auditoría marque y luego ejecuta `python intersoft/manage.py migrate`.
 
-Si algún dato no cabe, la 0040 se detiene sin recortar y lo lista con `[BLOQUEA]`.
+Si algún dato no cabe, la 0040 se detiene sin recortar y lo lista con `[BLOQUEA]`. En ese caso, corrige esos datos **en esa misma base** y vuelve a ejecutar `migrate`. No se modifica la 0040 ni se crean migraciones para esos registros.
+
+**No restaures ningún respaldo anterior al 1 de diciembre de 2026:** son de antes de las correcciones de datos y de las migraciones de límites. El respaldo de referencia de la base del autor es `respaldos/intersoft_pg18_2026-12-02.dump` (no está en git).
 
 ## Estado actual (2 de diciembre de 2026)
 
@@ -66,29 +69,18 @@ Si algún dato no cabe, la 0040 se detiene sin recortar y lo lista con `[BLOQUEA
 | Tarea | Estado |
 |---|---|
 | 1–6 | Validadores, `campo(tipo)`, NIT y restricciones en la base: hechas |
-| 7: migraciones de límites | Código listo (0040, 0041 y `columnas_con_limites`). Aplicadas en la base local de Laragon. **Faltan los cambios manuales en la base original** (ver «Pendientes») |
+| 7: migraciones de límites | Hecha. 0040, 0041 y `columnas_con_limites` aplicadas en la base del autor (PostgreSQL 18) el 1 de diciembre de 2026, después de corregir a mano sus datos de QA. Respaldo de referencia: `intersoft_pg18_2026-12-02.dump` |
 | 8: pruebas por tipo | `core/tests_tipos_limites.py` (commit `7f602a8`) |
 | 9: `pattern` en el navegador | Descartada a propósito; decisión documentada |
 | Unión con `figma-intersoft` (Miguel) | Hecha en `c56dfd0` |
 
 ## Pendientes
 
-1. **Base original del PC del autor (PostgreSQL 18):** primero `git pull`, respaldo y auditoría. Luego aplica estos 6 cambios aprobados **antes** de `migrate`:
-   - Empresa `25b42049`: nombre «Prueba Nombre Largo QA», slug `prueba-nombre-largo-qa`, NIT `900123456-7` → `900000101-0`.
-   - Categoría `74366c8a`: nombre «Categoría límite QA».
-   - CuentaContable `71c8cbe7` (2408): nombre «Impuesto sobre las ventas por pagar».
-   - «Prueba NIT Cero SAS»: NIT `0` → `900000103-5` (no borrarla).
-   - «Prueba NIT 20 Nueves»: NIT → `900000102-8`.
-   - «Prueba NIT Guiones SAS»: NIT `---1---` → `900000104-2`.
+1. **Miguel:** debe correr `scripts/auditoria_limites.sql` en su base antes de migrar. Si la 0040 se detiene, corrige sus datos en su base y vuelve a migrar.
+2. **Rama `feat/idiomas-ingles`** (traducción al inglés, commit `0ca9968`): nunca se unió a `main`. Pregunta al usuario antes de unirla.
+3. **Opcional, solo si el usuario lo pide:** `inputmode="tel"` en los campos de teléfono.
 
-   Corrige también estos dígitos de verificación cuando no choquen con otro NIT: Empresa `901777666-5` → `-8`, «Empresa Limite QA» `901888777-1` → `-3`, Proveedor `800123456-7` → `-5` y Cliente `900123456-7` → `-8`.
-
-   Solo reporta, sin tocar: el Cliente `9001234567`, los textos largos, el pedido #16 con dirección «a» y el código «dup-case».
-
-   Después: `migrate`, `showmigrations` y la suite completa.
-2. **Miguel:** debe correr `scripts/auditoria_limites.sql` en su base antes de migrar.
-3. **Rama `feat/idiomas-ingles`** (traducción al inglés, commit `0ca9968`): nunca se unió a `main`. Pregunta al usuario antes de unirla.
-4. **Opcional, solo si el usuario lo pide:** `inputmode="tel"` en los campos de teléfono.
+Datos de QA de la base del autor: corregidos el 1 de diciembre de 2026. No queda ningún cambio manual pendiente.
 
 ## Documentos de referencia
 
