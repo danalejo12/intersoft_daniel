@@ -50,6 +50,17 @@ Para una corrida larga, guarda la salida en un archivo y lee solo el resumen fin
 - **No toques `docs/aprendizaje/`.** Son archivos personales del autor que no están en git.
 - No subas a git `*.log`, `test_*.txt`, respaldos (`*.dump`) ni `.env`.
 
+## Idiomas (español e inglés)
+
+El español es el idioma original. El inglés se traduce con el sistema estándar de Django (`gettext`).
+
+- **Marcar textos:** `{% translate %}` y `{% blocktranslate %}` en plantillas; `gettext` en vistas; **`gettext_lazy`** en `validadores.py`, modelos, formularios y constantes de módulo; `gettext()` del catálogo `/jsi18n/` en JavaScript (llamado así, no con un alias, o `makemessages` no lo encuentra).
+- **Generar y traducir:** `python manage.py makemessages -l en` y `makemessages -d djangojs -l en` (con `--ignore=staticfiles --ignore=media --ignore=qa-e2e`). Las traducciones viejas de la rama `feat/idiomas-ingles` están en `scripts/i18n/compendio_en.po`: se reutilizan con `msgmerge`. **Toda entrada fuzzy se revisa a mano** antes de quitarle la marca (`msgmerge` empareja por letras, no por significado).
+- **Compilar:** `python manage.py compilemessages`. Los `.mo` **no se suben a git**; el Dockerfile los compila. En Windows se necesita gettext (`winget install mlocati.GetText`).
+- `core.tests_idiomas` falla si un `.po` tiene frases vacías o fuzzy.
+- La traducción avanza por fases, con un PR cada una: marketplace, registro, pago, correos, panel y consola.
+- En los textos de la Ley 1581, la versión en inglés indica que **prevalece la versión en español**.
+
 ## Migrar una base con datos
 
 Las migraciones `core 0040_validacion_datos` y `0041`, y las de `columnas_con_limites` de las demás apps, aplican los límites de texto.

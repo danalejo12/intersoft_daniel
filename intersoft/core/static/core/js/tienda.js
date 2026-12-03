@@ -10,6 +10,13 @@
 (function () {
   "use strict";
 
+  // Textos traducidos: los da el catálogo /jsi18n/ (django.views.i18n.JavaScriptCatalog). Si no cargó, se usa el
+  // texto original en español, así la tienda nunca se rompe por una traducción.
+  // Se llaman gettext/interpolate (no un atajo) para que makemessages encuentre los textos.
+  var gettext = typeof window.gettext === "function" ? window.gettext : function (texto) { return texto; };
+  var interpolate = typeof window.interpolate === "function" ? window.interpolate
+    : function (formato, valores) { return formato.replace("%s", valores[0]); };
+
   var sinMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // ---------- Sombra de la barra y aparición de tarjetas ----------
@@ -80,7 +87,7 @@
     if (correcto) {
       var enlace = document.createElement("a");
       enlace.href = document.querySelector("[data-carrito]").getAttribute("href");
-      enlace.textContent = "Ver carrito";
+      enlace.textContent = gettext("Ver carrito");
       aviso.appendChild(enlace);
     }
     contenedor.appendChild(aviso);
@@ -125,7 +132,7 @@
       var etiqueta = boton.querySelector("span") || boton;
       var textoOriginal = etiqueta.textContent;
       boton.disabled = true;
-      etiqueta.textContent = "Añadiendo…";
+      etiqueta.textContent = gettext("Añadiendo…");
 
       fetch(formulario.action, {
         method: "POST",
@@ -137,7 +144,7 @@
       }).then(function (datos) {
         avisar(datos.mensaje, datos.ok);
         pintarCarrito(datos.cantidad_total);
-        etiqueta.textContent = datos.ok ? "¡Añadido!" : textoOriginal;
+        etiqueta.textContent = datos.ok ? gettext("¡Añadido!") : textoOriginal;
         window.setTimeout(function () {
           etiqueta.textContent = textoOriginal;
           boton.disabled = false;
@@ -199,7 +206,7 @@
         var boton = formulario.querySelector("button[type=submit]");
         window.setTimeout(function () {
           boton.disabled = true;
-          boton.textContent = "Guardando tu pedido…";
+          boton.textContent = gettext("Guardando tu pedido…");
         }, 0);
       });
     });
@@ -300,7 +307,7 @@
     function pintar() {
       var oscuro = raiz.getAttribute("data-tema") === "oscuro";
       boton.setAttribute("aria-checked", oscuro ? "true" : "false");
-      boton.title = oscuro ? "Cambiar a modo día" : "Cambiar a modo noche";
+      boton.title = oscuro ? gettext("Cambiar a modo día") : gettext("Cambiar a modo noche");
     }
     /**
      * Alterna el tema activo con transición temporal y guarda la preferencia.
@@ -510,7 +517,7 @@
       }
       lista.appendChild(opcion("sug-todo", formulario.action + "?q=" + encodeURIComponent(campo.value.trim()), function (a) {
         a.classList.add("sugerencia-todo");
-        a.textContent = "Ver todos los resultados para «" + campo.value.trim() + "»";
+        a.textContent = interpolate(gettext("Ver todos los resultados para «%s»"), [campo.value.trim()]);
       }));
       lista.hidden = false;
       campo.setAttribute("aria-expanded", "true");
@@ -587,7 +594,7 @@
     if (!boton) return;
     var valor = boton.getAttribute("data-filtro-valor") || "";
     hidden.value = valor;
-    if (texto) texto.textContent = valor || "Todas";
+    if (texto) texto.textContent = valor || gettext("Todas");
     menu.querySelectorAll(".buscador-filtro-opcion").forEach(function (b) {
       b.classList.toggle("activa", b === boton);
     });

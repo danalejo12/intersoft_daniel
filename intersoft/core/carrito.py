@@ -10,6 +10,7 @@ from decimal import Decimal
 from django.contrib.auth.signals import user_logged_in
 from django.db.models import Sum
 from django.dispatch import receiver
+from django.utils.translation import gettext
 
 from .compras import calcular_costo_envio
 from .http_utils import es_uuid_valido
@@ -248,8 +249,8 @@ def grupos(request):
             else:
                 del datos[clave]
                 request.session.modified = True
-            nombre = producto.nombre if producto else "Un producto de tu carrito"
-            avisos.append(f"{nombre} ya no está disponible y lo quitamos de tu carrito.")
+            nombre = producto.nombre if producto else gettext("Un producto de tu carrito")
+            avisos.append(gettext("{nombre} ya no está disponible y lo quitamos de tu carrito.").format(nombre=nombre))
             continue
         if cantidad > producto.disponible:
             cantidad = producto.disponible
@@ -260,7 +261,8 @@ def grupos(request):
             else:
                 datos[clave] = cantidad
                 request.session.modified = True
-            avisos.append(f"Ajustamos la cantidad de {producto.nombre} a las unidades disponibles.")
+            avisos.append(gettext("Ajustamos la cantidad de {nombre} a las unidades disponibles.").format(
+                nombre=producto.nombre))
         por_negocio.setdefault(producto.empresa_id, []).append(_linea(producto, cantidad))
 
     # Consolida totales, envío y cargo de pasarela por cada negocio participante

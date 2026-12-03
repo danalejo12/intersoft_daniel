@@ -6,6 +6,7 @@ from django.views.generic import TemplateView
 from pqrs import views as views_pqrs
 from suscripciones import views_panel as views_suscripciones_panel
 
+from .views_idiomas import IdiomasView
 from . import views, views_bodegas, views_compra, views_cupones, views_equipo, views_erp, views_facturas, views_pagos, views_pedidos_panel, views_pos, views_tienda
 
 # Todo lo que exige negocio vive bajo panel/. Los nombres de ruta no cambian.
@@ -148,6 +149,7 @@ urlpatterns = [
     ),
 
     # Páginas legales públicas
+    path("idiomas/", IdiomasView.as_view(), name="idiomas"),
     path("terminos/", TemplateView.as_view(template_name="core/tienda/legal/terminos.html"), name="legal_terminos"),
     # /privacidad/ la sirve datos_personales (la política necesita los datos del responsable)
     path("devoluciones/", TemplateView.as_view(template_name="core/tienda/legal/devoluciones.html"), name="legal_devoluciones"),

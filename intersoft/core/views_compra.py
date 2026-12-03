@@ -10,6 +10,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views import View
 from django.views.generic import DetailView, FormView, ListView, TemplateView
+from django.utils.translation import gettext
 
 from .limites import LimiteExcedido
 from . import carrito, compras
@@ -64,7 +65,7 @@ class AgregarAlCarritoView(View):
         producto = get_object_or_404(productos_publicos(), pk=pk)
         # Bloquea compras en línea si el negocio aún no habilita pasarela/envíos
         if not producto.empresa.compra_en_linea:
-            mensaje = "Compra en línea no disponible para este negocio."
+            mensaje = gettext("Compra en línea no disponible para este negocio.")
             if request.headers.get("x-requested-with") == "XMLHttpRequest":
                 return JsonResponse({"ok": False, "mensaje": mensaje,
                                      "cantidad_total": carrito.cantidad_total(request)}, status=409)
@@ -75,13 +76,15 @@ class AgregarAlCarritoView(View):
 
         # Ajusta el mensaje según si se agregaron todas, parciales o ninguna por tope de stock
         if agregadas == pedida:
-            ok, mensaje = True, f"¡Listo! Agregamos {producto.nombre} a tu carrito."
+            ok, mensaje = True, gettext("¡Listo! Agregamos {nombre} a tu carrito.").format(nombre=producto.nombre)
         elif agregadas:
-            ok, mensaje = True, f"Agregamos a tu carrito las unidades disponibles de {producto.nombre}."
+            ok, mensaje = True, gettext("Agregamos a tu carrito las unidades disponibles de {nombre}.").format(
+                nombre=producto.nombre)
         elif producto.disponible <= 0:
-            ok, mensaje = False, f"Lo sentimos, {producto.nombre} se acaba de agotar."
+            ok, mensaje = False, gettext("Lo sentimos, {nombre} se acaba de agotar.").format(nombre=producto.nombre)
         else:
-            ok, mensaje = False, f"Ya tienes en tu carrito todas las unidades disponibles de {producto.nombre}."
+            ok, mensaje = False, gettext("Ya tienes en tu carrito todas las unidades disponibles de {nombre}.").format(
+                nombre=producto.nombre)
 
         # Flujo rápido de compra directa hacia el checkout del negocio
         if request.POST.get("comprar_ahora") and carrito.cantidad_total(request):
@@ -110,7 +113,8 @@ class ActualizarCarritoView(View):
             carrito.quitar(request, pk)
         elif (not carrito.actualizar(request, producto, _entero(request.POST.get("cantidad"), 1))
               and _entero(request.POST.get("cantidad"), 1) > 0):
-            messages.warning(request, f"Ajustamos {producto.nombre} a las unidades disponibles.")
+            messages.warning(request, gettext("Ajustamos {nombre} a las unidades disponibles.").format(
+                nombre=producto.nombre))
         return redirect("carrito")
 
 
@@ -121,7 +125,7 @@ class QuitarDelCarritoView(View):
     def post(self, request, pk):
         """Elimina del carrito en sesión el producto indicado y redirige al carrito."""
         carrito.quitar(request, pk)
-        messages.info(request, "Quitamos el producto de tu carrito.")
+        messages.info(request, gettext("Quitamos el producto de tu carrito."))
         return redirect("carrito")
 
 
