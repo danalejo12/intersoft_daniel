@@ -230,3 +230,89 @@ class ValidadoresEnInglesTests(SimpleTestCase):
         with translation.override("es-co"), self.assertRaises(ValidationError) as error:
             validar_nombre_general("Caja @ 1")
         self.assertIn("/ % +", error.exception.messages[0])
+
+
+class PagoEnInglesTests(TestCase):
+    """Fase 3: compra, pedidos y precios. Los pesos colombianos se ven igual en español y en inglés."""
+
+    def setUp(self):
+        from datetime import timedelta
+        from decimal import Decimal
+
+        from django.contrib.auth import get_user_model
+        from django.utils import timezone
+
+        from .models import Empresa, Pedido, Producto
+
+        self.empresa = Empresa.objects.create(
+            nombre="Pastelería Dulce", nit="900123456-8", slug="dulce", direccion="Calle 1 # 2-3", telefono="6011234567"
+        )
+        self.producto = Producto.objects.create(
+            empresa=self.empresa, nombre="Torta de chocolate", codigo="P-1", precio=Decimal("1250000"),
+            publicado=True, activo=True, stock=5,
+        )
+        self.comprador = get_user_model().objects.create_user(
+            username="ana@correo.co", email="ana@correo.co", password="x", first_name="Ana", last_name="Ruiz"
+        )
+        self.pedido = Pedido.objects.create(
+            pago_directo=True, empresa=self.empresa, comprador=self.comprador, numero=7, total=Decimal("1250000.50"),
+            expira_en=timezone.now() + timedelta(minutes=30), tipo_documento="CC", numero_documento="10001",
+            nombre="Ana Ruiz", email="ana@correo.co", telefono="3001234567", departamento="Meta", ciudad="Acacías",
+            direccion="Calle 1 # 2-3",
+        )
+        self.client.force_login(self.comprador)
+
+    def ver(self, nombre_url, idioma, *args):
+        self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = idioma
+        return self.client.get(reverse(nombre_url, args=args))
+
+    def test_formato_de_numeros_igual_en_los_dos_idiomas(self):
+        from decimal import Decimal
+
+        from django.template import Context, Template
+
+        plantilla = Template('{{ a|floatformat:"0g" }}|{{ b|floatformat:"-2g" }}')
+        contexto = {"a": Decimal("1250000"), "b": Decimal("12500.5")}
+        resultados = {}
+        for idioma in ("es-co", "en"):
+            with translation.override(idioma):
+                resultados[idioma] = plantilla.render(Context(contexto))
+        self.assertEqual(resultados["es-co"], "1.250.000|12.500,50")
+        self.assertEqual(resultados["en"], resultados["es-co"])
+
+    def test_fechas_siguen_en_ingles(self):
+        import datetime
+
+        from django.utils.formats import date_format
+
+        with translation.override("en"):
+            self.assertEqual(date_format(datetime.date(2026, 12, 3)), "Dec. 3, 2026")
+
+    def test_precio_del_producto_en_pesos_en_ingles(self):
+        respuesta = self.ver("tienda_producto", "en", self.producto.pk)
+        self.assertContains(respuesta, "$1.487.500")  # 1.250.000 más IVA del 19 %
+        self.assertNotContains(respuesta, "1,487,500")
+
+    def test_detalle_del_pedido_en_ingles(self):
+        respuesta = self.ver("pedido_detalle", "en", self.pedido.pk)
+        self.assertContains(respuesta, '<html lang="en">')
+        self.assertContains(respuesta, "Your products are reserved until")
+        self.assertContains(respuesta, "Order No. 7")
+        self.assertContains(respuesta, "$1.250.000,50")
+        self.assertNotContains(respuesta, "1,250,000")
+
+    def test_mis_pedidos_en_ingles_y_en_espanol_con_el_mismo_precio(self):
+        ingles = self.ver("mis_pedidos", "en")
+        self.assertContains(ingles, "My orders")
+        self.assertContains(ingles, "Awaiting payment")
+        espanol = self.ver("mis_pedidos", "es-co")
+        self.assertContains(espanol, "Mis pedidos")
+        for respuesta in (ingles, espanol):
+            self.assertContains(respuesta, "$1.250.000,50")
+
+    def test_mensaje_de_servicio_traducido(self):
+        from . import compras
+
+        with translation.override("en"), self.assertRaises(compras.OperacionNoPermitida) as error:
+            compras.evaluar_cupon(negocio=self.empresa, codigo="NOEXISTE", total_productos=1000)
+        self.assertEqual(str(error.exception), "The coupon you entered doesn't exist for this business.")

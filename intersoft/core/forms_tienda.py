@@ -141,37 +141,37 @@ class DatosEnvioForm(forms.Form):
     direccion….
     """
     nombre = campo_formulario(
-        "nombre_completo", label="Nombre completo", widget=forms.TextInput(attrs={"autocomplete": "name"}),
+        "nombre_completo", label=_("Nombre completo"), widget=forms.TextInput(attrs={"autocomplete": "name"}),
     )
-    tipo_documento = forms.ChoiceField(label="Tipo de documento", choices=Cliente.TipoDocumento.choices)
+    tipo_documento = forms.ChoiceField(label=_("Tipo de documento"), choices=Cliente.TipoDocumento.choices)
     # El formato según el tipo (CC, CE, PP o NIT) lo valida clean() con validar_documento
     numero_documento = campo_formulario(
-        "documento", label="Número de documento", help_text="Lo necesitamos para tu factura.",
+        "documento", label=_("Número de documento"), help_text=_("Lo necesitamos para tu factura."),
     )
     email = campo_formulario(
-        "correo", label="Correo electrónico",
+        "correo", label=_("Correo electrónico"),
         widget=forms.EmailInput(attrs={"autocomplete": "email"}),
     )
     telefono = campo_formulario(
-        "telefono", label="Celular",
-        help_text="Para avisarte cuando tu pedido vaya en camino.",
+        "telefono", label=_("Celular"),
+        help_text=_("Para avisarte cuando tu pedido vaya en camino."),
         widget=forms.TextInput(attrs={"autocomplete": "tel", "inputmode": "tel"}),
     )
     departamento = forms.ChoiceField(
-        label="Departamento",
-        choices=[("", "Elige tu departamento"), *Departamento.choices],
+        label=_("Departamento"),
+        choices=[("", _("Elige tu departamento")), *Departamento.choices],
     )
     ciudad = campo_formulario(
-        "ciudad", label="Ciudad o municipio",
+        "ciudad", label=_("Ciudad o municipio"),
         widget=forms.TextInput(attrs={"autocomplete": "address-level2"}),
     )
     direccion = campo_formulario(
-        "direccion", label="Dirección",
+        "direccion", label=_("Dirección"),
         widget=forms.TextInput(attrs={"autocomplete": "street-address", "placeholder": "Calle 10 # 20-30"}),
     )
     indicaciones = campo_formulario(
-        "texto", label="Indicaciones de entrega (opcional)", required=False,
-        widget=forms.TextInput(attrs={"placeholder": "Apartamento, torre, barrio o una referencia"}),
+        "texto", label=_("Indicaciones de entrega (opcional)"), required=False,
+        widget=forms.TextInput(attrs={"placeholder": _("Apartamento, torre, barrio o una referencia")}),
     )
 
     def clean_nombre(self):
@@ -209,8 +209,8 @@ class ComentarioForm(forms.ModelForm):
         model = Comentario
         fields = ["calificacion", "texto"]
         error_messages = {
-            "calificacion": {"required": "Elige de 1 a 5 estrellas.", "invalid": "Elige de 1 a 5 estrellas."},
-            "texto": {"required": "Cuéntanos un poco más en tu comentario."},
+            "calificacion": {"required": _("Elige de 1 a 5 estrellas."), "invalid": _("Elige de 1 a 5 estrellas.")},
+            "texto": {"required": _("Cuéntanos un poco más en tu comentario.")},
         }
 
     def clean_texto(self):

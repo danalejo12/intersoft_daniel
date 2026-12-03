@@ -35,3 +35,7 @@ qa-e2e/k6.zip
 
 # Traducciones compiladas: se generan con compilemessages (en local y en el Dockerfile)
 *.mo
+
+# Documentos personales del autor (no van al repositorio)
+docs/aprendizaje/
+docs/guia/

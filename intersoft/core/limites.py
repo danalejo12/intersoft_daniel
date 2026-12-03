@@ -9,6 +9,7 @@ Para cambiar un límite basta con cambiarlo aquí."""
 from decimal import Decimal
 
 from django.core.validators import MaxValueValidator, MinValueValidator
+from django.utils.translation import gettext
 
 # ---------- Unidades ----------
 # Unidades en una sola operación: reponer, ajustar, trasladar, vender, comprar a proveedor, producir.
@@ -50,17 +51,19 @@ class LimiteExcedido(ValueError):
         return [str(self)]
 
 
-def verificar_cantidad(cantidad, *, minimo=1, maximo=None, nombre="La cantidad"):
+def verificar_cantidad(cantidad, *, minimo=1, maximo=None, nombre=None):
     """Valida unidades de una operación. Devuelve el entero o lanza LimiteExcedido con un mensaje claro."""
     tope = CANTIDAD_MAXIMA if maximo is None else maximo
+    nombre = nombre or gettext("La cantidad")  # aquí y no en la firma: se traduce en el idioma de la petición
     try:
         cantidad = int(cantidad)
     except (TypeError, ValueError):
-        raise LimiteExcedido(f"{nombre} debe ser un número entero.") from None
+        raise LimiteExcedido(gettext("%(nombre)s debe ser un número entero.") % {"nombre": nombre}) from None
     if cantidad < minimo:
-        raise LimiteExcedido(f"{nombre} debe ser al menos {formato(minimo)}.")
+        raise LimiteExcedido(gettext("%(nombre)s debe ser al menos %(minimo)s.") % {"nombre": nombre, "minimo": formato(minimo)})
     if cantidad > tope:
-        raise LimiteExcedido(f"{nombre} no puede superar {formato(tope)} unidades por operación.")
+        raise LimiteExcedido(gettext("%(nombre)s no puede superar %(tope)s unidades por operación.")
+                             % {"nombre": nombre, "tope": formato(tope)})
     return cantidad
 
 
@@ -68,13 +71,15 @@ def verificar_stock_resultante(nuevo, nombre_producto):
     """El stock que quedaría después de un movimiento no puede superar STOCK_MAXIMO."""
     if nuevo > STOCK_MAXIMO:
         raise LimiteExcedido(
-            f"El stock de {nombre_producto} quedaría en {formato(nuevo)}; el máximo por bodega es "
-            f"{formato(STOCK_MAXIMO)} unidades."
+            gettext("El stock de %(producto)s quedaría en %(nuevo)s; el máximo por bodega es %(maximo)s unidades.")
+            % {"producto": nombre_producto, "nuevo": formato(nuevo), "maximo": formato(STOCK_MAXIMO)}
         )
 
 
-def verificar_total(total, documento="El total"):
+def verificar_total(total, documento=None):
     """El total de un documento debe caber en la base de datos."""
     if total > TOTAL_MAXIMO:
-        raise LimiteExcedido(f"{documento} supera el máximo permitido ($ {formato(TOTAL_MAXIMO)}). "
-                              "Divide la operación en varias.")
+        raise LimiteExcedido(
+            gettext("%(documento)s supera el máximo permitido ($ %(maximo)s). Divide la operación en varias.")
+            % {"documento": documento or gettext("El total"), "maximo": formato(TOTAL_MAXIMO)}
+        )

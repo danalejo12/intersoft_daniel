@@ -16,6 +16,7 @@ from urllib.request import Request, urlopen
 from django.conf import settings
 from django.db import transaction
 from django.db.models import Q
+from django.utils.translation import gettext
 from django.utils import timezone
 from django.views.decorators.debug import sensitive_variables
 
@@ -116,15 +117,15 @@ def crear_pago_pedido(*, pedido):
     with transaction.atomic():
         pedido = Pedido.objects.select_for_update().get(pk=pedido.pk)
         if not pedido.pago_directo:
-            raise PagoNoPermitido("Este pedido usa el cobro anterior. Crea un pedido nuevo para pagar al negocio.")
+            raise PagoNoPermitido(gettext("Este pedido usa el cobro anterior. Crea un pedido nuevo para pagar al negocio."))
         if pedido.estado != Pedido.Estado.PENDIENTE:
-            raise PagoNoPermitido("Este pedido ya no se puede pagar.")
+            raise PagoNoPermitido(gettext("Este pedido ya no se puede pagar."))
         if pedido.expira_en > timezone.now():
             if pedido.necesita_renovar:
-                raise PagoNoPermitido("A tu reserva le quedan muy pocos minutos. Renuévala para pagar con calma.")
+                raise PagoNoPermitido(gettext("A tu reserva le quedan muy pocos minutos. Renuévala para pagar con calma."))
             monto = monto_en_centavos(pedido.total)
             if monto <= 0:
-                raise PagoNoPermitido("El pedido no tiene un valor por cobrar.")
+                raise PagoNoPermitido(gettext("El pedido no tiene un valor por cobrar."))
             return Pago.objects.create(
                 empresa_id=pedido.empresa_id,
                 pedido=pedido,
@@ -136,7 +137,7 @@ def crear_pago_pedido(*, pedido):
             )
         # Fuera del if: la liberación debe guardarse, así que el error se lanza al cerrar la transacción
         reservas.liberar_pedido(pedido, Pedido.Estado.VENCIDO)
-    raise PagoNoPermitido("Tu reserva venció y liberamos los productos.")
+    raise PagoNoPermitido(gettext("Tu reserva venció y liberamos los productos."))
 
 
 def _credenciales_nuevas(empresa_id):

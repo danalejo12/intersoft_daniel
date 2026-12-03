@@ -22,7 +22,7 @@ Desde la raíz del repositorio, con el entorno virtual activo (`.venv`):
 python intersoft/manage.py check
 python intersoft/manage.py makemigrations --check --dry-run   # no debe generar nada
 ruff check intersoft                                           # usa intersoft/ruff.toml
-python intersoft/manage.py test --noinput                      # suite completa: 1011 pruebas, unos 12 minutos
+python intersoft/manage.py test --noinput                      # suite completa: 1017 pruebas, unos 12 minutos
 python intersoft/manage.py test core.tests_tipos_limites --noinput   # solo los límites de texto
 ```
 
@@ -55,6 +55,8 @@ Para una corrida larga, guarda la salida en un archivo y lee solo el resumen fin
 El español es el idioma original. El inglés se traduce con el sistema estándar de Django (`gettext`).
 
 - **Marcar textos:** `{% translate %}` y `{% blocktranslate %}` en plantillas; `gettext` en vistas; **`gettext_lazy`** en `validadores.py`, modelos, formularios y constantes de módulo; `gettext()` del catálogo `/jsi18n/` en JavaScript (llamado así, no con un alias, o `makemessages` no lo encuentra).
+- **Precios en pesos colombianos en cualquier idioma:** `FORMAT_MODULE_PATH` usa `intersoft/formatos/en/formats.py`, que conserva las fechas del inglés pero deja los separadores de `es-co` (`$1.250.000` y `$12.500,50`). No se cambia sin preguntar.
+- **Una palabra con dos sentidos** se separa con contexto: `{% translate "Por pagar" context "pedido" %}` / `pgettext_lazy("pedido", ...)` («Awaiting payment» para el comprador, «Payable» en el ERP).
 - **Sin f-strings en textos traducibles:** se usan marcadores con nombre, `_("Mínimo %(n)s caracteres") % {"n": n}`. Un `%` literal se escribe `%%`.
 - **Generar y traducir:** `python manage.py makemessages -l en` y `makemessages -d djangojs -l en` (con `--ignore=staticfiles --ignore=media --ignore=qa-e2e`). Las traducciones viejas de la rama `feat/idiomas-ingles` están en `scripts/i18n/compendio_en.po`: se reutilizan con `msgmerge`. **Toda entrada fuzzy se revisa a mano** antes de quitarle la marca (`msgmerge` empareja por letras, no por significado).
 - **Compilar:** `python manage.py compilemessages`. Los `.mo` **no se suben a git**; el Dockerfile y el CI (`pruebas.yml`) los compilan. En Windows se necesita gettext (`winget install mlocati.GetText`).
@@ -77,10 +79,10 @@ Si algún dato no cabe, la 0040 se detiene sin recortar y lo lista con `[BLOQUEA
 
 ## Estado actual (3 de diciembre de 2026)
 
-**Inglés por fases.** Fase 1 (marketplace): PR #6. Fase 2 (registro, ingreso, recuperar contraseña, páginas legales, autorización y «Mis datos personales»): rama `feat/i18n-registro`, con la migración `core 0042_usuario_idioma`. Faltan: pago, correos, panel y consola.
+**Inglés por fases.** Fase 1 (marketplace): PR #6. Fase 2 (registro, legales, `Usuario.idioma` con la migración `core 0042`): PR #7; la 0042 está aplicada en la base del autor desde el 3 de diciembre de 2026 (respaldo previo: `intersoft_pg18_2026-12-03_antes_0042.dump`). Fase 3 (pago: compra, pedidos, cupones y formato de pesos): rama `feat/i18n-pago`. Faltan: correos, panel y consola.
 
 
-**Plan de validación de datos (9 tareas): terminado en el código.** Suite (con la fase 2 de inglés): 1011 pruebas OK (1 omitida). Ruff limpio.
+**Plan de validación de datos (9 tareas): terminado en el código.** Suite (con la fase 3 de inglés): 1017 pruebas OK (1 omitida). Ruff limpio.
 
 | Tarea | Estado |
 |---|---|
@@ -93,7 +95,7 @@ Si algún dato no cabe, la 0040 se detiene sin recortar y lo lista con `[BLOQUEA
 ## Pendientes
 
 1. **Miguel:** debe correr `scripts/auditoria_limites.sql` en su base antes de migrar. Si la 0040 se detiene, corrige sus datos en su base y vuelve a migrar.
-2. **Inglés, fases 3 a 6:** pago, correos, panel y consola. La rama vieja `feat/idiomas-ingles` no se une: sus traducciones se reutilizan desde `scripts/i18n/compendio_en.po`.
+2. **Inglés, fases 4 a 6:** correos, panel y consola (incluye `pagos/resultado` y `pagos/simulador`, que son del panel). La rama vieja `feat/idiomas-ingles` no se une: sus traducciones se reutilizan desde `scripts/i18n/compendio_en.po`.
 3. **Opcional, solo si el usuario lo pide:** `inputmode="tel"` en los campos de teléfono.
 
 Datos de QA de la base del autor: corregidos el 1 de diciembre de 2026. No queda ningún cambio manual pendiente.

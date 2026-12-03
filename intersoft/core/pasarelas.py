@@ -2,6 +2,8 @@
 import json
 from dataclasses import dataclass, field
 
+from django.utils.translation import gettext
+
 from .cifrado import SecretoIlegible, cifrar, descifrar
 
 
@@ -40,13 +42,13 @@ def credenciales_negocio(empresa_id):
     """Llaves de Wompi del negocio para cobrar; falla si no hay pasarela activa o no se pueden leer."""
     config = configuracion_activa(empresa_id)
     if config is None:
-        raise PasarelaNoDisponible("Compra en línea no disponible. El negocio debe activar su pasarela.")
+        raise PasarelaNoDisponible(gettext("Compra en línea no disponible. El negocio debe activar su pasarela."))
     # Descifra las llaves vigentes del negocio al construir el objeto de credenciales
     try:
         return CredencialesWompi(config.llave_publica, config.modo, config.llave_privada,
                                 config.secreto_integridad, config.secreto_eventos)
     except SecretoIlegible:
-        raise PasarelaNoDisponible("Compra en línea no disponible. El negocio debe revisar sus llaves.") from None
+        raise PasarelaNoDisponible(gettext("Compra en línea no disponible. El negocio debe revisar sus llaves.")) from None
 
 
 def credenciales_pago(pago):

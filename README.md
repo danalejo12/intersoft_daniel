@@ -8,7 +8,7 @@ Plataforma web multiempresa (SaaS + Marketplace + Punto de Venta POS + ERP) desa
 
 El plan de validación de datos (9 tareas) está terminado en el código: límites de texto, NIT con dígito de verificación, migraciones de límites y pruebas por tipo de dato. La rama `figma-intersoft` de Miguel ya está unida a `main`.
 
-**Inglés:** la traducción avanza por fases, con un PR cada una: marketplace (fase 1), registro y textos legales (fase 2), pago, correos, panel y consola. El idioma se elige en `/idiomas/`; con sesión iniciada se guarda en `Usuario.idioma` y los correos de recuperar contraseña llegan en ese idioma. Los textos legales en inglés indican que prevalece la versión en español.
+**Inglés:** la traducción avanza por fases, con un PR cada una: marketplace (fase 1), registro y textos legales (fase 2), pago (fase 3), correos, panel y consola. Los precios se ven en pesos colombianos con el mismo formato en los dos idiomas ($1.250.000). El idioma se elige en `/idiomas/`; con sesión iniciada se guarda en `Usuario.idioma` y los correos de recuperar contraseña llegan en ese idioma. Los textos legales en inglés indican que prevalece la versión en español.
 
 **Cada integrante, antes de seguir trabajando:**
 
@@ -24,7 +24,7 @@ El plan de validación de datos (9 tareas) está terminado en el código: límit
 |---|---|
 | Aplicar en la base original los 6 cambios de datos aprobados en la tarea 7, antes de migrar (la lista está en [CLAUDE.md](CLAUDE.md#pendientes)) | Daniel |
 | Correr la auditoría de límites en su base antes de migrar | Miguel |
-| Traducir al inglés las fases que faltan: pago, correos, panel y consola | Daniel |
+| Traducir al inglés las fases que faltan: correos, panel y consola | Daniel |
 | Opcional: `inputmode="tel"` en los campos de teléfono | Por decidir |
 
 **Reglas del equipo:**
@@ -168,7 +168,7 @@ python intersoft/manage.py makemigrations --check --dry-run
 pip install ruff   # una sola vez; no está en requirements.txt porque no se usa en producción
 cd intersoft && ruff check . && cd ..
 
-# 4. Ejecutar la suite completa de pruebas (1011 pruebas, todas las aplicaciones)
+# 4. Ejecutar la suite completa de pruebas (1017 pruebas, todas las aplicaciones)
 python intersoft/manage.py test --noinput
 ```
 

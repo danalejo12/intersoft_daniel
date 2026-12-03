@@ -152,6 +152,8 @@ LANGUAGES = [
     ('en', 'English'),
 ]
 LOCALE_PATHS = [BASE_DIR / 'locale']
+# Números en pesos colombianos en todos los idiomas (1.250.000 y 12.500,50): ver intersoft/formatos/en/
+FORMAT_MODULE_PATH = ['intersoft.formatos']
 TIME_ZONE = 'America/Bogota'
 USE_I18N = True
 USE_TZ = True
