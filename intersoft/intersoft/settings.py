@@ -58,6 +58,7 @@ MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'core.ratelimit.RateLimitMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
+    'django.middleware.locale.LocaleMiddleware',  # idioma por cookie, por usuario o por el navegador
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
@@ -80,6 +81,7 @@ TEMPLATES = [
         'OPTIONS': {
             'context_processors': [
                 'django.template.context_processors.request',
+                'django.template.context_processors.i18n',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'core.context_processors.carrito',
@@ -143,6 +145,13 @@ AUTH_PASSWORD_VALIDATORS = [
 # Idioma y zona horaria
 # ---------------------------------------------------------------
 LANGUAGE_CODE = 'es-co'
+# Idiomas de la interfaz. El español es el original; las traducciones viven en locale/ (los .po van en git y los
+# .mo se compilan con compilemessages: en local tras cada cambio y en Docker al construir la imagen).
+LANGUAGES = [
+    ('es-co', 'Español'),
+    ('en', 'English'),
+]
+LOCALE_PATHS = [BASE_DIR / 'locale']
 TIME_ZONE = 'America/Bogota'
 USE_I18N = True
 USE_TZ = True

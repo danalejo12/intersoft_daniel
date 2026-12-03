@@ -12,6 +12,7 @@ from django.db.models import (
 )
 from django.db.models.functions import Ceil, Coalesce, Greatest, Round
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 from .models import Bodega, Comentario, DetallePedido, Empresa, Existencia, Pedido, Producto
 
@@ -66,12 +67,12 @@ def negocios_con_productos():
 # ---------- Catálogo con filtros, orden y valoraciones ----------
 # Etiqueta visible de cada orden; la clave viaja en la URL (?orden=...)
 ORDENES = {
-    "relevancia": "Más relevantes",
-    "mas_vendidos": "Más vendidos",
-    "precio_menor": "Precio: menor a mayor",
-    "precio_mayor": "Precio: mayor a menor",
-    "mejor_valorados": "Mejor valorados",
-    "nuevos": "Más nuevos",
+    "relevancia": _("Más relevantes"),
+    "mas_vendidos": _("Más vendidos"),
+    "precio_menor": _("Precio: menor a mayor"),
+    "precio_mayor": _("Precio: mayor a menor"),
+    "mejor_valorados": _("Mejor valorados"),
+    "nuevos": _("Más nuevos"),
 }
 # Regla pública y verificable: el sello "Destacado" no se regala, se gana con opiniones reales
 DESTACADO_PROMEDIO_MINIMO = Decimal("4.5")

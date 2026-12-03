@@ -32,3 +32,6 @@ qa-e2e/k6-bin/
 qa-e2e/playwright-report/
 qa-e2e/test-results/
 qa-e2e/k6.zip
+
+# Traducciones compiladas: se generan con compilemessages (en local y en el Dockerfile)
+*.mo

@@ -9,6 +9,7 @@ from django.urls import reverse
 from django.views import View
 from django.views.decorators.http import require_GET
 from django.views.generic import DetailView, FormView, ListView
+from django.utils.translation import gettext
 
 from .forms_tienda import RegistroCompradorForm, RegistroNegocioForm
 from .marketplace import (
@@ -193,12 +194,13 @@ class AvisoStockCreateView(View):
 
         if not verificar_limite(request, ambito="aviso_stock", maximo=10, ventana_segundos=900):
             return respuesta_limite_excedido(
-                "Has registrado varios avisos en pocos minutos. Inténtalo de nuevo más tarde."
+                gettext("Has registrado varios avisos en pocos minutos. Inténtalo de nuevo más tarde.")
             )
 
         producto = get_object_or_404(productos_publicos(), pk=pk)
         if producto.disponible > 0:
-            messages.info(request, f"«{producto.nombre}» ya tiene unidades disponibles; puedes añadirlo al carrito.")
+            messages.info(request, gettext("«{nombre}» ya tiene unidades disponibles; puedes añadirlo al carrito.")
+                          .format(nombre=producto.nombre))
             return redirect("tienda_producto", pk=producto.pk)
 
         correo = (
@@ -209,7 +211,7 @@ class AvisoStockCreateView(View):
             validate_email(correo)
             correo = validar_correo_registro(correo)
         except ValidationError as exc:
-            messages.error(request, exc.messages[0] if exc.messages else "Escribe un correo electrónico válido.")
+            messages.error(request, exc.messages[0] if exc.messages else gettext("Escribe un correo electrónico válido."))
             return redirect("tienda_producto", pk=producto.pk)
 
         AvisoStock.objects.get_or_create(
@@ -220,7 +222,8 @@ class AvisoStockCreateView(View):
         )
         messages.success(
             request,
-            f"¡Listo! Te avisaremos a {correo} en cuanto «{producto.nombre}» vuelva a tener stock.",
+            gettext("¡Listo! Te avisaremos a {correo} en cuanto «{nombre}» vuelva a tener stock.").format(
+                correo=correo, nombre=producto.nombre),
         )
         return redirect("tienda_producto", pk=producto.pk)
 
