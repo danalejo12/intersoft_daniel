@@ -4,14 +4,17 @@ Plataforma web multiempresa (SaaS + Marketplace + Punto de Venta POS + ERP) desa
 
 ---
 
-## Estado actual y qué hacer ahora (2 de diciembre de 2026)
+## Estado actual y qué hacer ahora (3 de diciembre de 2026)
 
-El plan de validación de datos (9 tareas) está terminado en el código: límites de texto, NIT con dígito de verificación, migraciones de límites y pruebas por tipo de dato. La suite tiene 978 pruebas en verde. La rama `figma-intersoft` de Miguel ya está unida a `main`.
+El plan de validación de datos (9 tareas) está terminado en el código: límites de texto, NIT con dígito de verificación, migraciones de límites y pruebas por tipo de dato. La rama `figma-intersoft` de Miguel ya está unida a `main`.
+
+**Inglés:** la traducción avanza por fases, con un PR cada una: marketplace (fase 1), registro y textos legales (fase 2), pago, correos, panel y consola. El idioma se elige en `/idiomas/`; con sesión iniciada se guarda en `Usuario.idioma` y los correos de recuperar contraseña llegan en ese idioma. Los textos legales en inglés indican que prevalece la versión en español.
 
 **Cada integrante, antes de seguir trabajando:**
 
 1. `git pull` en `main`.
 2. `pip install -r requirements.txt`.
+   Instala gettext una vez (Windows: `winget install mlocati.GetText`) y ejecuta `python intersoft/manage.py compilemessages` cada vez que bajes cambios: los `.mo` no están en git.
 3. Si tu base tiene datos, haz un respaldo (`pg_dump -Fc`) y corre `scripts/auditoria_limites.sql`. Corrige a mano lo que marque y luego ejecuta `python intersoft/manage.py migrate`. Detalle en [limites-de-datos.md](docs/calidad/limites-de-datos.md#migraciones-de-los-límites-tarea-7).
 4. Corre la suite completa (`python intersoft/manage.py test --noinput`) para confirmar que todo pasa en tu equipo.
 
@@ -21,7 +24,7 @@ El plan de validación de datos (9 tareas) está terminado en el código: límit
 |---|---|
 | Aplicar en la base original los 6 cambios de datos aprobados en la tarea 7, antes de migrar (la lista está en [CLAUDE.md](CLAUDE.md#pendientes)) | Daniel |
 | Correr la auditoría de límites en su base antes de migrar | Miguel |
-| Decidir si se une a `main` la rama `feat/idiomas-ingles` (traducción al inglés) | Equipo |
+| Traducir al inglés las fases que faltan: pago, correos, panel y consola | Daniel |
 | Opcional: `inputmode="tel"` en los campos de teléfono | Por decidir |
 
 **Reglas del equipo:**
@@ -125,7 +128,15 @@ El plan de validación de datos (9 tareas) está terminado en el código: límit
 
    Antes de producción define también los datos del responsable de los datos personales (`DATOS_RESPONSABLE_RAZON_SOCIAL`, `DATOS_RESPONSABLE_NIT`, `DATOS_RESPONSABLE_DIRECCION`, `DATOS_RESPONSABLE_CORREO`, `DATOS_RESPONSABLE_TELEFONO`). Mientras falten, la política de `/privacidad/` los muestra en rojo.
 
-4. **Ejecutar migraciones y sincronizar catálogo de permisos:**
+4. **Compilar las traducciones al inglés:**
+
+   Necesitas GNU gettext (Windows: `winget install mlocati.GetText`; Linux: `apt install gettext`). Los `.mo` no se suben a git, así que se compilan en cada equipo, en el CI y en la imagen de Docker:
+
+   ```bash
+   cd intersoft && python manage.py compilemessages --ignore=env --ignore=.venv
+   ```
+
+5. **Ejecutar migraciones y sincronizar catálogo de permisos:**
 
    ```bash
    python intersoft/manage.py migrate
@@ -134,7 +145,7 @@ El plan de validación de datos (9 tareas) está terminado en el código: límit
 
    Corre `migrate` cada vez que bajes cambios del repositorio. La migración `core.0034_nombres_obligatorios` completa con «Pendiente» los nombres o apellidos vacíos de usuarios existentes, antes de exigirlos en la base de datos; esas personas deben corregirlos en «Mi perfil».
 
-5. **Iniciar el servidor de desarrollo:**
+6. **Iniciar el servidor de desarrollo:**
 
    ```bash
    python intersoft/manage.py runserver
@@ -157,7 +168,7 @@ python intersoft/manage.py makemigrations --check --dry-run
 pip install ruff   # una sola vez; no está en requirements.txt porque no se usa en producción
 cd intersoft && ruff check . && cd ..
 
-# 4. Ejecutar la suite completa de pruebas (978 pruebas, todas las aplicaciones)
+# 4. Ejecutar la suite completa de pruebas (1011 pruebas, todas las aplicaciones)
 python intersoft/manage.py test --noinput
 ```
 

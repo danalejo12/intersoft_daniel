@@ -2,6 +2,7 @@
 from django.conf import settings
 from django.db import models, transaction
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 from core.campos import campo
 from core.models.base import ModeloBase
@@ -50,7 +51,7 @@ def generar_radicado(anio=None) -> str:
     anio = anio or timezone.localdate().year
     # Bloquea la fila del año en transacción para evitar radicados duplicados bajo concurrencia.
     with transaction.atomic():
-        secuencia, _ = SecuenciaSolicitudDatos.objects.select_for_update().get_or_create(anio=anio)
+        secuencia, _creada = SecuenciaSolicitudDatos.objects.select_for_update().get_or_create(anio=anio)
         secuencia.ultimo += 1
         secuencia.save(update_fields=["ultimo", "actualizado_en"])
         return f"HD-{anio}-{secuencia.ultimo:05d}"
@@ -65,20 +66,20 @@ class SolicitudDatos(ModeloBase):
     class Tipo(models.TextChoices):
         """Tipos de consulta o reclamo que puede radicar el titular."""
 
-        CONOCER = "conocer", "Conocer qué datos tienen de mí"
-        PRUEBA = "prueba", "Prueba de la autorización que di"
-        ACTUALIZAR = "actualizar", "Actualizar mis datos"
-        RECTIFICAR = "rectificar", "Corregir datos inexactos"
-        REVOCAR = "revocar", "Revocar la autorización"
-        SUPRIMIR = "suprimir", "Suprimir (eliminar) mis datos"
+        CONOCER = "conocer", _("Conocer qué datos tienen de mí")
+        PRUEBA = "prueba", _("Prueba de la autorización que di")
+        ACTUALIZAR = "actualizar", _("Actualizar mis datos")
+        RECTIFICAR = "rectificar", _("Corregir datos inexactos")
+        REVOCAR = "revocar", _("Revocar la autorización")
+        SUPRIMIR = "suprimir", _("Suprimir (eliminar) mis datos")
 
     class Estado(models.TextChoices):
         """Estados del flujo de atención de la solicitud."""
 
-        RADICADA = "radicada", "Radicada"
-        EN_TRAMITE = "en_tramite", "En trámite"
-        RESPONDIDA = "respondida", "Respondida"
-        RECHAZADA = "rechazada", "Rechazada (con motivo)"
+        RADICADA = "radicada", _("Radicada")
+        EN_TRAMITE = "en_tramite", _("En trámite")
+        RESPONDIDA = "respondida", _("Respondida")
+        RECHAZADA = "rechazada", _("Rechazada (con motivo)")
 
     CONSULTAS = {Tipo.CONOCER, Tipo.PRUEBA}
 

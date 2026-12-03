@@ -13,6 +13,7 @@ import unicodedata
 
 from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
+from django.utils.translation import gettext_lazy as _
 
 # ---------- Límites de longitud: única fuente de verdad ----------
 # (mínimo, máximo) en caracteres, medidos sobre el texto YA normalizado (sin espacios repetidos).
@@ -46,7 +47,8 @@ def validar_longitud(valor, tipo):
     minimo, maximo = LIMITES[tipo]
     largo = len(valor)
     if not minimo <= largo <= maximo:
-        raise ValidationError(f"Debe tener entre {minimo} y {maximo} caracteres (escribiste {largo}).",
+        raise ValidationError(_("Debe tener entre %(minimo)s y %(maximo)s caracteres (escribiste %(largo)s).")
+                              % {"minimo": minimo, "maximo": maximo, "largo": largo},
                               code="longitud_invalida")
     return valor
 
@@ -84,11 +86,11 @@ REGEX_NUMERO_GUIA = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]*$")
 # Documento de identidad por tipo, ya sin puntos ni espacios. Rangos reales en Colombia:
 # CC 3–10 dígitos (las cédulas antiguas pueden ser cortas) · CE 6–12 dígitos · PP 5–20 letras y números · NIT 6–10 dígitos y dígito de verificación opcional
 REGEX_DOCUMENTO = {
-    "CC": (re.compile(r"^\d{3,10}$"), "La cédula de ciudadanía lleva entre 3 y 10 dígitos, sin letras ni símbolos."),
-    "CE": (re.compile(r"^\d{6,12}$"), "La cédula de extranjería lleva entre 6 y 12 dígitos, sin letras ni símbolos."),
-    "PP": (re.compile(r"^[A-Z0-9]{5,20}$"), "El pasaporte lleva entre 5 y 20 letras y números, sin símbolos."),
+    "CC": (re.compile(r"^\d{3,10}$"), _("La cédula de ciudadanía lleva entre 3 y 10 dígitos, sin letras ni símbolos.")),
+    "CE": (re.compile(r"^\d{6,12}$"), _("La cédula de extranjería lleva entre 6 y 12 dígitos, sin letras ni símbolos.")),
+    "PP": (re.compile(r"^[A-Z0-9]{5,20}$"), _("El pasaporte lleva entre 5 y 20 letras y números, sin símbolos.")),
     "NIT": (re.compile(r"^\d{6,10}(?:-\d)?$"),
-            "El NIT lleva entre 6 y 10 dígitos y, si quieres, el dígito de verificación con guion (ej.: 900123456-7)."),
+            _("El NIT lleva entre 6 y 10 dígitos y, si quieres, el dígito de verificación con guion (ej.: 900123456-7).")),
 }
 
 # Pesos de la DIAN para el dígito de verificación del NIT, aplicados desde el último dígito hacia la izquierda
@@ -135,7 +137,7 @@ def validar_nombre_persona(valor, tipo="nombre_persona"):
     `tipo` permite reusar la regla con otro límite (nombre_completo)."""
     limpio = validar_longitud(_espacios(valor), tipo)
     if limpio and not REGEX_NOMBRE_PERSONA.match(limpio):
-        raise ValidationError("El nombre solo puede contener letras y espacios, sin números ni caracteres especiales.",
+        raise ValidationError(_("El nombre solo puede contener letras y espacios, sin números ni caracteres especiales."),
                               code="nombre_persona_invalido")
     return limpio
 
@@ -145,7 +147,7 @@ def validar_nombre_completo(valor):
     palabras (nombre y apellido). El largo solo no alcanza: «Luisa» tiene 5 letras y no es un nombre completo."""
     limpio = validar_nombre_persona(valor, "nombre_completo")
     if limpio and len(limpio.split(" ")) < 2:
-        raise ValidationError("Escribe el nombre y el apellido (ej.: Luisa Gómez).", code="nombre_incompleto")
+        raise ValidationError(_("Escribe el nombre y el apellido (ej.: Luisa Gómez)."), code="nombre_incompleto")
     return limpio
 
 
@@ -154,8 +156,8 @@ def validar_nombre_negocio(valor):
     limpio = validar_longitud(_espacios(valor), "nombre_negocio")
     # Al menos una letra, como nombre_general: «123» no identifica a un negocio; «3M» sí
     if limpio and (not REGEX_NOMBRE_NEGOCIO.match(limpio) or not LETRA.search(limpio)):
-        raise ValidationError("Usa letras (al menos una), números, espacios y los signos . , & - ' "
-                              "(ej.: Café & Pan S.A.S.).",
+        raise ValidationError(_("Usa letras (al menos una), números, espacios y los signos . , & - ' "
+                                "(ej.: Café & Pan S.A.S.)."),
                               code="nombre_negocio_invalido")
     return limpio
 
@@ -165,8 +167,9 @@ def validar_nombre_general(valor, tipo="nombre_general"):
     por letra o número y con al menos una letra (un nombre como «123» o «=@» no dice nada)."""
     limpio = validar_longitud(_espacios(valor), tipo)
     if limpio and (not REGEX_NOMBRE_GENERAL.match(limpio) or not LETRA.search(limpio)):
-        raise ValidationError("Usa solo letras, números, espacios y . , & - ( ) / % +, empezando por una letra o un "
-                              "número (sin @ = * # _ ni otros símbolos).", code="nombre_invalido")
+        # «%%» y «% {}»: el texto lleva un signo % literal y el catálogo lo trata como formato de Python
+        raise ValidationError(_("Usa solo letras, números, espacios y . , & - ( ) / %% +, empezando por una letra o "
+                                "un número (sin @ = * # _ ni otros símbolos).") % {}, code="nombre_invalido")
     return limpio
 
 
@@ -184,7 +187,7 @@ def validar_ciudad(valor):
     """Ciudad o municipio: letras, espacios, punto y guion (ej.: Bogotá D.C.)."""
     limpio = validar_longitud(_espacios(valor), "ciudad")
     if limpio and not REGEX_CIUDAD.match(limpio):
-        raise ValidationError("Escribe un nombre de ciudad válido usando solo letras, espacios, punto o guion.",
+        raise ValidationError(_("Escribe un nombre de ciudad válido usando solo letras, espacios, punto o guion."),
                               code="ciudad_invalida")
     return limpio
 
@@ -193,7 +196,7 @@ def validar_direccion(valor):
     """Dirección física con nomenclatura colombiana; debe tener letras y un número (vía y número)."""
     limpio = validar_longitud(_espacios(valor), "direccion")
     if limpio and (not LETRA.search(limpio) or not DIGITO.search(limpio) or not REGEX_DIRECCION.match(limpio)):
-        raise ValidationError("Escribe una dirección completa con vía y número (ej.: Calle 10 # 5-20).",
+        raise ValidationError(_("Escribe una dirección completa con vía y número (ej.: Calle 10 # 5-20)."),
                               code="direccion_incompleta")
     return limpio
 
@@ -205,12 +208,13 @@ def validar_telefono(valor):
     if not limpio:
         return limpio
     if not REGEX_TELEFONO.match(limpio):
-        raise ValidationError("Escribe un teléfono válido, por ejemplo 601 234 5678 o +57 300 123 4567.",
+        raise ValidationError(_("Escribe un teléfono válido, por ejemplo 601 234 5678 o +57 300 123 4567."),
                               code="telefono_invalido")
     digitos = sum(caracter.isdigit() for caracter in limpio)
     minimo, maximo = DIGITOS_TELEFONO
     if not minimo <= digitos <= maximo:
-        raise ValidationError(f"El teléfono debe tener entre {minimo} y {maximo} dígitos (escribiste {digitos}).",
+        raise ValidationError(_("El teléfono debe tener entre %(minimo)s y %(maximo)s dígitos (escribiste %(digitos)s).")
+                              % {"minimo": minimo, "maximo": maximo, "digitos": digitos},
                               code="telefono_digitos")
     return limpio
 
@@ -218,7 +222,7 @@ def validar_telefono(valor):
 def validar_usuario_del_correo(valor):
     """Máximo 64 caracteres antes de la @ (RFC 5321); el validador de correo de Django no lo revisa."""
     if "@" in (valor or "") and len(valor.rsplit("@", 1)[0]) > 64:
-        raise ValidationError("La parte antes de la @ no puede tener más de 64 caracteres.",
+        raise ValidationError(_("La parte antes de la @ no puede tener más de 64 caracteres."),
                               code="correo_usuario_largo")
     return valor
 
@@ -231,11 +235,12 @@ def validar_correo_registro(correo):
     validar_usuario_del_correo(limpio)
     dominio = limpio.rsplit("@", 1)[1]
     if dominio in TYPOS_DOMINIO_CORREO:
-        raise ValidationError(f"¿Quisiste escribir @{TYPOS_DOMINIO_CORREO[dominio]}? Revisa el dominio de tu correo.",
+        raise ValidationError(_("¿Quisiste escribir @%(dominio)s? Revisa el dominio de tu correo.")
+                              % {"dominio": TYPOS_DOMINIO_CORREO[dominio]},
                               code="correo_dominio_typo")
     partes = dominio.split(".")
     if len(partes) < 2 or dominio in DOMINIOS_BLOQUEADOS or partes[-1] in DOMINIOS_BLOQUEADOS or len(partes[-1]) < 2:
-        raise ValidationError("Usa un correo electrónico con un dominio real y válido.", code="correo_dominio_invalido")
+        raise ValidationError(_("Usa un correo electrónico con un dominio real y válido."), code="correo_dominio_invalido")
     return limpio
 
 
@@ -255,7 +260,7 @@ def validar_documento(tipo, valor):
         return normalizado
     regla = REGEX_DOCUMENTO.get(tipo)
     if regla is None:
-        raise ValidationError("Elige un tipo de documento válido (CC, CE, PP o NIT).", code="tipo_documento_invalido")
+        raise ValidationError(_("Elige un tipo de documento válido (CC, CE, PP o NIT)."), code="tipo_documento_invalido")
     patron, mensaje = regla
     if not patron.match(normalizado):
         raise ValidationError(mensaje, code="documento_invalido")
@@ -266,11 +271,12 @@ def validar_documento(tipo, valor):
 
 def _nit_con_digito(nit):
     """Devuelve el NIT como «número-dígito»: comprueba el dígito escrito o lo calcula si falta."""
-    numero, _, digito = nit.partition("-")
+    numero, _guion, digito = nit.partition("-")  # no usar «_»: es la función de traducción
     esperado = digito_verificacion_nit(numero)
     if digito and int(digito) != esperado:
         # Un dígito escrito que no cuadra casi siempre es un número mal digitado: se avisa, no se corrige
-        raise ValidationError(f"El dígito de verificación no corresponde a ese NIT (para {numero} es {esperado}).",
+        raise ValidationError(_("El dígito de verificación no corresponde a ese NIT (para %(numero)s es %(esperado)s).")
+                              % {"numero": numero, "esperado": esperado},
                               code="nit_digito_verificacion")
     return f"{numero}-{esperado}"
 
@@ -292,8 +298,8 @@ def validar_codigo(valor, ejemplo="SKU-001"):
     barra, sin espacios. `ejemplo` personaliza el mensaje (P-001 en productos, PROMO15 en cupones)."""
     codigo = validar_longitud((valor or "").strip().upper(), "codigo")
     if codigo and not REGEX_CODIGO.match(codigo):
-        raise ValidationError(f"Usa solo letras, números, punto (.), guion (-), guion bajo (_) o barra (/), sin espacios "
-                              f"(ej.: {ejemplo}).", code="codigo_invalido")
+        raise ValidationError(_("Usa solo letras, números, punto (.), guion (-), guion bajo (_) o barra (/), sin "
+                                "espacios (ej.: %(ejemplo)s).") % {"ejemplo": ejemplo}, code="codigo_invalido")
     return codigo
 
 
@@ -301,7 +307,7 @@ def validar_numero_guia(valor):
     """Número de guía de envío: letras, números y guiones, sin espacios."""
     limpio = validar_longitud((valor or "").strip(), "guia")
     if limpio and not REGEX_NUMERO_GUIA.match(limpio):
-        raise ValidationError("Escribe un número de guía válido usando solo letras, números y guiones (sin espacios).",
+        raise ValidationError(_("Escribe un número de guía válido usando solo letras, números y guiones (sin espacios)."),
                               code="guia_invalida")
     return limpio
 
@@ -314,7 +320,7 @@ def validar_referencia(valor):
     """Referencia corta (ej.: «Factura proveedor 4521»): texto libre con al menos una letra o un número."""
     limpio = validar_longitud(_espacios(valor), "referencia")
     if limpio and not LETRA_O_NUMERO.search(limpio):
-        raise ValidationError("La referencia debe tener al menos una letra o un número.", code="referencia_invalida")
+        raise ValidationError(_("La referencia debe tener al menos una letra o un número."), code="referencia_invalida")
     return limpio
 
 
@@ -337,10 +343,11 @@ def validar_texto_util(valor, min_caracteres=3, tipo=None):
         return limpio
     alnum = [c for c in limpio if c.isalnum()]
     if len(alnum) < min_caracteres:
-        raise ValidationError(f"Escribe un mensaje más claro (al menos {min_caracteres} caracteres con texto real).",
+        raise ValidationError(_("Escribe un mensaje más claro (al menos %(minimo)s caracteres con texto real).")
+                              % {"minimo": min_caracteres},
                               code="texto_sin_contenido")
     if len(alnum) >= 6 and len({c.lower() for c in alnum}) == 1:
-        raise ValidationError("El texto parece repetitivo; escribe una descripción real.", code="texto_repetitivo")
+        raise ValidationError(_("El texto parece repetitivo; escribe una descripción real."), code="texto_repetitivo")
     return limpio
 
 
@@ -396,22 +403,22 @@ class ContrasenaSeguraValidator:
         base = re.sub(r"[^a-z]", "", texto)
         if texto in CONTRASENAS_COMUNES_ES or (len(base) >= 3 and base in CONTRASENAS_COMUNES_ES):
             raise ValidationError(
-                "Esta contraseña es muy común. Usa una combinación que no sea una palabra conocida.",
+                _("Esta contraseña es muy común. Usa una combinación que no sea una palabra conocida."),
                 code="contrasena_comun_es",
             )
         if len(set(texto)) <= 2:
             raise ValidationError(
-                "La contraseña no puede repetir el mismo carácter. Mezcla letras, números y símbolos.",
+                _("La contraseña no puede repetir el mismo carácter. Mezcla letras, números y símbolos."),
                 code="contrasena_repetida",
             )
         # Revisa secuencias directas o invertidas de 6 caracteres en teclado o alfanuméricas
         compacta = re.sub(r"[^a-z0-9]", "", texto)
         if len(compacta) >= 6 and any(compacta[:6] in sec or compacta[:6] in sec[::-1] for sec in self.SECUENCIAS):
             raise ValidationError(
-                "La contraseña no puede empezar con una secuencia como «abcdef» o «123456».",
+                _("La contraseña no puede empezar con una secuencia como «abcdef» o «123456»."),
                 code="contrasena_secuencia",
             )
 
     def get_help_text(self):
         """Texto de ayuda mostrado al usuario sobre requisitos de contraseña segura."""
-        return "No uses palabras comunes, caracteres repetidos ni secuencias como 123456."
+        return _("No uses palabras comunes, caracteres repetidos ni secuencias como 123456.")

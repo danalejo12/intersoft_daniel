@@ -8,6 +8,7 @@ from django.http import HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext
 from django.views import View
 from django.views.generic import FormView, TemplateView
 
@@ -58,7 +59,7 @@ class AutorizarDatosView(LoginRequiredMixin, FormView):
         """Registra la autorización aceptada y redirige al destino seguro."""
         services.registrar_autorizacion(self.request.user, medio="aceptacion_en_linea", request=self.request,
                                         mayor_de_edad=form.cleaned_data["mayor_edad"])
-        messages.success(self.request, "Gracias. Guardamos tu autorización.")
+        messages.success(self.request, gettext("Gracias. Guardamos tu autorización."))
         return HttpResponseRedirect(destino_seguro(self.request) or reverse("marketplace"))
 
     def get_context_data(self, **kwargs):
@@ -96,8 +97,8 @@ class MisDatosView(LoginRequiredMixin, View):
         solicitud = services.radicar_solicitud(titular=request.user, tipo=form.cleaned_data["tipo"],
                                                detalle=form.cleaned_data["detalle"])
         plazo = timezone.localtime(solicitud.fecha_limite).strftime("%d/%m/%Y")
-        messages.success(request, f"Radicamos tu solicitud {solicitud.radicado}. Te responderemos por correo "
-                                  f"a más tardar el {plazo}.")
+        messages.success(request, gettext("Radicamos tu solicitud %(radicado)s. Te responderemos por correo a más "
+                                          "tardar el %(plazo)s.") % {"radicado": solicitud.radicado, "plazo": plazo})
         return redirect("mis_datos")
 
 

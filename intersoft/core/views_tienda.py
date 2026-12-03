@@ -199,8 +199,7 @@ class AvisoStockCreateView(View):
 
         producto = get_object_or_404(productos_publicos(), pk=pk)
         if producto.disponible > 0:
-            messages.info(request, gettext("«{nombre}» ya tiene unidades disponibles; puedes añadirlo al carrito.")
-                          .format(nombre=producto.nombre))
+            messages.info(request, gettext("«%(nombre)s» ya tiene unidades disponibles; puedes añadirlo al carrito.") % {"nombre": producto.nombre})
             return redirect("tienda_producto", pk=producto.pk)
 
         correo = (
@@ -222,8 +221,7 @@ class AvisoStockCreateView(View):
         )
         messages.success(
             request,
-            gettext("¡Listo! Te avisaremos a {correo} en cuanto «{nombre}» vuelva a tener stock.").format(
-                correo=correo, nombre=producto.nombre),
+            gettext("¡Listo! Te avisaremos a %(correo)s en cuanto «%(nombre)s» vuelva a tener stock.") % {"correo": correo, "nombre": producto.nombre},
         )
         return redirect("tienda_producto", pk=producto.pk)
 
@@ -250,7 +248,7 @@ class RegistroCompradorView(FormView):
 
         if not verificar_limite(request, ambito="registro", maximo=10, ventana_segundos=900):
             return respuesta_limite_excedido(
-                "Demasiados intentos de registro desde esta conexión. Inténtalo de nuevo en 15 minutos."
+                gettext("Demasiados intentos de registro desde esta conexión. Inténtalo de nuevo en 15 minutos.")
             )
         return super().post(request, *args, **kwargs)
 
@@ -288,7 +286,7 @@ class RegistrarNegocioView(LoginRequiredMixin, FormView):
         """Crea la empresa con su membresía administradora y la activa en la sesión."""
         empresa = registrar_negocio(usuario=self.request.user, datos=form.cleaned_data)
         self.request.session["empresa_id"] = str(empresa.pk)  # la sesión solo guarda texto, no UUID
-        messages.success(self.request, f"¡Listo! {empresa.nombre} ya está registrado.")
+        messages.success(self.request, gettext("¡Listo! %(negocio)s ya está registrado.") % {"negocio": empresa.nombre})
         return redirect("dashboard")
 
 

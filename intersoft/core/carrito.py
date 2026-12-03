@@ -250,7 +250,7 @@ def grupos(request):
                 del datos[clave]
                 request.session.modified = True
             nombre = producto.nombre if producto else gettext("Un producto de tu carrito")
-            avisos.append(gettext("{nombre} ya no está disponible y lo quitamos de tu carrito.").format(nombre=nombre))
+            avisos.append(gettext("%(nombre)s ya no está disponible y lo quitamos de tu carrito.") % {"nombre": nombre})
             continue
         if cantidad > producto.disponible:
             cantidad = producto.disponible
@@ -261,8 +261,7 @@ def grupos(request):
             else:
                 datos[clave] = cantidad
                 request.session.modified = True
-            avisos.append(gettext("Ajustamos la cantidad de {nombre} a las unidades disponibles.").format(
-                nombre=producto.nombre))
+            avisos.append(gettext("Ajustamos la cantidad de %(nombre)s a las unidades disponibles.") % {"nombre": producto.nombre})
         por_negocio.setdefault(producto.empresa_id, []).append(_linea(producto, cantidad))
 
     # Consolida totales, envío y cargo de pasarela por cada negocio participante
