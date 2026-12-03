@@ -1,9 +1,12 @@
 """Formularios públicos del marketplace: registro de compradores y negocios, datos de envío y opiniones."""
 from django import forms
+from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.forms import PasswordResetForm, UserCreationForm
 from django.core.validators import RegexValidator
 from django.db.models import Q
+from django.utils import translation
+from django.utils.translation import gettext_lazy as _
 
 from .campos import Departamento, campo_formulario
 from .models import Cliente, Comentario, Empresa
@@ -26,18 +29,18 @@ Usuario = get_user_model()
 
 class RegistroCompradorForm(UserCreationForm):
     """Formulario de usuario. Campos: first_name, last_name, email, password1, password2."""
-    first_name = campo_formulario("nombre_persona", label="Nombres")
-    last_name = campo_formulario("nombre_persona", label="Apellidos")
+    first_name = campo_formulario("nombre_persona", label=_("Nombres"))
+    last_name = campo_formulario("nombre_persona", label=_("Apellidos"))
     # Máximo 80 (LIMITES["correo"]): cabe en username, que admite 150
-    email = campo_formulario("correo", label="Correo electrónico")
+    email = campo_formulario("correo", label=_("Correo electrónico"))
     # Ley 1581 art. 9: autorización previa, expresa e informada. Nunca viene marcada por defecto.
     acepta_datos = forms.BooleanField(
-        label="Autorizo el tratamiento de mis datos personales según la Política de tratamiento de datos.",
-        error_messages={"required": "Para crear la cuenta debes autorizar el tratamiento de tus datos."},
+        label=_("Autorizo el tratamiento de mis datos personales según la Política de tratamiento de datos."),
+        error_messages={"required": _("Para crear la cuenta debes autorizar el tratamiento de tus datos.")},
     )
     mayor_edad = forms.BooleanField(
-        label="Declaro que soy mayor de 18 años.",
-        error_messages={"required": "Solo personas mayores de edad pueden crear una cuenta."},
+        label=_("Declaro que soy mayor de 18 años."),
+        error_messages={"required": _("Solo personas mayores de edad pueden crear una cuenta.")},
     )
 
     class Meta(UserCreationForm.Meta):
@@ -53,7 +56,7 @@ class RegistroCompradorForm(UserCreationForm):
             if campo in self.fields:
                 self.fields[campo].max_length = 128
                 self.fields[campo].validators.append(
-                    MaxLengthValidator(128, "La contraseña no puede superar los 128 caracteres.")
+                    MaxLengthValidator(128, _("La contraseña no puede superar los 128 caracteres."))
                 )
                 self.fields[campo].widget.attrs["maxlength"] = "128"
 
@@ -70,12 +73,16 @@ class RegistroCompradorForm(UserCreationForm):
         correo = validar_correo_registro(self.cleaned_data["email"])
         # Se revisa también username porque una cuenta creada con otro método puede tener este valor
         if Usuario.objects.filter(email__iexact=correo).exists() or Usuario.objects.filter(username__iexact=correo).exists():
-            raise forms.ValidationError("Ya existe una cuenta con este correo.")
+            raise forms.ValidationError(_("Ya existe una cuenta con este correo."))
         return correo
 
     def save(self, commit=True):
         """Sincroniza el username con el correo electrónico antes de guardar el usuario."""
         self.instance.username = self.cleaned_data["email"]
+        # Los correos (por ejemplo, recuperar la contraseña) se le escriben en el idioma con el que se registró
+        idioma = translation.get_language()
+        if idioma in dict(settings.LANGUAGES):
+            self.instance.idioma = idioma
         return super().save(commit=commit)
 
 
@@ -86,13 +93,13 @@ class RegistroNegocioForm(forms.ModelForm):
         # slug, plan y activa los decide el servidor
         fields = ["nombre", "nit", "email", "telefono", "direccion"]
         labels = {
-            "nombre": "Nombre del negocio",
-            "nit": "NIT",
-            "email": "Correo del negocio",
-            "telefono": "Teléfono",
-            "direccion": "Dirección de notificaciones",
+            "nombre": _("Nombre del negocio"),
+            "nit": _("NIT"),
+            "email": _("Correo del negocio"),
+            "telefono": _("Teléfono"),
+            "direccion": _("Dirección de notificaciones"),
         }
-        error_messages = {"nit": {"unique": "Ya existe un negocio registrado con este NIT."}}
+        error_messages = {"nit": {"unique": _("Ya existe un negocio registrado con este NIT.")}}
 
     def __init__(self, *args, **kwargs):
         """Marca como obligatorios los datos legales de contacto exigidos al vendedor."""
@@ -111,7 +118,7 @@ class RegistroNegocioForm(forms.ModelForm):
         base = numero_base_nit(nit)
         duplicado = Empresa.objects.filter(Q(nit=base) | Q(nit__startswith=f"{base}-")).exclude(pk=self.instance.pk)
         if duplicado.exists():
-            raise forms.ValidationError("Ya existe un negocio registrado con este NIT.", code="unique")
+            raise forms.ValidationError(_("Ya existe un negocio registrado con este NIT."), code="unique")
         return nit
 
     def clean_direccion(self):
@@ -122,10 +129,10 @@ class RegistroNegocioForm(forms.ModelForm):
 def hacer_obligatorios_datos_legales(form):
     """Ley 1480, art. 53: el comprador debe poder identificar y contactar al vendedor."""
     form.fields["direccion"].required = True
-    form.fields["direccion"].help_text = "Donde el negocio recibe notificaciones. La verán tus compradores."
+    form.fields["direccion"].help_text = _("Donde el negocio recibe notificaciones. La verán tus compradores.")
     form.fields["telefono"].required = True
     form.fields["telefono"].validators.append(
-        RegexValidator(r"^\+?[0-9\s-]{7,20}$", "Escribe un teléfono válido, por ejemplo 601 234 5678.")
+        RegexValidator(r"^\+?[0-9\s-]{7,20}$", _("Escribe un teléfono válido, por ejemplo 601 234 5678."))
     )
 
 
@@ -209,3 +216,18 @@ class ComentarioForm(forms.ModelForm):
     def clean_texto(self):
         """Rechaza reseñas vacías o de relleno repetitivo."""
         return validar_texto_util(self.cleaned_data["texto"], min_caracteres=3)
+
+
+class RecuperarContrasenaForm(PasswordResetForm):
+    """Recuperar la contraseña: el correo (asunto y cuerpo) va en el idioma preferido del usuario que lo recibe, no
+    en el de quien llena el formulario. Si el usuario no tiene un idioma válido, se usa el idioma por defecto."""
+
+    def send_mail(self, subject_template_name, email_template_name, context, from_email, to_email,
+                  html_email_template_name=None):
+        """Renderiza y envía el correo dentro de translation.override con el idioma del destinatario."""
+        idioma = getattr(context.get("user"), "idioma", "")
+        if idioma not in dict(settings.LANGUAGES):
+            idioma = settings.LANGUAGE_CODE
+        with translation.override(idioma):
+            super().send_mail(subject_template_name, email_template_name, context, from_email, to_email,
+                              html_email_template_name=html_email_template_name)

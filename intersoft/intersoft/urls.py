@@ -11,6 +11,8 @@ from django.contrib import admin
 from django.urls import include, path
 from django.views.i18n import JavaScriptCatalog
 
+from core.views_idiomas import cambiar_idioma
+
 from core.views_salud import healthz_view, salud_view, sw_view
 from suscripciones.views_panel import PreciosPublicosView
 
@@ -18,7 +20,8 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     # Endpoints operativos de salud y Service Worker
     path("salud/", salud_view, name="salud"),
-    path("i18n/", include("django.conf.urls.i18n")),  # set_language: cambia el idioma (POST)
+    # Cambia el idioma (POST, como set_language de Django) y lo guarda como preferido del usuario
+    path("i18n/setlang/", cambiar_idioma, name="set_language"),
     path("jsi18n/", JavaScriptCatalog.as_view(), name="javascript-catalog"),  # textos traducidos para JS
     path("healthz/", healthz_view, name="healthz"),
     path("sw.js", sw_view, name="sw_js"),

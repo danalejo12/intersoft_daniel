@@ -26,6 +26,11 @@ class Usuario(AbstractUser):
     telefono = campo("telefono", "teléfono", blank=True)
     cargo = campo("nombre_general", "cargo o especialidad", blank=True)
     descripcion = campo("texto", "descripción", blank=True, multilinea=True)
+    # Idioma en el que se le escriben los correos (recuperar contraseña, avisos). Se guarda al registrarse y cada
+    # vez que el usuario cambia el idioma con la sesión iniciada. Es un código de settings.LANGUAGES, no texto libre.
+    idioma = models.CharField(
+        "idioma preferido", max_length=10, choices=settings.LANGUAGES, default=settings.LANGUAGE_CODE
+    )
 
     USERNAME_FIELD = "email"
     # Lo pide createsuperuser además de email y contraseña

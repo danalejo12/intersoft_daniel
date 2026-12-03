@@ -1,0 +1,13 @@
+{% load i18n %}{% get_current_language as idioma_actual %}{% if idioma_actual != "es-co" %}
+{# Ley 1581: el texto legal válido es el español; la traducción es solo de cortesía #}
+<div class="legal-aviso legal-aviso-traduccion" role="note">
+  <strong>{% translate "Traducción de cortesía." %}</strong>
+  {% translate "Este documento es una traducción del original en español. Si hay alguna diferencia entre las dos versiones, prevalece la versión en español." %}
+  <form method="post" action="{% url 'set_language' %}" class="legal-aviso-form">
+    {% csrf_token %}
+    <input type="hidden" name="language" value="es-co">
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button type="submit" class="enlace-boton" lang="es">{% translate "Ver la versión en español" %}</button>
+  </form>
+</div>
+{% endif %}

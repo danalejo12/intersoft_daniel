@@ -33,8 +33,9 @@ La ley tiene dos partes:
 | Responsabilidad demostrada | Decreto 1377 art. 26 | Toda acción sobre solicitudes queda en la bitácora de la consola (quién, cuándo, desde qué IP). | `plataforma/auditoria.py` |
 | Datos de los clientes de cada negocio (POS) | Ley 1581 art. 17 | El negocio es responsable de esos datos. La ficha del cliente tiene «autorizó el tratamiento de datos» y guarda la fecha del registro. | `Cliente.autoriza_datos`, `autoriza_datos_en` |
 | Encargados (Wompi, correo, nube, negocio vendedor) | Decreto 1377 art. 25 | La política los lista y explica para qué recibe datos cada uno. | `datos_personales/politica.py` (`ENCARGADOS`) |
+| Textos legales en **inglés** | — | La política, los términos, las devoluciones, la autorización y «Mis datos personales» tienen traducción al inglés. En inglés muestran la nota «Traducción de cortesía: si hay alguna diferencia, prevalece la versión en español», con un botón para ver el original. La prueba de la autorización guarda siempre las finalidades **en español**, aunque la persona haya aceptado en inglés. La política menciona la cookie del idioma elegido. | `legal/aviso_traduccion.html`, `services.registrar_autorizacion` |
 
-**Pruebas automáticas:** `datos_personales/tests.py` tiene 30 pruebas: consentimiento obligatorio, prueba guardada, nueva aceptación al cambiar de versión, contenido de la política, descarga, plazos en días hábiles, aislamiento entre titulares, supresión que conserva las facturas, permisos de la consola y auditoría.
+**Pruebas automáticas:** `core/tests_idiomas.py` comprueba la nota de prevalencia en las tres páginas legales en inglés y que la prueba de la autorización quede en español. `datos_personales/tests.py` tiene 30 pruebas: consentimiento obligatorio, prueba guardada, nueva aceptación al cambiar de versión, contenido de la política, descarga, plazos en días hábiles, aislamiento entre titulares, supresión que conserva las facturas, permisos de la consola y auditoría.
 
 ---
 

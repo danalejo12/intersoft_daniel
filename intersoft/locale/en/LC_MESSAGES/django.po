@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Intersoft\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 13:28-0500\n"
+"POT-Creation-Date: 2026-12-03 14:12-0500\n"
 "Language: en\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -15,14 +15,82 @@ msgid "Un producto de tu carrito"
 msgstr "A product in your cart"
 
 #: .\core\carrito.py:253
-#, python-brace-format
-msgid "{nombre} ya no está disponible y lo quitamos de tu carrito."
-msgstr "{nombre} is no longer available and we removed it from your cart."
+#, python-format
+msgid "%(nombre)s ya no está disponible y lo quitamos de tu carrito."
+msgstr "%(nombre)s is no longer available and we removed it from your cart."
 
 #: .\core\carrito.py:264
-#, python-brace-format
-msgid "Ajustamos la cantidad de {nombre} a las unidades disponibles."
-msgstr "We adjusted the quantity of {nombre} to the available units."
+#, python-format
+msgid "Ajustamos la cantidad de %(nombre)s a las unidades disponibles."
+msgstr "We adjusted the quantity of %(nombre)s to the available units."
+
+#: .\core\forms_tienda.py:32
+msgid "Nombres"
+msgstr "First names"
+
+#: .\core\forms_tienda.py:33
+msgid "Apellidos"
+msgstr "Last name"
+
+#: .\core\forms_tienda.py:35 .\core\templates\core\auth\password_reset_form.html:16
+msgid "Correo electrónico"
+msgstr "Email address"
+
+#: .\core\forms_tienda.py:38
+msgid "Autorizo el tratamiento de mis datos personales según la Política de tratamiento de datos."
+msgstr "I authorize the processing of my personal data under the Data Processing Policy."
+
+#: .\core\forms_tienda.py:39
+msgid "Para crear la cuenta debes autorizar el tratamiento de tus datos."
+msgstr "To create your account you must authorize the processing of your data."
+
+#: .\core\forms_tienda.py:42 .\datos_personales\forms.py:16
+msgid "Declaro que soy mayor de 18 años."
+msgstr "I declare that I am over 18 years old."
+
+#: .\core\forms_tienda.py:43
+msgid "Solo personas mayores de edad pueden crear una cuenta."
+msgstr "Only adults can create an account."
+
+#: .\core\forms_tienda.py:59
+msgid "La contraseña no puede superar los 128 caracteres."
+msgstr "The password cannot exceed 128 characters."
+
+#: .\core\forms_tienda.py:76
+msgid "Ya existe una cuenta con este correo."
+msgstr "An account with this email already exists."
+
+#: .\core\forms_tienda.py:96
+msgid "Nombre del negocio"
+msgstr "Business name"
+
+#: .\core\forms_tienda.py:97
+msgid "NIT"
+msgstr "Tax ID (NIT)"
+
+#: .\core\forms_tienda.py:98
+msgid "Correo del negocio"
+msgstr "Business email"
+
+#: .\core\forms_tienda.py:99
+msgid "Teléfono"
+msgstr "Phone"
+
+#: .\core\forms_tienda.py:100
+msgid "Dirección de notificaciones"
+msgstr "Notification address"
+
+#: .\core\forms_tienda.py:102 .\core\forms_tienda.py:121
+msgid "Ya existe un negocio registrado con este NIT."
+msgstr "A business with this tax ID (NIT) is already registered."
+
+#: .\core\forms_tienda.py:132
+msgid "Donde el negocio recibe notificaciones. La verán tus compradores."
+msgstr "Where the business receives notifications. Your buyers will see it."
+
+#: .\core\forms_tienda.py:135
+msgid "Escribe un teléfono válido, por ejemplo 601 234 5678."
+msgstr "Enter a valid phone, for example 601 234 5678."
 
 #: .\core\marketplace.py:70
 msgid "Más relevantes"
@@ -48,6 +116,169 @@ msgstr "Top rated"
 msgid "Más nuevos"
 msgstr "Newest"
 
+#: .\core\templates\core\auth\password_reset_complete.html:3
+msgid "Contraseña actualizada · Intersoft"
+msgstr "Password updated · Intersoft"
+
+#: .\core\templates\core\auth\password_reset_complete.html:7
+msgid "¡Contraseña actualizada!"
+msgstr "Password updated!"
+
+#: .\core\templates\core\auth\password_reset_complete.html:8
+msgid "Ya puedes iniciar sesión en InterSoft con tu nueva contraseña."
+msgstr "You can now sign in to InterSoft with your new password."
+
+#: .\core\templates\core\auth\password_reset_complete.html:9
+msgid "Iniciar sesión"
+msgstr "Sign in"
+
+#: .\core\templates\core\auth\password_reset_confirm.html:3
+msgid "Nueva contraseña · Intersoft"
+msgstr "New password · Intersoft"
+
+#: .\core\templates\core\auth\password_reset_confirm.html:8
+msgid "Elige una nueva contraseña"
+msgstr "Choose a new password"
+
+#: .\core\templates\core\auth\password_reset_confirm.html:9
+msgid "Por tu seguridad, ingresa y confirma tu nueva contraseña."
+msgstr "For your security, enter and confirm your new password."
+
+#: .\core\templates\core\auth\password_reset_confirm.html:16
+msgid "Nueva contraseña"
+msgstr "New password"
+
+#: .\core\templates\core\auth\password_reset_confirm.html:23
+msgid "Confirmar nueva contraseña"
+msgstr "Confirm new password"
+
+#: .\core\templates\core\auth\password_reset_confirm.html:29
+msgid "Guardar nueva contraseña"
+msgstr "Save new password"
+
+#: .\core\templates\core\auth\password_reset_confirm.html:32
+msgid "Enlace inválido o vencido"
+msgstr "Invalid or expired link"
+
+#: .\core\templates\core\auth\password_reset_confirm.html:33
+msgid "Este enlace de recuperación ya fue utilizado o expiró. Solicita uno nuevo."
+msgstr "This recovery link was already used or has expired. Request a new one."
+
+#: .\core\templates\core\auth\password_reset_confirm.html:34
+msgid "Solicitar nuevo enlace"
+msgstr "Request a new link"
+
+#: .\core\templates\core\auth\password_reset_done.html:3
+msgid "Enlace enviado · Intersoft"
+msgstr "Link sent · Intersoft"
+
+#: .\core\templates\core\auth\password_reset_done.html:7
+msgid "Revisa tu correo"
+msgstr "Check your email"
+
+#: .\core\templates\core\auth\password_reset_done.html:8
+msgid "Si existe una cuenta asociada a ese correo, te enviamos un enlace seguro para crear una nueva contraseña."
+msgstr "If an account is associated with that email, we sent you a secure link to create a new password."
+
+#: .\core\templates\core\auth\password_reset_done.html:10
+msgid "Modo desarrollo local:"
+msgstr "Local development mode:"
+
+#: .\core\templates\core\auth\password_reset_done.html:10
+msgid "haz clic aquí para abrir directamente el formulario de cambio de contraseña sin copiar desde la consola."
+msgstr "click here to open the password change form directly without copying from the console."
+
+#: .\core\templates\core\auth\password_reset_done.html:11
+msgid "Restablecer contraseña ahora"
+msgstr "Reset password now"
+
+#: .\core\templates\core\auth\password_reset_done.html:13
+msgid "En entorno local de desarrollo, recuerda copiar la URL completa de la consola (incluyendo los dos bloques separados por"
+msgstr "In a local development environment, remember to copy the full console URL (including both blocks separated by"
+
+#: .\core\templates\core\auth\password_reset_done.html:15
+msgid "Volver al inicio de sesión"
+msgstr "Back to sign in"
+
+#: .\core\templates\core\auth\password_reset_email.html:6
+msgid "Restablece tu contraseña"
+msgstr "Reset your password"
+
+#: .\core\templates\core\auth\password_reset_email.html:8 .\core\templates\core\auth\password_reset_email.txt:1
+#, python-format
+msgid "Hola %(nombre)s,"
+msgstr "Hello %(nombre)s,"
+
+#: .\core\templates\core\auth\password_reset_email.html:8 .\core\templates\core\auth\password_reset_email.txt:1
+msgid "Hola,"
+msgstr "Hello,"
+
+#: .\core\templates\core\auth\password_reset_email.html:11
+#, python-format
+msgid "Recibimos una solicitud para crear una nueva contraseña para tu cuenta en InterSoft (<strong>%(correo)s</strong>)."
+msgstr "We received a request to create a new password for your InterSoft account (<strong>%(correo)s</strong>)."
+
+#: .\core\templates\core\auth\password_reset_email.html:18
+msgid "Crear nueva contraseña"
+msgstr "Create new password"
+
+#: .\core\templates\core\auth\password_reset_email.html:22
+msgid "Si el botón no funciona, copia y pega este enlace en tu navegador:"
+msgstr "If the button doesn't work, copy and paste this link into your browser:"
+
+#: .\core\templates\core\auth\password_reset_email.html:28
+msgid "Si no solicitaste este cambio, puedes ignorar este correo con tranquilidad; tu contraseña actual seguirá segura."
+msgstr "If you didn't request this change, you can safely ignore this email; your current password will stay secure."
+
+#: .\core\templates\core\auth\password_reset_email.html:31
+msgid "Equipo InterSoft · Si necesitas ayuda, puedes responder directamente a este correo."
+msgstr "The InterSoft team · If you need help, you can reply directly to this email."
+
+#: .\core\templates\core\auth\password_reset_email.txt:3
+#, python-format
+msgid "Recibimos una solicitud para restablecer la contraseña de tu cuenta en InterSoft (%(correo)s)."
+msgstr "We received a request to reset the password of your InterSoft account (%(correo)s)."
+
+#: .\core\templates\core\auth\password_reset_email.txt:5
+msgid "Haz clic en el siguiente enlace para crear una nueva contraseña:"
+msgstr "Click the following link to create a new password:"
+
+#: .\core\templates\core\auth\password_reset_email.txt:8
+msgid "Si no solicitaste este cambio, puedes ignorar este mensaje con tranquilidad."
+msgstr "If you didn't request this change, you can safely ignore this message."
+
+#: .\core\templates\core\auth\password_reset_email.txt:10
+msgid "Atentamente,"
+msgstr "Best regards,"
+
+#: .\core\templates\core\auth\password_reset_email.txt:11
+msgid "Equipo InterSoft"
+msgstr "The InterSoft team"
+
+#: .\core\templates\core\auth\password_reset_form.html:3
+msgid "Recuperar contraseña · Intersoft"
+msgstr "Recover password · Intersoft"
+
+#: .\core\templates\core\auth\password_reset_form.html:7 .\core\templates\core\login.html:30
+msgid "¿Olvidaste tu contraseña?"
+msgstr "Forgot your password?"
+
+#: .\core\templates\core\auth\password_reset_form.html:8
+msgid "Ingresa el correo con el que te registraste y te enviaremos un enlace para restablecerla."
+msgstr "Enter the email you registered with and we'll send you a link to reset it."
+
+#: .\core\templates\core\auth\password_reset_form.html:22
+msgid "Enviar enlace de recuperación"
+msgstr "Send recovery link"
+
+#: .\core\templates\core\auth\password_reset_form.html:25
+msgid "← Volver a iniciar sesión"
+msgstr "← Back to sign in"
+
+#: .\core\templates\core\auth\password_reset_subject.txt:1
+msgid "Restablecer contraseña · InterSoft"
+msgstr "Reset password · InterSoft"
+
 #: .\core\templates\core\idiomas.html:3
 msgid "Idiomas · Intersoft"
 msgstr "Languages · Intersoft"
@@ -67,6 +298,46 @@ msgstr "In use"
 #: .\core\templates\core\idiomas.html:29
 msgid "Usar este idioma"
 msgstr "Use this language"
+
+#: .\core\templates\core\login.html:4
+msgid "Iniciar sesión · Intersoft"
+msgstr "Sign in · Intersoft"
+
+#: .\core\templates\core\login.html:8
+msgid "InterSoft · Tu negocio, conectado."
+msgstr "InterSoft · Your business, connected."
+
+#: .\core\templates\core\login.html:9
+msgid "¡Qué bueno verte!"
+msgstr "Great to see you!"
+
+#: .\core\templates\core\login.html:10
+msgid "Ingresa con tu correo para continuar."
+msgstr "Sign in with your email to continue."
+
+#: .\core\templates\core\login.html:13
+msgid "Correo o contraseña incorrectos. Revísalos e inténtalo de nuevo."
+msgstr "Incorrect email or password. Check them and try again."
+
+#: .\core\templates\core\login.html:19
+msgid "Correo"
+msgstr "Email"
+
+#: .\core\templates\core\login.html:23
+msgid "Contraseña"
+msgstr "Password"
+
+#: .\core\templates\core\login.html:27 .\core\templates\core\tienda\base.html:93 .\core\templates\core\tienda\base.html:105
+msgid "Ingresar"
+msgstr "Sign in"
+
+#: .\core\templates\core\login.html:31
+msgid "¿No tienes cuenta?"
+msgstr "Don't have an account?"
+
+#: .\core\templates\core\login.html:31
+msgid "Créala aquí"
+msgstr "Create it here"
 
 #: .\core\templates\core\tienda\base.html:34
 msgid "Saltar al contenido"
@@ -108,7 +379,7 @@ msgstr "Account"
 msgid "Modo noche"
 msgstr "Night mode"
 
-#: .\core\templates\core\tienda\base.html:82 .\core\templates\core\tienda\base.html:101
+#: .\core\templates\core\tienda\base.html:82 .\core\templates\core\tienda\base.html:101 .\core\templates\core\tienda\legal\devoluciones.html:33
 msgid "Mis pedidos"
 msgstr "My orders"
 
@@ -120,10 +391,6 @@ msgstr "View shopping cart"
 msgid "Mi cuenta"
 msgstr "My account"
 
-#: .\core\templates\core\tienda\base.html:93 .\core\templates\core\tienda\base.html:105
-msgid "Ingresar"
-msgstr "Sign in"
-
 #: .\core\templates\core\tienda\base.html:99
 msgid "Mi perfil"
 msgstr "My profile"
@@ -132,7 +399,7 @@ msgstr "My profile"
 msgid "Mi panel"
 msgstr "My dashboard"
 
-#: .\core\templates\core\tienda\base.html:102
+#: .\core\templates\core\tienda\base.html:102 .\datos_personales\templates\datos_personales\mis_datos.html:10
 msgid "Mis datos personales"
 msgstr "My personal data"
 
@@ -140,7 +407,7 @@ msgstr "My personal data"
 msgid "Cerrar sesión"
 msgstr "Sign out"
 
-#: .\core\templates\core\tienda\base.html:106 .\core\templates\core\tienda\base.html:151
+#: .\core\templates\core\tienda\base.html:106 .\core\templates\core\tienda\base.html:151 .\core\templates\core\tienda\registro.html:20
 msgid "Crear cuenta"
 msgstr "Create account"
 
@@ -191,6 +458,26 @@ msgstr "Privacy"
 #: .\core\templates\core\tienda\base.html:154
 msgid "Devoluciones"
 msgstr "Returns"
+
+#: .\core\templates\core\tienda\bloqueado.html:3
+msgid "Demasiados intentos · Intersoft"
+msgstr "Too many attempts · Intersoft"
+
+#: .\core\templates\core\tienda\bloqueado.html:7
+msgid "Tómate un respiro"
+msgstr "Take a breather"
+
+#: .\core\templates\core\tienda\bloqueado.html:8
+msgid "Hubo varios intentos de ingreso fallidos con este correo, así que pausamos el acceso por 15 minutos para proteger tu cuenta."
+msgstr "There were several failed sign-in attempts with this email, so we paused access for 15 minutes to protect your account."
+
+#: .\core\templates\core\tienda\bloqueado.html:9
+msgid "Cuando pase ese tiempo podrás intentarlo de nuevo. Si no recuerdas tu contraseña, revisa que el correo esté bien escrito."
+msgstr "Once that time passes you can try again. If you don't remember your password, check that the email is spelled correctly."
+
+#: .\core\templates\core\tienda\bloqueado.html:10
+msgid "Volver al catálogo"
+msgstr "Back to the catalog"
 
 #: .\core\templates\core\tienda\carrito.html:8
 msgid "Tu carrito"
@@ -447,6 +734,408 @@ msgstr "View the whole catalog"
 msgid "Todavía no hay productos publicados."
 msgstr "No products published yet."
 
+#: .\core\templates\core\tienda\legal\aviso_traduccion.html:4
+msgid "Traducción de cortesía."
+msgstr "Courtesy translation."
+
+#: .\core\templates\core\tienda\legal\aviso_traduccion.html:5
+msgid "Este documento es una traducción del original en español. Si hay alguna diferencia entre las dos versiones, prevalece la versión en español."
+msgstr "This document is a translation of the Spanish original. If there is any difference between the two versions, the Spanish version prevails."
+
+#: .\core\templates\core\tienda\legal\aviso_traduccion.html:10
+msgid "Ver la versión en español"
+msgstr "View the Spanish version"
+
+#: .\core\templates\core\tienda\legal\devoluciones.html:4
+msgid "Política de devoluciones y reembolsos · InterSoft"
+msgstr "Returns and refunds policy · InterSoft"
+
+#: .\core\templates\core\tienda\legal\devoluciones.html:10 .\core\templates\core\tienda\legal\privacidad.html:9 .\core\templates\core\tienda\legal\terminos.html:10
+msgid "Documentos legales"
+msgstr "Legal documents"
+
+#: .\core\templates\core\tienda\legal\devoluciones.html:11 .\core\templates\core\tienda\legal\privacidad.html:10 .\core\templates\core\tienda\legal\terminos.html:11
+msgid "Términos y condiciones"
+msgstr "Terms and conditions"
+
+#: .\core\templates\core\tienda\legal\devoluciones.html:12 .\core\templates\core\tienda\legal\privacidad.html:11 .\core\templates\core\tienda\legal\terminos.html:12
+msgid "Política de privacidad"
+msgstr "Privacy policy"
+
+#: .\core\templates\core\tienda\legal\devoluciones.html:13 .\core\templates\core\tienda\legal\privacidad.html:12 .\core\templates\core\tienda\legal\terminos.html:13
+msgid "Devoluciones y reembolsos"
+msgstr "Returns and refunds"
+
+#: .\core\templates\core\tienda\legal\devoluciones.html:17
+msgid "Política de Devoluciones, Retracto y Reembolsos"
+msgstr "Returns, Withdrawal and Refunds Policy"
+
+#: .\core\templates\core\tienda\legal\devoluciones.html:18
+msgid "Marco normativo: Ley 1480 de 2011 (Estatuto del Consumidor — Colombia)"
+msgstr "Legal framework: Law 1480 of 2011 (Consumer Statute — Colombia)"
+
+#: .\core\templates\core\tienda\legal\devoluciones.html:22 .\core\templates\core\tienda\legal\terminos.html:22
+msgid "Documento base:"
+msgstr "Draft document:"
+
+#: .\core\templates\core\tienda\legal\devoluciones.html:22
+msgid "validar plazos y excepciones con asesoría jurídica antes de la operación comercial definitiva."
+msgstr "validate deadlines and exceptions with legal counsel before final commercial operation."
+
+#: .\core\templates\core\tienda\legal\devoluciones.html:25
+msgid "1. Derecho de retracto (5 días hábiles)"
+msgstr "1. Right of withdrawal (5 business days)"
+
+#: .\core\templates\core\tienda\legal\devoluciones.html:26
+msgid "Para compras realizadas en línea, el comprador podrá ejercer su derecho de retracto dentro de los"
+msgstr "For purchases made online, the buyer may exercise the right of withdrawal within"
+
+#: .\core\templates\core\tienda\legal\devoluciones.html:26
+msgid "cinco (5) días hábiles"
+msgstr "five (5) business days"
+
+#: .\core\templates\core\tienda\legal\devoluciones.html:26
+msgid "siguientes a la entrega del producto, siempre que este se devuelva en las mismas condiciones en que fue recibido (salvo excepciones legales como bienes perecederos, de uso personal o confeccionados a medida)."
+msgstr "following delivery of the product, provided it is returned in the same condition it was received (except for legal exceptions such as perishable, personal-use or custom-made goods)."
+
+#: .\core\templates\core\tienda\legal\devoluciones.html:28
+msgid "2. Garantía por producto defectuoso o incompleto"
+msgstr "2. Warranty for defective or incomplete products"
+
+#: .\core\templates\core\tienda\legal\devoluciones.html:29
+msgid "Si el producto llega dañado, incompleto o no corresponde con lo ofertado, el comercio vendedor deberá ofrecer reparación, cambio o devolución del dinero conforme a la garantía legal vigente."
+msgstr "If the product arrives damaged, incomplete or doesn't match what was offered, the seller must offer repair, replacement or a refund under the current legal warranty."
+
+#: .\core\templates\core\tienda\legal\devoluciones.html:31
+msgid "3. Cómo solicitar una devolución o reembolso"
+msgstr "3. How to request a return or refund"
+
+#: .\core\templates\core\tienda\legal\devoluciones.html:33
+msgid "Ingresa a"
+msgstr "Go to"
+
+#: .\core\templates\core\tienda\legal\devoluciones.html:33
+msgid "y selecciona el pedido correspondiente."
+msgstr "and select the corresponding order."
+
+#: .\core\templates\core\tienda\legal\devoluciones.html:34
+msgid "Radica una solicitud de reclamo en"
+msgstr "File a claim request in"
+
+#: .\core\templates\core\tienda\legal\devoluciones.html:34
+msgid "indicando el número de pedido y, si aplica, adjunta evidencia fotográfica o en PDF."
+msgstr "stating the order number and, if applicable, attach photo or PDF evidence."
+
+#: .\core\templates\core\tienda\legal\devoluciones.html:35
+msgid "El comercio vendedor responderá dentro del plazo legal; si no responde a tiempo, el caso se escalará automáticamente al equipo de soporte de InterSoft."
+msgstr "The seller will respond within the legal deadline; if it doesn't respond in time, the case will be automatically escalated to the InterSoft support team."
+
+#: .\core\templates\core\tienda\legal\devoluciones.html:38
+msgid "4. Plazo del reembolso"
+msgstr "4. Refund timeframe"
+
+#: .\core\templates\core\tienda\legal\devoluciones.html:39
+msgid "Una vez aprobada la devolución o el reembolso por pago duplicado/inconsistente, el reintegro del dinero se procesará en un plazo máximo de"
+msgstr "Once the return or the refund for a duplicate/inconsistent payment is approved, the money will be refunded within a maximum of"
+
+#: .\core\templates\core\tienda\legal\devoluciones.html:39
+msgid "treinta (30) días calendario"
+msgstr "thirty (30) calendar days"
+
+#: .\core\templates\core\tienda\legal\devoluciones.html:39
+msgid ", quedando la referencia registrada en el detalle del pedido."
+msgstr ", with the reference recorded in the order details."
+
+#: .\core\templates\core\tienda\legal\privacidad.html:3
+msgid "Política de tratamiento de datos personales · InterSoft"
+msgstr "Personal data processing policy · InterSoft"
+
+#: .\core\templates\core\tienda\legal\privacidad.html:16
+msgid "Política de Tratamiento de Datos Personales"
+msgstr "Personal Data Processing Policy"
+
+#: .\core\templates\core\tienda\legal\privacidad.html:17
+#, python-format
+msgid "Ley 1581 de 2012, Decreto 1377 de 2013 (compilado en el Decreto 1074 de 2015) · Versión %(version)s"
+msgstr "Colombian Law 1581 of 2012, Decree 1377 of 2013 (compiled in Decree 1074 of 2015) · Version %(version)s"
+
+#: .\core\templates\core\tienda\legal\privacidad.html:24
+msgid "Pendiente antes de publicar:"
+msgstr "Pending before publishing:"
+
+#: .\core\templates\core\tienda\legal\privacidad.html:25
+#, python-format
+msgid "faltan datos del responsable en la configuración (DATOS_RESPONSABLE_*: %(faltantes)s)."
+msgstr "the data controller's details are missing from the configuration (DATOS_RESPONSABLE_*: %(faltantes)s)."
+
+#: .\core\templates\core\tienda\legal\privacidad.html:31
+msgid "por configurar"
+msgstr "not configured yet"
+
+#: .\core\templates\core\tienda\legal\privacidad.html:32
+msgid "1. Responsable del tratamiento"
+msgstr "1. Data controller"
+
+#: .\core\templates\core\tienda\legal\privacidad.html:34
+msgid "Razón social:"
+msgstr "Company name:"
+
+#: .\core\templates\core\tienda\legal\privacidad.html:35
+msgid "NIT:"
+msgstr "Tax ID (NIT):"
+
+#: .\core\templates\core\tienda\legal\privacidad.html:36
+msgid "Dirección:"
+msgstr "Address:"
+
+#: .\core\templates\core\tienda\legal\privacidad.html:37
+msgid "Correo para asuntos de datos personales:"
+msgstr "Email for personal data matters:"
+
+#: .\core\templates\core\tienda\legal\privacidad.html:38
+msgid "Teléfono:"
+msgstr "Phone:"
+
+#: .\core\templates\core\tienda\legal\privacidad.html:40
+msgid "Cada negocio que vende en InterSoft es, a su vez, responsable de los datos de sus propios clientes (por ejemplo, los que registra en su punto de venta). Para esos datos, InterSoft actúa como encargado: los guarda y procesa por cuenta del negocio y siguiendo sus instrucciones."
+msgstr "Each business that sells on InterSoft is, in turn, the controller of its own customers' data (for example, those it registers at its point of sale). For that data, InterSoft acts as a processor: it stores and processes it on behalf of the business and following its instructions."
+
+#: .\core\templates\core\tienda\legal\privacidad.html:46
+msgid "2. Datos que tratamos"
+msgstr "2. Data we process"
+
+#: .\core\templates\core\tienda\legal\privacidad.html:48
+msgid "Cuenta:"
+msgstr "Account:"
+
+#: .\core\templates\core\tienda\legal\privacidad.html:48
+msgid "nombres, apellidos, correo electrónico, contraseña (guardada solo como huella cifrada, nunca en texto), teléfono y foto si decides agregarlos."
+msgstr "first names, last names, email, password (stored only as an encrypted hash, never as text), and phone and photo if you choose to add them."
+
+#: .\core\templates\core\tienda\legal\privacidad.html:49
+msgid "Compras:"
+msgstr "Purchases:"
+
+#: .\core\templates\core\tienda\legal\privacidad.html:49
+msgid "tipo y número de documento, teléfono, dirección de entrega e historial de pedidos."
+msgstr "document type and number, phone, delivery address and order history."
+
+#: .\core\templates\core\tienda\legal\privacidad.html:50
+msgid "Negocios:"
+msgstr "Businesses:"
+
+#: .\core\templates\core\tienda\legal\privacidad.html:50
+msgid "razón social, NIT, datos de contacto y usuarios del equipo."
+msgstr "company name, tax ID (NIT), contact details and team users."
+
+#: .\core\templates\core\tienda\legal\privacidad.html:51
+msgid "Seguridad:"
+msgstr "Security:"
+
+#: .\core\templates\core\tienda\legal\privacidad.html:51
+msgid "dirección IP, navegador, intentos de ingreso y bitácora de acciones."
+msgstr "IP address, browser, sign-in attempts and activity log."
+
+#: .\core\templates\core\tienda\legal\privacidad.html:53
+msgid "No pedimos datos sensibles (salud, origen étnico, orientación política o religiosa, biometría). Tampoco guardamos los números completos de tus tarjetas: los pagos los procesa Wompi."
+msgstr "We don't ask for sensitive data (health, ethnic origin, political or religious orientation, biometrics). Nor do we store your full card numbers: payments are processed by Wompi."
+
+#: .\core\templates\core\tienda\legal\privacidad.html:58
+msgid "3. Finalidades"
+msgstr "3. Purposes"
+
+#: .\core\templates\core\tienda\legal\privacidad.html:59
+msgid "Usamos tus datos únicamente para:"
+msgstr "We use your data only to:"
+
+#: .\core\templates\core\tienda\legal\privacidad.html:63
+msgid "No vendemos ni alquilamos tus datos. No te enviamos publicidad sin una autorización aparte."
+msgstr "We don't sell or rent your data. We don't send you advertising without a separate authorization."
+
+#: .\core\templates\core\tienda\legal\privacidad.html:65
+msgid "4. Quién más recibe tus datos (encargados)"
+msgstr "4. Who else receives your data (processors)"
+
+#: .\core\templates\core\tienda\legal\privacidad.html:69
+msgid "Con cada encargado se pacta que use los datos solo para esa finalidad y con medidas de seguridad. Si un proveedor guarda los datos fuera de Colombia, lo hace en países con un nivel adecuado de protección o con las garantías que exige la ley."
+msgstr "Each processor agrees to use the data only for that purpose and with security measures. If a provider stores data outside Colombia, it does so in countries with an adequate level of protection or with the safeguards required by law."
+
+#: .\core\templates\core\tienda\legal\privacidad.html:75
+msgid "5. Tus derechos como titular (Ley 1581, art. 8)"
+msgstr "5. Your rights as data subject (Law 1581, art. 8)"
+
+#: .\core\templates\core\tienda\legal\privacidad.html:77
+msgid "Conocer, actualizar y rectificar tus datos."
+msgstr "Know, update and rectify your data."
+
+#: .\core\templates\core\tienda\legal\privacidad.html:78
+msgid "Pedir prueba de la autorización que nos diste."
+msgstr "Request proof of the authorization you gave us."
+
+#: .\core\templates\core\tienda\legal\privacidad.html:79
+msgid "Saber qué uso le hemos dado a tus datos."
+msgstr "Know how we have used your data."
+
+#: .\core\templates\core\tienda\legal\privacidad.html:80
+msgid "Revocar la autorización y pedir que suprimamos tus datos, cuando no exista un deber legal o contractual de conservarlos."
+msgstr "Revoke the authorization and ask us to erase your data, when there is no legal or contractual duty to keep it."
+
+#: .\core\templates\core\tienda\legal\privacidad.html:81
+msgid "Acceder gratis a tus datos."
+msgstr "Access your data free of charge."
+
+#: .\core\templates\core\tienda\legal\privacidad.html:82
+msgid "Presentar quejas ante la Superintendencia de Industria y Comercio (SIC) después de haber agotado el trámite con nosotros."
+msgstr "File complaints with the Superintendence of Industry and Commerce (SIC) after completing the process with us."
+
+#: .\core\templates\core\tienda\legal\privacidad.html:85
+msgid "6. Cómo ejercer tus derechos y plazos"
+msgstr "6. How to exercise your rights and deadlines"
+
+#: .\core\templates\core\tienda\legal\privacidad.html:87
+#, python-format
+msgid "Entra a <a href=\"%(url_mis_datos)s\">Mis datos personales</a> (con tu sesión iniciada). Allí puedes descargar todos tus datos, ver la prueba de tu autorización y radicar una solicitud. También puedes escribir al correo del responsable indicado arriba. Cada solicitud recibe un número de radicado y te respondemos por correo."
+msgstr "Go to <a href=\"%(url_mis_datos)s\">My personal data</a> (while signed in). There you can download all your data, see the proof of your authorization and submit a request. You can also write to the controller's email shown above. Each request gets a filing number and we reply by email."
+
+#: .\core\templates\core\tienda\legal\privacidad.html:93
+#, python-format
+msgid "<strong>Consultas</strong> (conocer tus datos o la prueba de autorización): máximo <strong>%(dias)s días hábiles</strong>, prorrogables por 5 días hábiles más si te avisamos el motivo antes de vencer (art. 14)."
+msgstr "<strong>Inquiries</strong> (knowing your data or the proof of authorization): at most <strong>%(dias)s business days</strong>, extendable by 5 more business days if we tell you the reason before the deadline (art. 14)."
+
+#: .\core\templates\core\tienda\legal\privacidad.html:98
+#, python-format
+msgid "<strong>Reclamos</strong> (actualizar, rectificar, revocar o suprimir): máximo <strong>%(dias)s días hábiles</strong>, prorrogables por 8 días hábiles más si te avisamos el motivo (art. 15)."
+msgstr "<strong>Claims</strong> (update, rectify, revoke or erase): at most <strong>%(dias)s business days</strong>, extendable by 8 more business days if we tell you the reason (art. 15)."
+
+#: .\core\templates\core\tienda\legal\privacidad.html:103
+msgid "Área responsable de atender las solicitudes: equipo de atención y protección de datos de InterSoft."
+msgstr "Area responsible for handling requests: InterSoft's customer care and data protection team."
+
+#: .\core\templates\core\tienda\legal\privacidad.html:105
+msgid "7. Supresión de datos y conservación obligatoria"
+msgstr "7. Data erasure and mandatory retention"
+
+#: .\core\templates\core\tienda\legal\privacidad.html:106
+msgid "Al suprimir tus datos cerramos tu cuenta y borramos o anonimizamos tu información. Las facturas y los registros contables de tus compras se conservan el tiempo que exige la ley comercial y tributaria (hasta 10 años), sin datos que te identifiquen más allá de lo que la ley obliga. Las copias de seguridad que ya existían se eliminan solas al cumplirse su periodo de conservación."
+msgstr "When we erase your data we close your account and delete or anonymize your information. Invoices and accounting records of your purchases are kept for the time required by commercial and tax law (up to 10 years), without data that identifies you beyond what the law requires. Existing backups are deleted automatically when their retention period ends."
+
+#: .\core\templates\core\tienda\legal\privacidad.html:113
+msgid "8. Menores de edad"
+msgstr "8. Minors"
+
+#: .\core\templates\core\tienda\legal\privacidad.html:114
+msgid "Las cuentas son solo para mayores de 18 años. No recolectamos a sabiendas datos de niñas, niños o adolescentes."
+msgstr "Accounts are only for people over 18. We do not knowingly collect data from children or adolescents."
+
+#: .\core\templates\core\tienda\legal\privacidad.html:116
+msgid "9. Seguridad"
+msgstr "9. Security"
+
+#: .\core\templates\core\tienda\legal\privacidad.html:117
+msgid "Usamos conexión cifrada (HTTPS), contraseñas con huella criptográfica, llaves de pago cifradas, verificación en dos pasos para el personal interno, bloqueo ante intentos repetidos, separación estricta de datos entre negocios, bitácora de auditoría y copias de seguridad."
+msgstr "We use an encrypted connection (HTTPS), cryptographically hashed passwords, encrypted payment keys, two-step verification for internal staff, lockout after repeated attempts, strict data separation between businesses, an audit log and backups."
+
+#: .\core\templates\core\tienda\legal\privacidad.html:123
+msgid "10. Cookies"
+msgstr "10. Cookies"
+
+#: .\core\templates\core\tienda\legal\privacidad.html:124
+msgid "Solo usamos cookies necesarias para que el sitio funcione: la sesión, la protección contra falsificación de formularios (CSRF), el carrito, tus preferencias de apariencia y el idioma elegido. No usamos cookies de publicidad ni de rastreo de terceros."
+msgstr "We only use cookies needed for the site to work: the session, cross-site request forgery protection (CSRF), the cart, your appearance preferences and the chosen language. We don't use advertising or third-party tracking cookies."
+
+#: .\core\templates\core\tienda\legal\privacidad.html:130
+msgid "11. Vigencia y cambios"
+msgstr "11. Effective date and changes"
+
+#: .\core\templates\core\tienda\legal\privacidad.html:131
+#, python-format
+msgid "Esta política rige desde el 24 de noviembre de 2026 (versión %(version)s). Las bases de datos se conservan mientras la cuenta esté activa y durante los plazos legales. Si cambiamos las finalidades o algo importante de esta política, te lo avisaremos y te pediremos de nuevo tu autorización al ingresar."
+msgstr "This policy is effective as of November 24, 2026 (version %(version)s). Databases are kept while the account is active and for the legal retention periods. If we change the purposes or anything important in this policy, we will notify you and ask for your authorization again when you sign in."
+
+#: .\core\templates\core\tienda\legal\terminos.html:4
+msgid "Términos y condiciones · InterSoft"
+msgstr "Terms and conditions · InterSoft"
+
+#: .\core\templates\core\tienda\legal\terminos.html:17
+msgid "Términos y Condiciones de Uso"
+msgstr "Terms and Conditions of Use"
+
+#: .\core\templates\core\tienda\legal\terminos.html:18
+msgid "Última actualización: noviembre de 2026 · República de Colombia"
+msgstr "Last updated: November 2026 · Republic of Colombia"
+
+#: .\core\templates\core\tienda\legal\terminos.html:22
+msgid "este texto sirve como plantilla operativa inicial y debe ser validado por asesoría jurídica antes de su publicación comercial definitiva."
+msgstr "this text serves as an initial operational template and must be validated by legal counsel before its final commercial publication."
+
+#: .\core\templates\core\tienda\legal\terminos.html:25
+msgid "1. Objeto y alcance"
+msgstr "1. Purpose and scope"
+
+#: .\core\templates\core\tienda\legal\terminos.html:26
+msgid "InterSoft es una plataforma tecnológica multiempresa (SaaS + Marketplace) que permite a comercios independientes gestionar su inventario, punto de venta y catálogo en línea, y a los compradores adquirir productos directamente a cada negocio registrado."
+msgstr "InterSoft is a multi-company technology platform (SaaS + Marketplace) that lets independent merchants manage their inventory, point of sale and online catalog, and lets buyers purchase products directly from each registered business."
+
+#: .\core\templates\core\tienda\legal\terminos.html:28
+msgid "2. Relación entre comprador, comercio vendedor e InterSoft"
+msgstr "2. Relationship between buyer, seller and InterSoft"
+
+#: .\core\templates\core\tienda\legal\terminos.html:30
+msgid "Cada comercio publicado en el marketplace actúa como"
+msgstr "Each merchant published on the marketplace acts as"
+
+#: .\core\templates\core\tienda\legal\terminos.html:30
+msgid "vendedor independiente"
+msgstr "independent seller"
+
+#: .\core\templates\core\tienda\legal\terminos.html:30
+msgid "y es responsable de la veracidad de sus precios, disponibilidad, despacho, factura y garantía legal de los productos."
+msgstr "and is responsible for the accuracy of its prices, availability, shipping, invoice and legal warranty of the products."
+
+#: .\core\templates\core\tienda\legal\terminos.html:31
+msgid "Los pagos en línea procesados mediante pasarela de pagos (Wompi) se acreditan a la cuenta configurada por el comercio correspondiente."
+msgstr "Online payments processed through the payment gateway (Wompi) are credited to the account configured by the corresponding merchant."
+
+#: .\core\templates\core\tienda\legal\terminos.html:32
+msgid "InterSoft provee la infraestructura tecnológica y el canal formal de escalamiento"
+msgstr "InterSoft provides the technology infrastructure and the formal escalation channel"
+
+#: .\core\templates\core\tienda\legal\terminos.html:32
+msgid "cuando un comercio no responde dentro de los plazos establecidos."
+msgstr "when a merchant doesn't respond within the established deadlines."
+
+#: .\core\templates\core\tienda\legal\terminos.html:35
+msgid "3. Cuentas y seguridad"
+msgstr "3. Accounts and security"
+
+#: .\core\templates\core\tienda\legal\terminos.html:36
+msgid "El usuario es responsable de mantener la confidencialidad de sus credenciales de acceso. InterSoft implementa medidas técnicas de protección como bloqueo por intentos fallidos, limitación de peticiones y cifrado de credenciales de pago."
+msgstr "Users are responsible for keeping their access credentials confidential. InterSoft implements technical protections such as lockout after failed attempts, request rate limiting and encryption of payment credentials."
+
+#: .\core\templates\core\tienda\legal\terminos.html:38
+msgid "4. Uso aceptable y suspensión"
+msgstr "4. Acceptable use and suspension"
+
+#: .\core\templates\core\tienda\legal\terminos.html:39
+msgid "Está prohibido publicar productos ilícitos, suplantar comercios o realizar operaciones fraudulentas. InterSoft podrá suspender cuentas o publicaciones que incumplan estos términos o la normativa colombiana vigente."
+msgstr "It is forbidden to publish illicit products, impersonate merchants or carry out fraudulent operations. InterSoft may suspend accounts or listings that breach these terms or current Colombian regulations."
+
+#: .\core\templates\core\tienda\legal\terminos.html:41
+msgid "5. Atención de peticiones, quejas y reclamos"
+msgstr "5. Handling of petitions, complaints and claims"
+
+#: .\core\templates\core\tienda\legal\terminos.html:42
+msgid "Cualquier inquietud o reclamación puede radicarse en el módulo"
+msgstr "Any question or claim can be filed in the module"
+
+#: .\core\templates\core\tienda\legal\terminos.html:42
+msgid ". Para devoluciones y retracto consulta nuestra"
+msgstr ". For returns and right of withdrawal, see our"
+
+#: .\core\templates\core\tienda\legal\terminos.html:42
+msgid "Política de devoluciones y reembolsos"
+msgstr "Returns and refunds policy"
+
 #: .\core\templates\core\tienda\negocio.html:32
 msgid "Visitar sitio web / red social"
 msgstr "Visit website / social network"
@@ -603,6 +1292,47 @@ msgstr "Delete my review"
 msgid "Todavía no hay opiniones. ¡La tuya puede ser la primera!"
 msgstr "There are no reviews yet. Yours could be the first!"
 
+#: .\core\templates\core\tienda\registrar_negocio.html:3
+msgid "Registra tu negocio · Intersoft"
+msgstr "Register your business · Intersoft"
+
+#: .\core\templates\core\tienda\registrar_negocio.html:7
+msgid "Registra tu negocio"
+msgstr "Register your business"
+
+#: .\core\templates\core\tienda\registrar_negocio.html:8
+msgid "Tendrás un panel para manejar clientes, productos y facturas, y decidirás qué productos publicar."
+msgstr "You'll have a panel to manage customers, products and invoices, and you'll decide which products to publish."
+
+#: .\core\templates\core\tienda\registrar_negocio.html:13
+msgid "Registrar negocio"
+msgstr "Register business"
+
+#: .\core\templates\core\tienda\registro.html:3
+msgid "Crear cuenta · Intersoft"
+msgstr "Create account · Intersoft"
+
+#: .\core\templates\core\tienda\registro.html:7
+msgid "Crea tu cuenta"
+msgstr "Create your account"
+
+#: .\core\templates\core\tienda\registro.html:8
+msgid "Con esta misma cuenta podrás comprar y registrar tu negocio."
+msgstr "With this same account you can shop and register your business."
+
+#: .\core\templates\core\tienda\registro.html:14
+#, python-format
+msgid "<strong>Aviso de privacidad.</strong> Usaremos tus datos para crear tu cuenta, gestionar tus compras y atender tus solicitudes. Puedes conocerlos, corregirlos, descargarlos o pedir que los eliminemos en «Mis datos personales». Lee la <a href=\"%(url_privacidad)s\" target=\"_blank\" rel=\"noopener\">política de tratamiento de datos</a>."
+msgstr "<strong>Privacy notice.</strong> We will use your data to create your account, manage your purchases and handle your requests. You can view, correct, download or ask us to delete it in “My personal data”. Read the <a href=\"%(url_privacidad)s\" target=\"_blank\" rel=\"noopener\">data processing policy</a>."
+
+#: .\core\templates\core\tienda\registro.html:23
+msgid "¿Ya tienes cuenta?"
+msgstr "Already have an account?"
+
+#: .\core\templates\core\tienda\registro.html:23
+msgid "Ingresa aquí"
+msgstr "Sign in here"
+
 #: .\core\templates\core\tienda\selector_cantidad.html:3
 msgid "Una unidad menos"
 msgstr "One less unit"
@@ -631,36 +1361,155 @@ msgstr[1] "%(total)s sold"
 msgid "Comprar ahora %(nombre)s"
 msgstr "Buy now %(nombre)s"
 
+#: .\core\validadores.py:50
+#, python-format
+msgid "Debe tener entre %(minimo)s y %(maximo)s caracteres (escribiste %(largo)s)."
+msgstr "Must be between %(minimo)s and %(maximo)s characters (you entered %(largo)s)."
+
+#: .\core\validadores.py:89
+msgid "La cédula de ciudadanía lleva entre 3 y 10 dígitos, sin letras ni símbolos."
+msgstr "A citizenship ID (CC) has 3 to 10 digits, with no letters or symbols."
+
+#: .\core\validadores.py:90
+msgid "La cédula de extranjería lleva entre 6 y 12 dígitos, sin letras ni símbolos."
+msgstr "A foreigner ID (CE) has 6 to 12 digits, with no letters or symbols."
+
+#: .\core\validadores.py:91
+msgid "El pasaporte lleva entre 5 y 20 letras y números, sin símbolos."
+msgstr "A passport has 5 to 20 letters and numbers, with no symbols."
+
+#: .\core\validadores.py:93
+msgid "El NIT lleva entre 6 y 10 dígitos y, si quieres, el dígito de verificación con guion (ej.: 900123456-7)."
+msgstr "A tax ID (NIT) has 6 to 10 digits and, optionally, the check digit after a hyphen (e.g. 900123456-7)."
+
+#: .\core\validadores.py:140
+msgid "El nombre solo puede contener letras y espacios, sin números ni caracteres especiales."
+msgstr "The name can only contain letters and spaces, with no numbers or special characters."
+
+#: .\core\validadores.py:150
+msgid "Escribe el nombre y el apellido (ej.: Luisa Gómez)."
+msgstr "Enter the first and last name (e.g. Luisa Gómez)."
+
+#: .\core\validadores.py:159
+msgid "Usa letras (al menos una), números, espacios y los signos . , & - ' (ej.: Café & Pan S.A.S.)."
+msgstr "Use letters (at least one), numbers, spaces and the signs . , & - ' (e.g. Café & Pan S.A.S.)."
+
+#: .\core\validadores.py:171
+#, python-format
+msgid "Usa solo letras, números, espacios y . , & - ( ) / %% +, empezando por una letra o un número (sin @ = * # _ ni otros símbolos)."
+msgstr "Use only letters, numbers, spaces and . , & - ( ) / %% +, starting with a letter or a number (no @ = * # _ or other symbols)."
+
+#: .\core\validadores.py:190
+msgid "Escribe un nombre de ciudad válido usando solo letras, espacios, punto o guion."
+msgstr "Enter a valid city name using only letters, spaces, periods or hyphens."
+
+#: .\core\validadores.py:199
+msgid "Escribe una dirección completa con vía y número (ej.: Calle 10 # 5-20)."
+msgstr "Enter a full address with street and number (e.g. Calle 10 # 5-20)."
+
+#: .\core\validadores.py:211
+msgid "Escribe un teléfono válido, por ejemplo 601 234 5678 o +57 300 123 4567."
+msgstr "Enter a valid phone number, for example 601 234 5678 or +57 300 123 4567."
+
+#: .\core\validadores.py:216
+#, python-format
+msgid "El teléfono debe tener entre %(minimo)s y %(maximo)s dígitos (escribiste %(digitos)s)."
+msgstr "The phone number must have between %(minimo)s and %(maximo)s digits (you entered %(digitos)s)."
+
+#: .\core\validadores.py:225
+msgid "La parte antes de la @ no puede tener más de 64 caracteres."
+msgstr "The part before the @ cannot be longer than 64 characters."
+
+#: .\core\validadores.py:238
+#, python-format
+msgid "¿Quisiste escribir @%(dominio)s? Revisa el dominio de tu correo."
+msgstr "Did you mean @%(dominio)s? Check your email domain."
+
+#: .\core\validadores.py:243
+msgid "Usa un correo electrónico con un dominio real y válido."
+msgstr "Use an email address with a real, valid domain."
+
+#: .\core\validadores.py:263
+msgid "Elige un tipo de documento válido (CC, CE, PP o NIT)."
+msgstr "Choose a valid document type (CC, CE, PP or NIT)."
+
+#: .\core\validadores.py:278
+#, python-format
+msgid "El dígito de verificación no corresponde a ese NIT (para %(numero)s es %(esperado)s)."
+msgstr "The check digit doesn't match that NIT (for %(numero)s it is %(esperado)s)."
+
+#: .\core\validadores.py:301
+#, python-format
+msgid "Usa solo letras, números, punto (.), guion (-), guion bajo (_) o barra (/), sin espacios (ej.: %(ejemplo)s)."
+msgstr "Use only letters, numbers, period (.), hyphen (-), underscore (_) or slash (/), with no spaces (e.g. %(ejemplo)s)."
+
+#: .\core\validadores.py:310
+msgid "Escribe un número de guía válido usando solo letras, números y guiones (sin espacios)."
+msgstr "Enter a valid tracking number using only letters, numbers and hyphens (no spaces)."
+
+#: .\core\validadores.py:323
+msgid "La referencia debe tener al menos una letra o un número."
+msgstr "The reference must have at least one letter or number."
+
+#: .\core\validadores.py:346
+#, python-format
+msgid "Escribe un mensaje más claro (al menos %(minimo)s caracteres con texto real)."
+msgstr "Write a clearer message (at least %(minimo)s characters of real text)."
+
+#: .\core\validadores.py:350
+msgid "El texto parece repetitivo; escribe una descripción real."
+msgstr "The text looks repetitive; write a real description."
+
+#: .\core\validadores.py:406
+msgid "Esta contraseña es muy común. Usa una combinación que no sea una palabra conocida."
+msgstr "This password is too common. Use a combination that isn't a known word."
+
+#: .\core\validadores.py:411
+msgid "La contraseña no puede repetir el mismo carácter. Mezcla letras, números y símbolos."
+msgstr "The password can't repeat the same character. Mix letters, numbers and symbols."
+
+#: .\core\validadores.py:418
+msgid "La contraseña no puede empezar con una secuencia como «abcdef» o «123456»."
+msgstr "The password can't start with a sequence like “abcdef” or “123456”."
+
+#: .\core\validadores.py:424
+msgid "No uses palabras comunes, caracteres repetidos ni secuencias como 123456."
+msgstr "Don't use common words, repeated characters or sequences like 123456."
+
+#: .\core\views.py:483
+msgid "Demasiadas solicitudes de recuperación de contraseña. Inténtalo de nuevo en 15 minutos."
+msgstr "Too many password recovery requests. Please try again in 15 minutes."
+
 #: .\core\views_compra.py:68
 msgid "Compra en línea no disponible para este negocio."
 msgstr "Online purchase unavailable for this business."
 
 #: .\core\views_compra.py:79
-#, python-brace-format
-msgid "¡Listo! Agregamos {nombre} a tu carrito."
-msgstr "Done! We added {nombre} to your cart."
+#, python-format
+msgid "¡Listo! Agregamos %(nombre)s a tu carrito."
+msgstr "Done! We added %(nombre)s to your cart."
 
 #: .\core\views_compra.py:81
-#, python-brace-format
-msgid "Agregamos a tu carrito las unidades disponibles de {nombre}."
-msgstr "We added the available units of {nombre} to your cart."
+#, python-format
+msgid "Agregamos a tu carrito las unidades disponibles de %(nombre)s."
+msgstr "We added the available units of %(nombre)s to your cart."
 
-#: .\core\views_compra.py:84
-#, python-brace-format
-msgid "Lo sentimos, {nombre} se acaba de agotar."
-msgstr "Sorry, {nombre} just sold out."
+#: .\core\views_compra.py:83
+#, python-format
+msgid "Lo sentimos, %(nombre)s se acaba de agotar."
+msgstr "Sorry, %(nombre)s just sold out."
 
-#: .\core\views_compra.py:86
-#, python-brace-format
-msgid "Ya tienes en tu carrito todas las unidades disponibles de {nombre}."
-msgstr "You already have all available units of {nombre} in your cart."
+#: .\core\views_compra.py:85
+#, python-format
+msgid "Ya tienes en tu carrito todas las unidades disponibles de %(nombre)s."
+msgstr "You already have all available units of %(nombre)s in your cart."
 
-#: .\core\views_compra.py:116
-#, python-brace-format
-msgid "Ajustamos {nombre} a las unidades disponibles."
-msgstr "We adjusted {nombre} to the available units."
+#: .\core\views_compra.py:114
+#, python-format
+msgid "Ajustamos %(nombre)s a las unidades disponibles."
+msgstr "We adjusted %(nombre)s to the available units."
 
-#: .\core\views_compra.py:128
+#: .\core\views_compra.py:125
 msgid "Quitamos el producto de tu carrito."
 msgstr "We removed the product from your cart."
 
@@ -669,18 +1518,298 @@ msgid "Has registrado varios avisos en pocos minutos. Inténtalo de nuevo más t
 msgstr "You have registered several alerts in a few minutes. Please try again later."
 
 #: .\core\views_tienda.py:202
-#, python-brace-format
-msgid "«{nombre}» ya tiene unidades disponibles; puedes añadirlo al carrito."
-msgstr "“{nombre}” is back in stock; you can add it to your cart."
+#, python-format
+msgid "«%(nombre)s» ya tiene unidades disponibles; puedes añadirlo al carrito."
+msgstr "“%(nombre)s” is back in stock; you can add it to your cart."
 
-#: .\core\views_tienda.py:214
+#: .\core\views_tienda.py:213
 msgid "Escribe un correo electrónico válido."
 msgstr "Enter a valid email address."
 
-#: .\core\views_tienda.py:225
-#, python-brace-format
-msgid "¡Listo! Te avisaremos a {correo} en cuanto «{nombre}» vuelva a tener stock."
-msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
+#: .\core\views_tienda.py:224
+#, python-format
+msgid "¡Listo! Te avisaremos a %(correo)s en cuanto «%(nombre)s» vuelva a tener stock."
+msgstr "Done! We'll email %(correo)s as soon as “%(nombre)s” is back in stock."
+
+#: .\core\views_tienda.py:251
+msgid "Demasiados intentos de registro desde esta conexión. Inténtalo de nuevo en 15 minutos."
+msgstr "Too many sign-up attempts from this connection. Please try again in 15 minutes."
+
+#: .\core\views_tienda.py:289
+#, python-format
+msgid "¡Listo! %(negocio)s ya está registrado."
+msgstr "Done! %(negocio)s is now registered."
+
+#: .\datos_personales\forms.py:12
+msgid "Autorizo el tratamiento de mis datos personales para las finalidades descritas."
+msgstr "I authorize the processing of my personal data for the purposes described."
+
+#: .\datos_personales\forms.py:13
+msgid "Debes marcar la autorización para seguir usando tu cuenta."
+msgstr "You must check the authorization to keep using your account."
+
+#: .\datos_personales\forms.py:17
+msgid "Solo personas mayores de edad pueden usar una cuenta."
+msgstr "Only adults can use an account."
+
+#: .\datos_personales\forms.py:25
+msgid "Cuéntanos los detalles (opcional)"
+msgstr "Tell us the details (optional)"
+
+#: .\datos_personales\forms.py:34
+msgid "¿Qué necesitas?"
+msgstr "What do you need?"
+
+#: .\datos_personales\forms.py:39
+msgid "Selecciona una opción"
+msgstr "Select an option"
+
+#: .\datos_personales\forms.py:45
+msgid "El detalle no puede superar los 2.000 caracteres."
+msgstr "The details cannot exceed 2,000 characters."
+
+#: .\datos_personales\models.py:69
+msgid "Conocer qué datos tienen de mí"
+msgstr "Find out what data you hold about me"
+
+#: .\datos_personales\models.py:70
+msgid "Prueba de la autorización que di"
+msgstr "Proof of the authorization I gave"
+
+#: .\datos_personales\models.py:71
+msgid "Actualizar mis datos"
+msgstr "Update my data"
+
+#: .\datos_personales\models.py:72
+msgid "Corregir datos inexactos"
+msgstr "Correct inaccurate data"
+
+#: .\datos_personales\models.py:73
+msgid "Revocar la autorización"
+msgstr "Revoke the authorization"
+
+#: .\datos_personales\models.py:74
+msgid "Suprimir (eliminar) mis datos"
+msgstr "Erase (delete) my data"
+
+#: .\datos_personales\models.py:79
+msgid "Radicada"
+msgstr "Filed"
+
+#: .\datos_personales\models.py:80
+msgid "En trámite"
+msgstr "In progress"
+
+#: .\datos_personales\models.py:81
+msgid "Respondida"
+msgstr "Answered"
+
+#: .\datos_personales\models.py:82
+msgid "Rechazada (con motivo)"
+msgstr "Rejected (with reason)"
+
+#: .\datos_personales\politica.py:13
+msgid "Crear y administrar tu cuenta y autenticarte de forma segura."
+msgstr "Create and manage your account and authenticate you securely."
+
+#: .\datos_personales\politica.py:14
+msgid "Gestionar tus compras en el marketplace: pedidos, pagos con Wompi, facturación y envío por el negocio vendedor."
+msgstr "Manage your marketplace purchases: orders, Wompi payments, invoicing and shipping by the selling business."
+
+#: .\datos_personales\politica.py:15
+msgid "Atender peticiones, quejas, reclamos, sugerencias y solicitudes sobre tus datos personales."
+msgstr "Handle petitions, complaints, claims, suggestions and requests about your personal data."
+
+#: .\datos_personales\politica.py:16
+msgid "Enviarte notificaciones del servicio (estado de pedidos, pagos, PQRS, vencimientos del plan)."
+msgstr "Send you service notifications (order status, payments, PQRS, plan expirations)."
+
+#: .\datos_personales\politica.py:17
+msgid "Prevenir fraude y garantizar la seguridad de la plataforma (registros de acceso y auditoría)."
+msgstr "Prevent fraud and ensure platform security (access and audit logs)."
+
+#: .\datos_personales\politica.py:18
+msgid "Cumplir obligaciones legales, contables y tributarias."
+msgstr "Comply with legal, accounting and tax obligations."
+
+#: .\datos_personales\politica.py:24
+msgid "Procesar pagos. InterSoft nunca recibe ni guarda los datos completos de tu tarjeta."
+msgstr "Process payments. InterSoft never receives or stores your full card details."
+
+#: .\datos_personales\politica.py:25
+msgid "Proveedor de correo electrónico"
+msgstr "Email provider"
+
+#: .\datos_personales\politica.py:25
+msgid "Enviar notificaciones transaccionales."
+msgstr "Send transactional notifications."
+
+#: .\datos_personales\politica.py:26
+msgid "Proveedor de alojamiento en la nube"
+msgstr "Cloud hosting provider"
+
+#: .\datos_personales\politica.py:26
+msgid "Guardar la base de datos y los archivos de forma cifrada y segura."
+msgstr "Store the database and files in an encrypted, secure way."
+
+#: .\datos_personales\politica.py:27
+msgid "El negocio vendedor"
+msgstr "The selling business"
+
+#: .\datos_personales\politica.py:28
+msgid "Despachar tu pedido y facturarlo: recibe tu nombre, documento, contacto y dirección."
+msgstr "Ship and invoice your order: receives your name, ID, contact details and address."
+
+#: .\datos_personales\templates\datos_personales\autorizar.html:3
+msgid "Autoriza el tratamiento de tus datos · InterSoft"
+msgstr "Authorize the processing of your data · InterSoft"
+
+#: .\datos_personales\templates\datos_personales\autorizar.html:9
+msgid "Antes de continuar"
+msgstr "Before you continue"
+
+#: .\datos_personales\templates\datos_personales\autorizar.html:10
+#, python-format
+msgid "Para usar tu cuenta necesitamos tu autorización para tratar tus datos personales (Ley 1581 de 2012). Versión de la política: %(version)s."
+msgstr "To use your account we need your authorization to process your personal data (Colombian Law 1581 of 2012). Policy version: %(version)s."
+
+#: .\datos_personales\templates\datos_personales\autorizar.html:16
+msgid "¿Para qué usamos tus datos?"
+msgstr "What do we use your data for?"
+
+#: .\datos_personales\templates\datos_personales\autorizar.html:21
+#, python-format
+msgid "Puedes conocer, corregir o descargar tus datos, revocar esta autorización o pedir que los eliminemos cuando quieras, en <a href=\"%(url_mis_datos)s\">Mis datos personales</a>. Lee la <a href=\"%(url_privacidad)s\" target=\"_blank\" rel=\"noopener\">política completa</a>."
+msgstr "You can view, correct or download your data, revoke this authorization or ask us to delete it at any time, in <a href=\"%(url_mis_datos)s\">My personal data</a>. Read the <a href=\"%(url_privacidad)s\" target=\"_blank\" rel=\"noopener\">full policy</a>."
+
+#: .\datos_personales\templates\datos_personales\autorizar.html:31
+msgid "Acepto y continúo"
+msgstr "I accept and continue"
+
+#: .\datos_personales\templates\datos_personales\autorizar.html:36
+msgid "No acepto, cerrar sesión"
+msgstr "I don't accept, sign out"
+
+#: .\datos_personales\templates\datos_personales\autorizar.html:38
+#, python-format
+msgid "Si no aceptas, no podremos atenderte con tu cuenta. Puedes pedir que eliminemos tus datos desde <a href=\"%(url_mis_datos)s\">Mis datos personales</a>."
+msgstr "If you don't accept, we won't be able to serve you with your account. You can ask us to delete your data from <a href=\"%(url_mis_datos)s\">My personal data</a>."
+
+#: .\datos_personales\templates\datos_personales\mis_datos.html:3
+msgid "Mis datos personales · InterSoft"
+msgstr "My personal data · InterSoft"
+
+#: .\datos_personales\templates\datos_personales\mis_datos.html:11
+msgid "Aquí ejerces tus derechos de la Ley 1581 de 2012: conocer, actualizar, corregir, pedir prueba de tu autorización, revocarla o eliminar tus datos."
+msgstr "Here you exercise your rights under Colombian Law 1581 of 2012: know, update and correct your data, request proof of your authorization, revoke it or delete your data."
+
+#: .\datos_personales\templates\datos_personales\mis_datos.html:19
+msgid "1. Ver y descargar tus datos"
+msgstr "1. View and download your data"
+
+#: .\datos_personales\templates\datos_personales\mis_datos.html:20
+msgid "Descarga en un archivo todo lo que tenemos de ti: cuenta, pedidos, opiniones, PQRS y autorizaciones."
+msgstr "Download a file with everything we have about you: account, orders, reviews, PQRS and authorizations."
+
+#: .\datos_personales\templates\datos_personales\mis_datos.html:22
+msgid "Descargar mis datos"
+msgstr "Download my data"
+
+#: .\datos_personales\templates\datos_personales\mis_datos.html:23
+msgid "Actualizar mi nombre, teléfono o foto"
+msgstr "Update my name, phone or photo"
+
+#: .\datos_personales\templates\datos_personales\mis_datos.html:28
+msgid "2. Tu autorización"
+msgstr "2. Your authorization"
+
+#: .\datos_personales\templates\datos_personales\mis_datos.html:30
+#, python-format
+msgid "Autorizaste el tratamiento de tus datos el %(fecha)s (política versión %(version)s)."
+msgstr "You authorized the processing of your data on %(fecha)s (policy version %(version)s)."
+
+#: .\datos_personales\templates\datos_personales\mis_datos.html:34
+msgid "No tienes una autorización vigente para la política actual."
+msgstr "You don't have an active authorization for the current policy."
+
+#: .\datos_personales\templates\datos_personales\mis_datos.html:35
+msgid "Autorizar ahora"
+msgstr "Authorize now"
+
+#: .\datos_personales\templates\datos_personales\mis_datos.html:39
+msgid "Fecha"
+msgstr "Date"
+
+#: .\datos_personales\templates\datos_personales\mis_datos.html:39
+msgid "Versión"
+msgstr "Version"
+
+#: .\datos_personales\templates\datos_personales\mis_datos.html:39
+msgid "Medio"
+msgstr "Method"
+
+#: .\datos_personales\templates\datos_personales\mis_datos.html:39 .\datos_personales\templates\datos_personales\mis_datos.html:75
+msgid "Estado"
+msgstr "Status"
+
+#: .\datos_personales\templates\datos_personales\mis_datos.html:46
+#, python-format
+msgid "Revocada el %(fecha)s"
+msgstr "Revoked on %(fecha)s"
+
+#: .\datos_personales\templates\datos_personales\mis_datos.html:46
+msgid "Vigente"
+msgstr "Active"
+
+#: .\datos_personales\templates\datos_personales\mis_datos.html:55
+msgid "3. Hacer una solicitud"
+msgstr "3. Make a request"
+
+#: .\datos_personales\templates\datos_personales\mis_datos.html:56
+#, python-format
+msgid "Te daremos un número de radicado. Las consultas se responden en máximo %(consulta)s días hábiles y los reclamos (corregir, revocar o eliminar) en máximo %(reclamo)s días hábiles."
+msgstr "We'll give you a filing number. Inquiries are answered within %(consulta)s business days at most, and claims (correct, revoke or delete) within %(reclamo)s business days at most."
+
+#: .\datos_personales\templates\datos_personales\mis_datos.html:63
+msgid "Si pides eliminar tus datos, cerraremos tu cuenta. Las facturas de tus compras se conservan el tiempo que exige la ley, sin datos que te identifiquen."
+msgstr "If you ask us to delete your data, we'll close your account. Invoices for your purchases are kept for the time required by law, without data that identifies you."
+
+#: .\datos_personales\templates\datos_personales\mis_datos.html:67
+msgid "Radicar solicitud"
+msgstr "Submit request"
+
+#: .\datos_personales\templates\datos_personales\mis_datos.html:72
+msgid "4. Mis solicitudes"
+msgstr "4. My requests"
+
+#: .\datos_personales\templates\datos_personales\mis_datos.html:75
+msgid "Radicado"
+msgstr "Filing number"
+
+#: .\datos_personales\templates\datos_personales\mis_datos.html:75
+msgid "Solicitud"
+msgstr "Request"
+
+#: .\datos_personales\templates\datos_personales\mis_datos.html:75
+msgid "Respuesta a más tardar"
+msgstr "Response due by"
+
+#: .\datos_personales\templates\datos_personales\mis_datos.html:75
+msgid "Respuesta"
+msgstr "Response"
+
+#: .\datos_personales\templates\datos_personales\mis_datos.html:89
+msgid "Aún no has hecho solicitudes."
+msgstr "You haven't made any requests yet."
+
+#: .\datos_personales\views.py:62
+msgid "Gracias. Guardamos tu autorización."
+msgstr "Thank you. We saved your authorization."
+
+#: .\datos_personales\views.py:100
+#, python-format
+msgid "Radicamos tu solicitud %(radicado)s. Te responderemos por correo a más tardar el %(plazo)s."
+msgstr "We filed your request %(radicado)s. We'll reply by email no later than %(plazo)s."
 
 #, python-brace-format
 #~ msgid " (Factura #{numero})"
@@ -927,12 +2056,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "+ Registrar abono en tesorería"
 #~ msgstr "+ Record payment in treasury"
 
-#~ msgid ", prevenir fraude y enviar notificaciones transaccionales del servicio."
-#~ msgstr ", prevent fraud and send transactional service notifications."
-
-#~ msgid ", quedando la referencia registrada en el detalle del pedido."
-#~ msgstr ", with the reference recorded in the order details."
-
 #, python-brace-format
 #~ msgid "- {codigo} · {nombre} (bodega {nombre2}): stock actual {cantidad} (mínimo {stock_minimo})"
 #~ msgstr "- {codigo} · {nombre} (warehouse {nombre2}): current stock {cantidad} (minimum {stock_minimo})"
@@ -940,9 +2063,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #, python-brace-format
 #~ msgid "- {codigo} · {nombre}: stock actual {stock} (mínimo {stock_minimo})"
 #~ msgstr "- {codigo} · {nombre}: current stock {stock} (minimum {stock_minimo})"
-
-#~ msgid ". Para devoluciones y retracto consulta nuestra"
-#~ msgstr ". For returns and right of withdrawal, see our"
 
 #~ msgid ". Todavía no se hace ningún cobro."
 #~ msgstr ". No charge is made yet."
@@ -957,41 +2077,17 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "0%% comisión"
 #~ msgstr "0%% commission"
 
-#~ msgid "1. Datos que recolectamos"
-#~ msgstr "1. Data we collect"
-
-#~ msgid "1. Derecho de retracto (5 días hábiles)"
-#~ msgstr "1. Right of withdrawal (5 business days)"
-
-#~ msgid "1. Objeto y alcance"
-#~ msgstr "1. Purpose and scope"
-
 #~ msgid "1. Pendiente"
 #~ msgstr "1. Pending"
 
 #~ msgid "10 · Muy probable"
 #~ msgstr "10 · Extremely likely"
 
-#~ msgid "2. Finalidad del tratamiento"
-#~ msgstr "2. Purpose of processing"
-
-#~ msgid "2. Garantía por producto defectuoso o incompleto"
-#~ msgstr "2. Warranty for defective or incomplete products"
-
 #~ msgid "2. Preparando"
 #~ msgstr "2. Preparing"
 
-#~ msgid "2. Relación entre comprador, comercio vendedor e InterSoft"
-#~ msgstr "2. Relationship between buyer, seller and InterSoft"
-
 #~ msgid "2FA TOTP activado"
 #~ msgstr "2FA TOTP enabled"
-
-#~ msgid "3. Cuentas y seguridad"
-#~ msgstr "3. Accounts and security"
-
-#~ msgid "3. Cómo solicitar una devolución o reembolso"
-#~ msgstr "3. How to request a return or refund"
 
 #~ msgid "3. Enviado"
 #~ msgstr "3. Shipped"
@@ -1004,15 +2100,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 
 #~ msgid "4. Entregado"
 #~ msgstr "4. Delivered"
-
-#~ msgid "4. Plazo del reembolso"
-#~ msgstr "4. Refund timeframe"
-
-#~ msgid "4. Uso aceptable y suspensión"
-#~ msgstr "4. Acceptable use and suspension"
-
-#~ msgid "5. Atención de peticiones, quejas y reclamos"
-#~ msgstr "5. Handling of petitions, complaints and claims"
 
 #, python-format
 #~ msgid ": no tiene%(sin_compra_en_linea)s compra en línea. Esos productos siguen en tu carrito."
@@ -1166,9 +2253,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "Actualizar envío"
 #~ msgstr "Update shipping"
 
-#~ msgid "Actualizar estado"
-#~ msgstr "Update status"
-
 #, python-brace-format
 #~ msgid "Actualizaste la membresía de {email}."
 #~ msgstr "You updated {email}'s membership."
@@ -1297,9 +2381,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "Apartamento, torre, barrio o una referencia"
 #~ msgstr "Apartment, tower, neighborhood or a landmark"
 
-#~ msgid "Apellidos"
-#~ msgstr "Last name"
-
 #~ msgid "Apertura"
 #~ msgstr "Opening"
 
@@ -1407,9 +2488,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 
 #~ msgid "Aún no hay categorías creadas."
 #~ msgstr "No categories have been created yet."
-
-#~ msgid "Aún no hay clientes."
-#~ msgstr "No customers yet."
 
 #~ msgid "Aún no hay ejecuciones de tareas periódicas registradas."
 #~ msgstr "No periodic task runs recorded yet."
@@ -1553,9 +2631,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 
 #~ msgid "CUDE Nota Crédito"
 #~ msgstr "CUDE Credit Note"
-
-#~ msgid "Cada comercio publicado en el marketplace actúa como"
-#~ msgstr "Each merchant published on the marketplace acts as"
 
 #~ msgid "Cada línea debe tener un valor mayor que cero en débito o en crédito, pero no en ambos."
 #~ msgstr "Each line must have a value greater than zero in either debit or credit, but not both."
@@ -1943,9 +3018,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "Compradores:"
 #~ msgstr "Buyers:"
 
-#~ msgid "Compras"
-#~ msgstr "Purchases"
-
 #~ msgid "Comprobante (opcional)"
 #~ msgstr "Receipt (optional)"
 
@@ -1973,9 +3045,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 
 #~ msgid "Comprueba que los avisos de pago vienen de Wompi."
 #~ msgstr "Verifies that payment notifications come from Wompi."
-
-#~ msgid "Con esta misma cuenta podrás comprar y registrar tu negocio."
-#~ msgstr "With this same account you can shop and register your business."
 
 #~ msgid "Con plan pago"
 #~ msgstr "On a paid plan"
@@ -2020,9 +3089,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 
 #~ msgid "Confirmando pago"
 #~ msgstr "Confirming payment"
-
-#~ msgid "Confirmar nueva contraseña"
-#~ msgstr "Confirm new password"
 
 #~ msgid "Confirmar recepción"
 #~ msgstr "Confirm receipt"
@@ -2109,12 +3175,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "Contraer menú"
 #~ msgstr "Collapse menu"
 
-#~ msgid "Contraseña"
-#~ msgstr "Password"
-
-#~ msgid "Contraseña actualizada · Intersoft"
-#~ msgstr "Password updated · Intersoft"
-
 #~ msgid "Contraseña inicial (solo si la cuenta es nueva)"
 #~ msgstr "Initial password (only if the account is new)"
 
@@ -2142,20 +3202,8 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "Copiar URL"
 #~ msgstr "Copy URL"
 
-#~ msgid "Correo"
-#~ msgstr "Email"
-
 #~ msgid "Correo del cliente"
 #~ msgstr "Customer email"
-
-#~ msgid "Correo del negocio"
-#~ msgstr "Business email"
-
-#~ msgid "Correo electrónico"
-#~ msgstr "Email address"
-
-#~ msgid "Correo o contraseña incorrectos. Revísalos e inténtalo de nuevo."
-#~ msgstr "Incorrect email or password. Check them and try again."
 
 #, python-brace-format
 #~ msgid "Cortesía aplicada a {nombre} (plan {nombre2})."
@@ -2176,9 +3224,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "Crea o entra a tu cuenta en"
 #~ msgstr "Create or sign in to your account on"
 
-#~ msgid "Crea tu cuenta"
-#~ msgstr "Create your account"
-
 #~ msgid "Crea tu primer producto"
 #~ msgstr "Create your first product"
 
@@ -2188,9 +3233,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 
 #~ msgid "Crear clientes"
 #~ msgstr "Create customers"
-
-#~ msgid "Crear cuenta · Intersoft"
-#~ msgstr "Create account · Intersoft"
 
 #~ msgid "Crear cupón"
 #~ msgstr "Create coupon"
@@ -2210,9 +3252,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "Crear y confirmar comprobantes contables"
 #~ msgstr "Create and confirm accounting vouchers"
 
-#~ msgid "Créala aquí"
-#~ msgstr "Create it here"
-
 #~ msgid "Crédito"
 #~ msgstr "Credit"
 
@@ -2222,14 +3261,8 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "Créditos"
 #~ msgstr "Credits"
 
-#~ msgid "Cualquier inquietud o reclamación puede radicarse en el módulo"
-#~ msgstr "Any question or claim can be filed in the module"
-
 #~ msgid "Cuando compres algo, aquí podrás seguirlo."
 #~ msgstr "When you buy something, you can track it here."
-
-#~ msgid "Cuando pase ese tiempo podrás intentarlo de nuevo. Si no recuerdas tu contraseña, revisa que el correo esté bien escrito."
-#~ msgstr "Once that time passes you can try again. If you don't remember your password, check that the email is spelled correctly."
 
 #~ msgid "Cuenta contable"
 #~ msgstr "Ledger account"
@@ -2277,9 +3310,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 
 #~ msgid "Cupón de descuento"
 #~ msgstr "Discount coupon"
-
-#~ msgid "Cupón de descuento (opcional)"
-#~ msgstr "Discount coupon (optional)"
 
 #, python-brace-format
 #~ msgid "Cupón {codigo} creado correctamente."
@@ -2364,9 +3394,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "Demasiadas peticiones. Por favor espera un momento antes de intentarlo de nuevo."
 #~ msgstr "Too many requests. Please wait a moment before trying again."
 
-#~ msgid "Demasiados intentos · Intersoft"
-#~ msgstr "Too many attempts · Intersoft"
-
 #~ msgid "Departamento"
 #~ msgstr "State / department"
 
@@ -2388,9 +3415,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 
 #~ msgid "Desarrolladores › Llaves del API"
 #~ msgstr "Developers › API Keys"
-
-#~ msgid "Descargar PDF"
-#~ msgstr "Download PDF"
 
 #~ msgid "Descartada"
 #~ msgstr "Dismissed"
@@ -2436,9 +3460,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "Detalle del pago"
 #~ msgstr "Payment details"
 
-#~ msgid "Devoluciones y reembolsos"
-#~ msgstr "Returns and refunds"
-
 #~ msgid "Devolvimos el dinero de este pedido"
 #~ msgstr "We refunded the money for this order"
 
@@ -2453,15 +3474,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 
 #~ msgid "Diferencia en efectivo"
 #~ msgstr "Cash difference"
-
-#~ msgid "Dirección"
-#~ msgstr "Address"
-
-#~ msgid "Dirección de entrega"
-#~ msgstr "Delivery address"
-
-#~ msgid "Dirección de notificaciones"
-#~ msgstr "Notification address"
 
 #~ msgid "Dirección no registrada"
 #~ msgstr "No address registered"
@@ -2479,20 +3491,11 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "Documento"
 #~ msgstr "Document"
 
-#~ msgid "Documento base:"
-#~ msgstr "Source document:"
-
 #~ msgid "Documento electrónico validado exitosamente (simulador DIAN)."
 #~ msgstr "Electronic document validated successfully (DIAN simulator)."
 
 #~ msgid "Documento generado por <b>InterSoft</b> · Tu negocio, conectado."
 #~ msgstr "Document generated by <b>InterSoft</b> · Your business, connected."
-
-#~ msgid "Documentos legales"
-#~ msgstr "Legal documents"
-
-#~ msgid "Donde el negocio recibe notificaciones. La verán tus compradores."
-#~ msgstr "Where the business receives notifications. Your buyers will see it."
 
 #~ msgid "Dueño"
 #~ msgstr "Owner"
@@ -2667,9 +3670,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "El cobro {referencia} ya estaba aprobado."
 #~ msgstr "Charge {referencia} was already approved."
 
-#~ msgid "El comercio vendedor responderá dentro del plazo legal; si no responde a tiempo, el caso se escalará automáticamente al equipo de soporte de InterSoft."
-#~ msgstr "The seller will respond within the legal deadline; if it doesn't respond in time, the case will be automatically escalated to the InterSoft support team."
-
 #, python-brace-format
 #~ msgid "El conteo de {nombre} no puede ser negativo."
 #~ msgstr "The count for {nombre} cannot be negative."
@@ -2711,9 +3711,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #, python-brace-format
 #~ msgid "El estado de envío de tu pedido #{numero} en {nombre} ahora es: {get_estado_envio_display}."
 #~ msgstr "The shipping status of your order #{numero} at {nombre} is now: {get_estado_envio_display}."
-
-#~ msgid "El logo no puede superar los 5 MB."
-#~ msgstr "The logo cannot exceed 5 MB."
 
 #~ msgid "El marketplace reserva el stock de esta bodega."
 #~ msgstr "The marketplace reserves stock from this warehouse."
@@ -2837,9 +3834,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "El turno cerrado no tiene efectivo contado positivo para trasladar."
 #~ msgstr "The closed shift has no positive counted cash to transfer."
 
-#~ msgid "El usuario es responsable de mantener la confidencialidad de sus credenciales de acceso. InterSoft implementa medidas técnicas de protección como bloqueo por intentos fallidos, limitación de peticiones y cifrado de credenciales de pago."
-#~ msgstr "Users are responsible for keeping their access credentials confidential. InterSoft implements technical protections such as lockout after failed attempts, request rate limiting and encryption of payment credentials."
-
 #, python-brace-format
 #~ msgid "El {campo} no es un número válido."
 #~ msgstr "The {campo} is not a valid number."
@@ -2874,9 +3868,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 
 #~ msgid "Elige una bodega distinta a la de origen."
 #~ msgstr "Choose a warehouse different from the origin."
-
-#~ msgid "Elige una nueva contraseña"
-#~ msgstr "Choose a new password"
 
 #~ msgid "Eliminamos tu opinión."
 #~ msgstr "We deleted your review."
@@ -2936,9 +3927,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "En desarrollo"
 #~ msgstr "In development"
 
-#~ msgid "En entorno local de desarrollo, recuerda copiar la URL completa de la consola (incluyendo los dos bloques separados por"
-#~ msgstr "In a local development environment, remember to copy the full console URL (including both blocks separated by"
-
 #~ msgid "En evaluación"
 #~ msgstr "Under evaluation"
 
@@ -2950,9 +3938,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 
 #~ msgid "En revisión"
 #~ msgstr "Under review"
-
-#~ msgid "En trámite"
-#~ msgstr "In progress"
 
 #~ msgid "En tránsito (enviado)"
 #~ msgstr "In transit (shipped)"
@@ -2968,12 +3953,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 
 #~ msgid "Ene"
 #~ msgstr "Jan"
-
-#~ msgid "Enlace enviado · Intersoft"
-#~ msgstr "Link sent · Intersoft"
-
-#~ msgid "Enlace inválido o vencido"
-#~ msgstr "Invalid or expired link"
 
 #~ msgid "Entorno de Wompi"
 #~ msgstr "Wompi environment"
@@ -3009,9 +3988,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 
 #~ msgid "Enviar PQRS"
 #~ msgstr "Submit PQRS"
-
-#~ msgid "Enviar enlace de recuperación"
-#~ msgstr "Send recovery link"
 
 #~ msgid "Enviar mensaje"
 #~ msgstr "Send message"
@@ -3055,9 +4031,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 
 #~ msgid "Equipo y roles"
 #~ msgstr "Team and roles"
-
-#~ msgid "Equipo y roles · Intersoft"
-#~ msgstr "Team and roles · Intersoft"
 
 #~ msgid "Errores"
 #~ msgstr "Errors"
@@ -3105,9 +4078,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "Escribe un número válido, por ejemplo 300 123 4567."
 #~ msgstr "Enter a valid number, for example 300 123 4567."
 
-#~ msgid "Escribe un teléfono válido, por ejemplo 601 234 5678."
-#~ msgstr "Enter a valid phone, for example 601 234 5678."
-
 #, python-brace-format
 #~ msgid "Espera {segundos_entre_verificaciones} segundos antes de verificar otra vez."
 #~ msgstr "Wait {segundos_entre_verificaciones} seconds before verifying again."
@@ -3144,9 +4114,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 
 #~ msgid "Esta sección de la consola interna estará disponible en la siguiente iteración de la plataforma."
 #~ msgstr "This section of the internal console will be available in the next iteration of the platform."
-
-#~ msgid "Estado"
-#~ msgstr "Status"
 
 #, python-brace-format
 #~ msgid "Estado actual: {get_estado_display}"
@@ -3215,9 +4182,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "Este cobro se anuló"
 #~ msgstr "This charge was voided"
 
-#~ msgid "Este enlace de recuperación ya fue utilizado o expiró. Solicita uno nuevo."
-#~ msgstr "This recovery link was already used or has expired. Request a new one."
-
 #~ msgid "Este intento pertenece al sistema de cobro anterior; requiere conciliación manual."
 #~ msgstr "This attempt belongs to the previous billing system; it requires manual reconciliation."
 
@@ -3263,9 +4227,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #, python-brace-format
 #~ msgid "Este secreto no corresponde al modo {modo}."
 #~ msgstr "This secret doesn't match the {modo} mode."
-
-#~ msgid "Está prohibido publicar productos ilícitos, suplantar comercios o realizar operaciones fraudulentas. InterSoft podrá suspender cuentas o publicaciones que incumplan estos términos o la normativa colombiana vigente."
-#~ msgstr "It is forbidden to publish illicit products, impersonate merchants or carry out fraudulent operations. InterSoft may suspend accounts or listings that breach these terms or current Colombian regulations."
 
 #~ msgid "Estás en modo de pruebas: los pagos son simulados y no mueven dinero real."
 #~ msgstr "You're in test mode: payments are simulated and don't move real money."
@@ -3361,9 +4322,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "Feature flag '{codigo}' actualizado para {nombre}."
 #~ msgstr "Feature flag '{codigo}' updated for {nombre}."
 
-#~ msgid "Fecha"
-#~ msgstr "Date"
-
 #~ msgid "Fecha envío"
 #~ msgstr "Ship date"
 
@@ -3445,9 +4403,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 
 #~ msgid "Fotos de la galería"
 #~ msgstr "Gallery photos"
-
-#~ msgid "Funcionalidad"
-#~ msgstr "Feature"
 
 #~ msgid "Funcionalidades (features)"
 #~ msgstr "Features"
@@ -3546,9 +4501,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 
 #~ msgid "Guardar llaves"
 #~ msgstr "Save keys"
-
-#~ msgid "Guardar nueva contraseña"
-#~ msgstr "Save new password"
 
 #~ msgid "Guardar perfil del negocio"
 #~ msgstr "Save business profile"
@@ -3677,9 +4629,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ "\n"
 #~ "We'll let you know when your order ships."
 
-#~ msgid "Hola,"
-#~ msgstr "Hi,"
-
 #, python-brace-format
 #~ msgid ""
 #~ "Hola,\n"
@@ -3720,9 +4669,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 
 #~ msgid "Hora"
 #~ msgstr "Time"
-
-#~ msgid "Hubo varios intentos de ingreso fallidos con este correo, así que pausamos el acceso por 15 minutos para proteger tu cuenta."
-#~ msgstr "There were several failed sign-in attempts with this email, so we paused access for 15 minutes to protect your account."
 
 #~ msgid "ID Wompi"
 #~ msgstr "Wompi ID"
@@ -3833,20 +4779,8 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "Información del registro"
 #~ msgstr "Record information"
 
-#~ msgid "Ingresa a"
-#~ msgstr "Go to"
-
 #~ msgid "Ingresa al panel de Inventario o Compras para reabastecerlos."
 #~ msgstr "Go to the Inventory or Purchases panel to restock them."
-
-#~ msgid "Ingresa aquí"
-#~ msgstr "Sign in here"
-
-#~ msgid "Ingresa con tu correo para continuar."
-#~ msgstr "Sign in with your email to continue."
-
-#~ msgid "Ingresa el correo con el que te registraste y te enviaremos un enlace para restablecerla."
-#~ msgstr "Enter the email you registered with and we'll send you a link to reset it."
 
 #~ msgid "Ingresa el correo del cliente para enviar el ticket."
 #~ msgstr "Enter the customer's email to send the ticket."
@@ -3881,12 +4815,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "Iniciando cámara…"
 #~ msgstr "Starting camera…"
 
-#~ msgid "Iniciar sesión"
-#~ msgstr "Sign in"
-
-#~ msgid "Iniciar sesión · Intersoft"
-#~ msgstr "Sign in · Intersoft"
-
 #~ msgid "Inicio"
 #~ msgstr "Home"
 
@@ -3908,17 +4836,8 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "Intentos de pago en Wompi"
 #~ msgstr "Payment attempts in Wompi"
 
-#~ msgid "InterSoft es una plataforma tecnológica multiempresa (SaaS + Marketplace) que permite a comercios independientes gestionar su inventario, punto de venta y catálogo en línea, y a los compradores adquirir productos directamente a cada negocio registrado."
-#~ msgstr "InterSoft is a multi-company technology platform (SaaS + Marketplace) that lets independent merchants manage their inventory, point of sale and online catalog, and lets buyers purchase products directly from each registered business."
-
 #~ msgid "InterSoft no almacena números completos de tarjetas de crédito/débito; el procesamiento de pagos se delega a pasarelas certificadas (Wompi). Las llaves de integración de cada comercio se almacenan cifradas en base de datos."
 #~ msgstr "InterSoft does not store full credit/debit card numbers; payment processing is delegated to certified gateways (Wompi). Each merchant's integration keys are stored encrypted in the database."
-
-#~ msgid "InterSoft provee la infraestructura tecnológica y el canal formal de escalamiento"
-#~ msgstr "InterSoft provides the technology infrastructure and the formal escalation channel"
-
-#~ msgid "InterSoft · Tu negocio, conectado."
-#~ msgstr "InterSoft · Your business, connected."
 
 #~ msgid "Interna (sin envío DIAN)"
 #~ msgstr "Internal (not sent to DIAN)"
@@ -4017,9 +4936,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 
 #~ msgid "La fecha final del período no puede ser anterior a la inicial."
 #~ msgstr "The period end date cannot be earlier than the start date."
-
-#~ msgid "La foto no puede superar los 5 MB."
-#~ msgstr "The photo cannot exceed 5 MB."
 
 #, python-brace-format
 #~ msgid "La galería admite hasta {fotos_extra_maximo} fotos además de la principal."
@@ -4146,9 +5062,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "Los pagos directos no requieren dispersión de Intersoft."
 #~ msgstr "Direct payments don't require disbursement by Intersoft."
 
-#~ msgid "Los pagos en línea procesados mediante pasarela de pagos (Wompi) se acreditan a la cuenta configurada por el comercio correspondiente."
-#~ msgstr "Online payments processed through the payment gateway (Wompi) are credited to the account configured by the corresponding merchant."
-
 #~ msgid "Los siguientes productos alcanzaron o están por debajo de su stock mínimo configurado:"
 #~ msgstr "The following products reached or are below their configured minimum stock:"
 
@@ -4201,9 +5114,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "Marcar dispersión liquidada"
 #~ msgstr "Mark disbursement as settled"
 
-#~ msgid "Marco normativo: Ley 1480 de 2011 (Estatuto del Consumidor — Colombia)"
-#~ msgstr "Legal framework: Law 1480 of 2011 (Consumer Statute — Colombia)"
-
 #~ msgid "Marco normativo: Ley 1581 de 2012 y Decreto 1377 de 2013 (Colombia)"
 #~ msgstr "Legal framework: Law 1581 of 2012 and Decree 1377 of 2013 (Colombia)"
 
@@ -4215,9 +5125,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 
 #~ msgid "Media"
 #~ msgstr "Medium"
-
-#~ msgid "Medio"
-#~ msgstr "Method"
 
 #~ msgid "Medio de pago no reconocido."
 #~ msgstr "Unrecognized payment method."
@@ -4280,9 +5187,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "Modo de prueba:"
 #~ msgstr "Test mode:"
 
-#~ msgid "Modo desarrollo local:"
-#~ msgstr "Local development mode:"
-
 #~ msgid "Modo soporte"
 #~ msgstr "Support mode"
 
@@ -4340,9 +5244,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "Módulos administrativos, compras, cartera, tesorería y operación de"
 #~ msgstr "Administrative modules, purchases, receivables, treasury and operations of"
 
-#~ msgid "NIT"
-#~ msgstr "Tax ID (NIT)"
-
 #~ msgid "NIT, dirección, teléfono y correo. Sin ellos la ley no permite publicar tus productos."
 #~ msgstr "Tax ID (NIT), address, phone and email. Without them the law doesn't allow publishing your products."
 
@@ -4369,9 +5270,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 
 #~ msgid "Negocio → Intersoft"
 #~ msgstr "Business → Intersoft"
-
-#~ msgid "Negocios"
-#~ msgstr "Businesses"
 
 #~ msgid "Negocios activos"
 #~ msgstr "Active businesses"
@@ -4411,9 +5309,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #, python-format
 #~ msgid "Ningún cliente coincide con «%(q)s»."
 #~ msgstr "No customer matches “%(q)s”."
-
-#~ msgid "No configurada"
-#~ msgstr "Not configured"
 
 #~ msgid "No configurado"
 #~ msgstr "Not configured"
@@ -4621,9 +5516,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "Nombre de la categoría"
 #~ msgstr "Category name"
 
-#~ msgid "Nombre del negocio"
-#~ msgstr "Business name"
-
 #~ msgid "Nombre del rol"
 #~ msgstr "Role name"
 
@@ -4635,9 +5527,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 
 #~ msgid "Nombre, slug o referencia"
 #~ msgstr "Name, slug or reference"
-
-#~ msgid "Nombres"
-#~ msgstr "First names"
 
 #~ msgid "Nota Crédito (CUDE):"
 #~ msgstr "Credit Note (CUDE):"
@@ -4677,12 +5566,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 
 #~ msgid "Nueva categoría"
 #~ msgstr "New category"
-
-#~ msgid "Nueva contraseña"
-#~ msgstr "New password"
-
-#~ msgid "Nueva contraseña · Intersoft"
-#~ msgstr "New password · Intersoft"
 
 #~ msgid "Nueva factura"
 #~ msgstr "New invoice"
@@ -4898,9 +5781,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "Para cambiar la bodega de venta en línea, márcala en la que la reemplaza."
 #~ msgstr "To change the online sales warehouse, mark it on the one that replaces it."
 
-#~ msgid "Para compras realizadas en línea, el comprador podrá ejercer su derecho de retracto dentro de los"
-#~ msgstr "For purchases made online, the buyer may exercise the right of withdrawal within"
-
 #~ msgid "Parafiscales (Caja/SENA/ICBF)"
 #~ msgstr "Payroll levies (Caja/SENA/ICBF)"
 
@@ -4982,9 +5862,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 
 #~ msgid "Pendiente de envío"
 #~ msgstr "Pending shipment"
-
-#~ msgid "Pendiente de pago"
-#~ msgstr "Pending payment"
 
 #~ msgid "Pendiente por registrar"
 #~ msgstr "Not registered yet"
@@ -5102,24 +5979,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "Planes y precios · Intersoft"
 #~ msgstr "Plans and pricing · Intersoft"
 
-#~ msgid "Política de Devoluciones, Retracto y Reembolsos"
-#~ msgstr "Returns, Withdrawal and Refunds Policy"
-
-#~ msgid "Política de Privacidad y Tratamiento de Datos Personales"
-#~ msgstr "Privacy and Personal Data Processing Policy"
-
-#~ msgid "Política de devoluciones y reembolsos"
-#~ msgstr "Returns and refunds policy"
-
-#~ msgid "Política de devoluciones y reembolsos · InterSoft"
-#~ msgstr "Returns and refunds policy · InterSoft"
-
-#~ msgid "Política de privacidad"
-#~ msgstr "Privacy policy"
-
-#~ msgid "Política de privacidad y tratamiento de datos · InterSoft"
-#~ msgstr "Privacy and data processing policy · InterSoft"
-
 #~ msgid "Por cobrar"
 #~ msgstr "Receivable"
 
@@ -5132,17 +5991,11 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "Por pagar"
 #~ msgstr "Payable"
 
-#~ msgid "Por tu seguridad, ingresa y confirma tu nueva contraseña."
-#~ msgstr "For your security, enter and confirm your new password."
-
 #~ msgid "Por vencer"
 #~ msgstr "Expiring soon"
 
 #~ msgid "Porcentaje (%)"
 #~ msgstr "Percentage (%)"
-
-#~ msgid "Prepara tu negocio para vender"
-#~ msgstr "Get your business ready to sell"
 
 #~ msgid "Preparando"
 #~ msgstr "Preparing"
@@ -5308,15 +6161,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "Qué gusto tenerte de vuelta"
 #~ msgstr "Great to have you back"
 
-#~ msgid "Radica una solicitud de reclamo en"
-#~ msgstr "File a claim request in"
-
-#~ msgid "Radicada"
-#~ msgstr "Filed"
-
-#~ msgid "Radicado"
-#~ msgstr "Filing number"
-
 #~ msgid "Radicar PQRS"
 #~ msgstr "File PQRS"
 
@@ -5342,9 +6186,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #, python-brace-format
 #~ msgid "Recepción confirmada: {cantidad} de «{nombre}» en {nombre2}."
 #~ msgstr "Receipt confirmed: {cantidad} of “{nombre}” in {nombre2}."
-
-#~ msgid "Rechazada por DIAN"
-#~ msgstr "Rejected by DIAN"
 
 #~ msgid "Rechazado"
 #~ msgstr "Rejected"
@@ -5395,9 +6236,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "Reconsultar en Wompi"
 #~ msgstr "Re-check in Wompi"
 
-#~ msgid "Recuperar contraseña · Intersoft"
-#~ msgstr "Recover password · Intersoft"
-
 #~ msgid "Reembolsado"
 #~ msgstr "Refunded"
 
@@ -5437,12 +6275,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "Registra el efectivo en una sola línea."
 #~ msgstr "Record cash in a single line."
 
-#~ msgid "Registra tu negocio"
-#~ msgstr "Register your business"
-
-#~ msgid "Registra tu negocio · Intersoft"
-#~ msgstr "Register your business · Intersoft"
-
 #~ msgid "Registrado por:"
 #~ msgstr "Recorded by:"
 
@@ -5454,9 +6286,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 
 #~ msgid "Registrar movimiento"
 #~ msgstr "Record movement"
-
-#~ msgid "Registrar negocio"
-#~ msgstr "Register business"
 
 #~ msgid "Registrar y recibir compras y proveedores"
 #~ msgstr "Record and receive purchases and suppliers"
@@ -5473,9 +6302,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 
 #~ msgid "Reponer"
 #~ msgstr "Restock"
-
-#~ msgid "Reporta peticiones, quejas, reclamos o sugerencias sobre la plataforma."
-#~ msgstr "Report petitions, complaints, claims or suggestions about the platform."
 
 #~ msgid "Reportar un problema"
 #~ msgstr "Report a problem"
@@ -5516,21 +6342,12 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "Requieren verificación o reembolso"
 #~ msgstr "Require verification or refund"
 
-#~ msgid "Respondida"
-#~ msgstr "Answered"
-
 #, python-brace-format
 #~ msgid "Respuesta DIAN: {dian_respuesta}"
 #~ msgstr "DIAN response: {dian_respuesta}"
 
-#~ msgid "Respuesta inválida"
-#~ msgstr "Invalid response"
-
 #~ msgid "Respuestas NPS recientes"
 #~ msgstr "Recent NPS responses"
-
-#~ msgid "Restablecer contraseña ahora"
-#~ msgstr "Reset password now"
 
 #~ msgid "Resuelto"
 #~ msgstr "Resolved"
@@ -5578,9 +6395,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "Revisa los campos marcados en rojo."
 #~ msgstr "Check the fields marked in red."
 
-#~ msgid "Revisa tu correo"
-#~ msgstr "Check your email"
-
 #~ msgid "Revisar productos"
 #~ msgstr "Review products"
 
@@ -5604,10 +6418,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #, python-brace-format
 #~ msgid "Rol «{nombre}» eliminado."
 #~ msgstr "Role “{nombre}” deleted."
-
-#, python-format
-#~ msgid "Rol: %(nombre)s"
-#~ msgstr "Role: %(nombre)s"
 
 #~ msgid "Roles configurados"
 #~ msgstr "Configured roles"
@@ -5704,9 +6514,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "Selecciona un negocio o un pedido."
 #~ msgstr "Select a business or an order."
 
-#~ msgid "Selecciona un rol"
-#~ msgstr "Select a role"
-
 #~ msgid "Semáforo"
 #~ msgstr "Traffic light"
 
@@ -5721,12 +6528,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 
 #~ msgid "Si el correo ya tiene cuenta en Intersoft, se vinculará sin cambiar su contraseña."
 #~ msgstr "If the email already has an Intersoft account, it will be linked without changing its password."
-
-#~ msgid "Si el producto llega dañado, incompleto o no corresponde con lo ofertado, el comercio vendedor deberá ofrecer reparación, cambio o devolución del dinero conforme a la garantía legal vigente."
-#~ msgstr "If the product arrives damaged, incomplete or doesn't match what was offered, the seller must offer repair, replacement or a refund under the current legal warranty."
-
-#~ msgid "Si existe una cuenta asociada a ese correo, te enviamos un enlace seguro para crear una nueva contraseña."
-#~ msgstr "If an account is associated with that email, we sent you a secure link to create a new password."
 
 #~ msgid "Si lo desactivas, tu negocio asume la tarifa de cada transacción."
 #~ msgstr "If you disable it, your business pays the fee for each transaction."
@@ -5757,9 +6558,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 
 #~ msgid "Simular error"
 #~ msgstr "Simulate error"
-
-#~ msgid "Sin anuncios globales registrados."
-#~ msgstr "No global announcements registered."
 
 #~ msgid "Sin asignar"
 #~ msgstr "Unassigned"
@@ -5859,9 +6657,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 
 #~ msgid "Sobre mí / descripción"
 #~ msgstr "About me / description"
-
-#~ msgid "Solicitar nuevo enlace"
-#~ msgstr "Request a new link"
 
 #~ msgid "Solicitudes abiertas o escaladas."
 #~ msgstr "Open or escalated requests."
@@ -6039,17 +6834,11 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "Te quedan muy pocos minutos y no queremos que te quedes a mitad del pago. Renuévala y sigue con calma."
 #~ msgstr "You have very few minutes left and we don't want you to get stuck mid-payment. Renew it and continue calmly."
 
-#~ msgid "Teléfono"
-#~ msgstr "Phone"
-
 #~ msgid "Teléfono de contacto"
 #~ msgstr "Contact phone"
 
 #~ msgid "Teléfono no registrado"
 #~ msgstr "No phone registered"
-
-#~ msgid "Tendrás un panel para manejar clientes, productos y facturas, y decidirás qué productos publicar."
-#~ msgstr "You'll have a panel to manage customers, products and invoices, and you'll decide which products to publish."
 
 #~ msgid "Termina el pago en la pestaña de Wompi. Cuando lo hagas, esta página se actualiza sola."
 #~ msgstr "Finish the payment in the Wompi tab. When you do, this page refreshes on its own."
@@ -6088,9 +6877,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 
 #~ msgid "Tipo de movimiento"
 #~ msgstr "Movement type"
-
-#~ msgid "Tipo de solicitud"
-#~ msgstr "Request type"
 
 #~ msgid "Toca para continuar"
 #~ msgstr "Tap to continue"
@@ -6311,23 +7097,11 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "Tus productos no se están mostrando en el marketplace: faltan la dirección de notificaciones y el teléfono de tu negocio."
 #~ msgstr "Your products aren't showing on the marketplace: your business's notification address and phone are missing."
 
-#~ msgid "Términos y Condiciones de Uso"
-#~ msgstr "Terms and Conditions of Use"
-
-#~ msgid "Términos y condiciones"
-#~ msgstr "Terms and conditions"
-
-#~ msgid "Términos y condiciones · InterSoft"
-#~ msgstr "Terms and conditions · InterSoft"
-
 #~ msgid "Título"
 #~ msgstr "Title"
 
 #~ msgid "Título de la idea"
 #~ msgstr "Idea title"
-
-#~ msgid "Tómate un respiro"
-#~ msgstr "Take a breather"
 
 #~ msgid "URI otpauth:"
 #~ msgstr "otpauth URI:"
@@ -6355,9 +7129,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 
 #~ msgid "Una entrada debe ser mayor que cero."
 #~ msgstr "An entry must be greater than zero."
-
-#~ msgid "Una vez aprobada la devolución o el reembolso por pago duplicado/inconsistente, el reintegro del dinero se procesará en un plazo máximo de"
-#~ msgstr "Once the return or the refund for a duplicate/inconsistent payment is approved, the money will be refunded within a maximum of"
 
 #~ msgid "Unidades"
 #~ msgstr "Units"
@@ -6414,9 +7185,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #, python-brace-format
 #~ msgid "Valor numérico inválido en '{campo}': {valor}"
 #~ msgstr "Invalid numeric value in '{campo}': {valor}"
-
-#~ msgid "Valoración"
-#~ msgstr "Rating"
 
 #~ msgid "Vence"
 #~ msgstr "Expires"
@@ -6615,9 +7383,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "Vigencia"
 #~ msgstr "Validity"
 
-#~ msgid "Vigencia y ciclo"
-#~ msgstr "Validity and cycle"
-
 #~ msgid "Visible en Marketplace"
 #~ msgstr "Visible on the Marketplace"
 
@@ -6654,12 +7419,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "Volver a productos"
 #~ msgstr "Back to products"
 
-#~ msgid "Volver al catálogo"
-#~ msgstr "Back to the catalog"
-
-#~ msgid "Volver al inicio de sesión"
-#~ msgstr "Back to sign in"
-
 #~ msgid "Volver al marketplace"
 #~ msgstr "Back to the marketplace"
 
@@ -6688,17 +7447,11 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "Wompi no reconoce la llave pública."
 #~ msgstr "Wompi doesn't recognize the public key."
 
-#~ msgid "Wompi no respondió bien. Intenta de nuevo en unos minutos."
-#~ msgstr "Wompi didn't respond properly. Try again in a few minutes."
-
 #~ msgid "Wompi rechazó la llave privada."
 #~ msgstr "Wompi rejected the private key."
 
 #~ msgid "Ya existe un cliente con este documento en tu empresa."
 #~ msgstr "A customer with this document already exists in your company."
-
-#~ msgid "Ya existe un negocio registrado con este NIT."
-#~ msgstr "A business with this tax ID (NIT) is already registered."
 
 #~ msgid "Ya existe un producto con este código en tu empresa."
 #~ msgstr "A product with this code already exists in your company."
@@ -6716,9 +7469,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "Ya existe una categoría con este nombre en tu empresa."
 #~ msgstr "A category with this name already exists in your company."
 
-#~ msgid "Ya existe una cuenta con este correo."
-#~ msgstr "An account with this email already exists."
-
 #~ msgid "Ya no tienes productos de este negocio en tu carrito."
 #~ msgstr "You no longer have products from this business in your cart."
 
@@ -6727,9 +7477,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 
 #~ msgid "Ya pagué, actualizar esta página"
 #~ msgstr "I already paid, refresh this page"
-
-#~ msgid "Ya puedes iniciar sesión en InterSoft con tu nueva contraseña."
-#~ msgstr "You can now sign in to InterSoft with your new password."
 
 #~ msgid "Ya renovaste esta reserva las veces permitidas. Puedes hacer un pedido nuevo."
 #~ msgstr "You already renewed this reservation the allowed number of times. You can place a new order."
@@ -6819,9 +7566,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "ciclo de cobro"
 #~ msgstr "billing cycle"
 
-#~ msgid "cinco (5) días hábiles"
-#~ msgstr "five (5) business days"
-
 #~ msgid "cliente · Intersoft"
 #~ msgstr "customer · Intersoft"
 
@@ -6881,9 +7625,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 
 #~ msgid "creado por"
 #~ msgstr "created by"
-
-#~ msgid "cuando un comercio no responde dentro de los plazos establecidos."
-#~ msgstr "when a merchant doesn't respond within the established deadlines."
 
 #, python-format
 #~ msgid "cupo%(cupos_disponibles)s disponible%(cupos_disponibles)s para nuevos negocios pagos."
@@ -6976,9 +7717,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "este mes"
 #~ msgstr "this month"
 
-#~ msgid "este texto sirve como plantilla operativa inicial y debe ser validado por asesoría jurídica antes de su publicación comercial definitiva."
-#~ msgstr "this text serves as an initial operational template and must be validated by legal counsel before its final commercial publication."
-
 #~ msgid "existencia por bodega"
 #~ msgstr "stock per warehouse"
 
@@ -7009,9 +7747,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "gratis"
 #~ msgstr "free"
 
-#~ msgid "haz clic aquí para abrir directamente el formulario de cambio de contraseña sin copiar desde la consola."
-#~ msgstr "click here to open the password change form directly without copying from the console."
-
 #~ msgid "historial de suscripciones"
 #~ msgstr "subscription history"
 
@@ -7026,9 +7761,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 
 #~ msgid "id de objeto"
 #~ msgstr "object id"
-
-#~ msgid "indicando el número de pedido y, si aplica, adjunta evidencia fotográfica o en PDF."
-#~ msgstr "stating the order number and, if applicable, attach photo or PDF evidence."
 
 #~ msgid "inicia en"
 #~ msgstr "starts at"
@@ -7087,9 +7819,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 
 #~ msgid "método HTTP"
 #~ msgstr "HTTP method"
-
-#~ msgid "nombre completo, tipo y número de documento, correo electrónico, teléfono y dirección de entrega necesaria para procesar y despachar pedidos."
-#~ msgstr "full name, document type and number, email, phone and delivery address needed to process and ship orders."
 
 #~ msgid "nota interna"
 #~ msgstr "internal note"
@@ -7158,9 +7887,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "puntaje NPS"
 #~ msgstr "NPS score"
 
-#~ msgid "razón social, NIT, datos de contacto legal, usuarios autorizados y configuración cifrada de pasarela de pagos."
-#~ msgstr "company name, tax ID (NIT), legal contact details, authorized users and encrypted payment gateway settings."
-
 #~ msgid "recordatorio de vencimiento"
 #~ msgstr "expiration reminder"
 
@@ -7199,9 +7925,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 
 #~ msgid "sigue abierta"
 #~ msgstr "is still open"
-
-#~ msgid "siguientes a la entrega del producto, siempre que este se devuelva en las mismas condiciones en que fue recibido (salvo excepciones legales como bienes perecederos, de uso personal o confeccionados a medida)."
-#~ msgstr "following delivery of the product, provided it is returned in the same condition it was received (except for legal exceptions such as perishable, personal-use or custom-made goods)."
 
 #~ msgid "sitio web o red social"
 #~ msgstr "website or social network"
@@ -7243,9 +7966,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "traza sanitizada"
 #~ msgstr "sanitized trace"
 
-#~ msgid "treinta (30) días calendario"
-#~ msgstr "thirty (30) calendar days"
-
 #~ msgid "tu compra"
 #~ msgstr "your purchase"
 
@@ -7267,17 +7987,11 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "usos máximos"
 #~ msgstr "maximum uses"
 
-#~ msgid "validar plazos y excepciones con asesoría jurídica antes de la operación comercial definitiva."
-#~ msgstr "validate deadlines and exceptions with legal counsel before final commercial operation."
-
 #~ msgid "valor de la base"
 #~ msgstr "float amount"
 
 #~ msgid "vence en"
 #~ msgstr "expires at"
-
-#~ msgid "vendedor independiente"
-#~ msgstr "independent seller"
 
 #~ msgid "vigente desde"
 #~ msgstr "valid from"
@@ -7291,14 +8005,8 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "votos de ideas"
 #~ msgstr "idea votes"
 
-#~ msgid "y es responsable de la veracidad de sus precios, disponibilidad, despacho, factura y garantía legal de los productos."
-#~ msgstr "and is responsible for the accuracy of its prices, availability, shipping, invoice and legal warranty of the products."
-
 #~ msgid "y registraste"
 #~ msgstr "and you registered"
-
-#~ msgid "y selecciona el pedido correspondiente."
-#~ msgstr "and select the corresponding order."
 
 #~ msgid "ya está activo."
 #~ msgstr "is already active."
@@ -7327,9 +8035,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "¡Conectado! Wompi reconoce tus llaves del comercio{nombre}."
 #~ msgstr "Connected! Wompi recognizes your merchant keys{nombre}."
 
-#~ msgid "¡Contraseña actualizada!"
-#~ msgstr "Password updated!"
-
 #~ msgid "¡Gracias por calificar tu experiencia en Intersoft!"
 #~ msgstr "Thanks for rating your experience on Intersoft!"
 
@@ -7339,9 +8044,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #, python-format
 #~ msgid "¡Gracias por tu compra, %(primer_nombre)s!"
 #~ msgstr "Thanks for your purchase, %(primer_nombre)s!"
-
-#~ msgid "¡Gracias por tu opinión!"
-#~ msgstr "Thanks for your review!"
 
 #~ msgid "¡Gracias por tu opinión! Ayuda a otras personas a decidir."
 #~ msgstr "Thanks for your review! It helps others decide."
@@ -7358,9 +8060,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 
 #~ msgid "¡Pago aprobado!"
 #~ msgstr "Payment approved!"
-
-#~ msgid "¡Qué bueno verte!"
-#~ msgstr "Great to see you!"
 
 #~ msgid "¡Tienes un pedido pagado en Intersoft!"
 #~ msgstr "You have a paid order on Intersoft!"
@@ -7428,17 +8127,8 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "¿Eliminar este borrador?"
 #~ msgstr "Delete this draft?"
 
-#~ msgid "¿No tienes cuenta?"
-#~ msgstr "Don't have an account?"
-
-#~ msgid "¿Olvidaste tu contraseña?"
-#~ msgstr "Forgot your password?"
-
 #~ msgid "¿Por qué elegiste ese puntaje? (opcional)"
 #~ msgstr "Why did you choose that score? (optional)"
-
-#~ msgid "¿Qué pasó?"
-#~ msgstr "What happened?"
 
 #~ msgid "¿Qué problema resuelve y cómo debería funcionar?"
 #~ msgstr "What problem does it solve and how should it work?"
@@ -7467,9 +8157,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 #~ msgid "¿Tienes alguna petición, queja, reclamo o sugerencia sobre este pedido?"
 #~ msgstr "Do you have a petition, complaint, claim or suggestion about this order?"
 
-#~ msgid "¿Ya tienes cuenta?"
-#~ msgstr "Already have an account?"
-
 #~ msgid "¿fue útil?"
 #~ msgstr "was it helpful?"
 
@@ -7478,9 +8165,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 
 #~ msgid "Órdenes de producción"
 #~ msgstr "Production orders"
-
-#~ msgid "Última actualización: noviembre de 2026 · República de Colombia"
-#~ msgstr "Last updated: November 2026 · Republic of Colombia"
 
 #~ msgid "Última ejecución"
 #~ msgstr "Last run"
@@ -7540,9 +8224,6 @@ msgstr "Done! We'll email {correo} as soon as “{nombre}” is back in stock."
 
 #~ msgid "← Volver a facturas"
 #~ msgstr "← Back to invoices"
-
-#~ msgid "← Volver a iniciar sesión"
-#~ msgstr "← Back to sign in"
 
 #~ msgid "← Volver a pedidos"
 #~ msgstr "← Back to orders"

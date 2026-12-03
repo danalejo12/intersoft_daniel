@@ -22,7 +22,7 @@ Desde la raíz del repositorio, con el entorno virtual activo (`.venv`):
 python intersoft/manage.py check
 python intersoft/manage.py makemigrations --check --dry-run   # no debe generar nada
 ruff check intersoft                                           # usa intersoft/ruff.toml
-python intersoft/manage.py test --noinput                      # suite completa: 978 pruebas, unos 20 minutos
+python intersoft/manage.py test --noinput                      # suite completa: 1011 pruebas, unos 12 minutos
 python intersoft/manage.py test core.tests_tipos_limites --noinput   # solo los límites de texto
 ```
 
@@ -55,11 +55,13 @@ Para una corrida larga, guarda la salida en un archivo y lee solo el resumen fin
 El español es el idioma original. El inglés se traduce con el sistema estándar de Django (`gettext`).
 
 - **Marcar textos:** `{% translate %}` y `{% blocktranslate %}` en plantillas; `gettext` en vistas; **`gettext_lazy`** en `validadores.py`, modelos, formularios y constantes de módulo; `gettext()` del catálogo `/jsi18n/` en JavaScript (llamado así, no con un alias, o `makemessages` no lo encuentra).
+- **Sin f-strings en textos traducibles:** se usan marcadores con nombre, `_("Mínimo %(n)s caracteres") % {"n": n}`. Un `%` literal se escribe `%%`.
 - **Generar y traducir:** `python manage.py makemessages -l en` y `makemessages -d djangojs -l en` (con `--ignore=staticfiles --ignore=media --ignore=qa-e2e`). Las traducciones viejas de la rama `feat/idiomas-ingles` están en `scripts/i18n/compendio_en.po`: se reutilizan con `msgmerge`. **Toda entrada fuzzy se revisa a mano** antes de quitarle la marca (`msgmerge` empareja por letras, no por significado).
-- **Compilar:** `python manage.py compilemessages`. Los `.mo` **no se suben a git**; el Dockerfile los compila. En Windows se necesita gettext (`winget install mlocati.GetText`).
+- **Compilar:** `python manage.py compilemessages`. Los `.mo` **no se suben a git**; el Dockerfile y el CI (`pruebas.yml`) los compilan. En Windows se necesita gettext (`winget install mlocati.GetText`).
 - `core.tests_idiomas` falla si un `.po` tiene frases vacías o fuzzy.
 - La traducción avanza por fases, con un PR cada una: marketplace, registro, pago, correos, panel y consola.
-- En los textos de la Ley 1581, la versión en inglés indica que **prevalece la versión en español**.
+- En los textos de la Ley 1581, la versión en inglés indica que **prevalece la versión en español** (`core/tienda/legal/aviso_traduccion.html`). La prueba de la autorización (`AutorizacionDatos.finalidades`) se guarda siempre en español.
+- **Idioma del usuario:** `Usuario.idioma` se guarda al registrarse y al cambiar de idioma con sesión (`views_idiomas.cambiar_idioma`, ruta `set_language`). Los correos se envían dentro de `translation.override(usuario.idioma)` (ejemplo: `RecuperarContrasenaForm`).
 
 ## Migrar una base con datos
 
@@ -73,9 +75,12 @@ Si algún dato no cabe, la 0040 se detiene sin recortar y lo lista con `[BLOQUEA
 
 **No restaures ningún respaldo anterior al 1 de diciembre de 2026:** son de antes de las correcciones de datos y de las migraciones de límites. El respaldo de referencia de la base del autor es `respaldos/intersoft_pg18_2026-12-02.dump` (no está en git).
 
-## Estado actual (2 de diciembre de 2026)
+## Estado actual (3 de diciembre de 2026)
 
-**Plan de validación de datos (9 tareas): terminado en el código.** Último commit en `main`: `2f5a3e6`. Suite: 978 pruebas OK (1 omitida). Ruff limpio.
+**Inglés por fases.** Fase 1 (marketplace): PR #6. Fase 2 (registro, ingreso, recuperar contraseña, páginas legales, autorización y «Mis datos personales»): rama `feat/i18n-registro`, con la migración `core 0042_usuario_idioma`. Faltan: pago, correos, panel y consola.
+
+
+**Plan de validación de datos (9 tareas): terminado en el código.** Suite (con la fase 2 de inglés): 1011 pruebas OK (1 omitida). Ruff limpio.
 
 | Tarea | Estado |
 |---|---|
@@ -88,7 +93,7 @@ Si algún dato no cabe, la 0040 se detiene sin recortar y lo lista con `[BLOQUEA
 ## Pendientes
 
 1. **Miguel:** debe correr `scripts/auditoria_limites.sql` en su base antes de migrar. Si la 0040 se detiene, corrige sus datos en su base y vuelve a migrar.
-2. **Rama `feat/idiomas-ingles`** (traducción al inglés, commit `0ca9968`): nunca se unió a `main`. Pregunta al usuario antes de unirla.
+2. **Inglés, fases 3 a 6:** pago, correos, panel y consola. La rama vieja `feat/idiomas-ingles` no se une: sus traducciones se reutilizan desde `scripts/i18n/compendio_en.po`.
 3. **Opcional, solo si el usuario lo pide:** `inputmode="tel"` en los campos de teléfono.
 
 Datos de QA de la base del autor: corregidos el 1 de diciembre de 2026. No queda ningún cambio manual pendiente.

@@ -16,10 +16,12 @@ from django.http import Http404, HttpResponseRedirect
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.utils.formats import date_format
+from django.utils.translation import gettext
 from django.views import View
 from django.views.generic import CreateView, ListView, TemplateView, UpdateView
 
 from .forms import ClienteForm, DatosNegocioForm, PerfilUsuarioForm
+from .forms_tienda import RecuperarContrasenaForm
 from .mixins import PermisoRequeridoMixin, TenantMixin
 from .models import Bodega, Cliente, Factura, Membresia, Producto
 from .primeros_pasos import pasos_del_negocio
@@ -466,6 +468,7 @@ class RecuperarContrasenaView(auth_views.PasswordResetView):
     """Solicita restablecimiento de contraseña y, solo en DEBUG=True, guarda un acceso de prueba en sesión."""
 
     template_name = "core/auth/password_reset_form.html"
+    form_class = RecuperarContrasenaForm  # envía el correo en el idioma preferido del usuario
     email_template_name = "core/auth/password_reset_email.txt"
     html_email_template_name = "core/auth/password_reset_email.html"
     subject_template_name = "core/auth/password_reset_subject.txt"
@@ -477,7 +480,7 @@ class RecuperarContrasenaView(auth_views.PasswordResetView):
         # Limita a 6 intentos cada 15 minutos por cliente para evitar abuso del envío de correos
         if not verificar_limite(request, ambito="recuperar_clave", maximo=6, ventana_segundos=900):
             return respuesta_limite_excedido(
-                "Demasiadas solicitudes de recuperación de contraseña. Inténtalo de nuevo en 15 minutos."
+                gettext("Demasiadas solicitudes de recuperación de contraseña. Inténtalo de nuevo en 15 minutos.")
             )
         return super().post(request, *args, **kwargs)
 

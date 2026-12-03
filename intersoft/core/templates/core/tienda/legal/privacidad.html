@@ -1,92 +1,138 @@
 {% extends "core/tienda/base.html" %}
-{% load static %}
-{% block titulo %}Política de tratamiento de datos personales · InterSoft{% endblock %}
+{% load i18n static %}
+{% block titulo %}{% translate "Política de tratamiento de datos personales · InterSoft" %}{% endblock %}
 
 {% block contenido %}
-  <link rel="stylesheet" href="{% static 'core/css/legal.css' %}?v=2">
+  <link rel="stylesheet" href="{% static 'core/css/legal.css' %}?v=3">
 
   <div class="legal-contenedor">
-    <nav class="legal-nav" aria-label="Documentos legales">
-      <a href="{% url 'legal_terminos' %}">Términos y condiciones</a>
-      <a class="activo" href="{% url 'legal_privacidad' %}">Política de privacidad</a>
-      <a href="{% url 'legal_devoluciones' %}">Devoluciones y reembolsos</a>
+    <nav class="legal-nav" aria-label="{% translate "Documentos legales" %}">
+      <a href="{% url 'legal_terminos' %}">{% translate "Términos y condiciones" %}</a>
+      <a class="activo" href="{% url 'legal_privacidad' %}">{% translate "Política de privacidad" %}</a>
+      <a href="{% url 'legal_devoluciones' %}">{% translate "Devoluciones y reembolsos" %}</a>
     </nav>
 
     <article class="legal-documento">
-      <h1>Política de Tratamiento de Datos Personales</h1>
-      <p class="nota">Ley 1581 de 2012, Decreto 1377 de 2013 (compilado en el Decreto 1074 de 2015) · Versión {{ version_politica }}</p>
+      <h1>{% translate "Política de Tratamiento de Datos Personales" %}</h1>
+      <p class="nota">{% blocktranslate trimmed with version=version_politica %}
+        Ley 1581 de 2012, Decreto 1377 de 2013 (compilado en el Decreto 1074 de 2015) · Versión {{ version }}
+      {% endblocktranslate %}</p>
+      {% include "core/tienda/legal/aviso_traduccion.html" %}
 
       {% if responsable.faltantes %}
         <div class="legal-aviso legal-aviso-pendiente" role="note">
-          <strong>Pendiente antes de publicar:</strong> faltan datos del responsable en la configuración
-          (DATOS_RESPONSABLE_*: {{ responsable.faltantes|join:", " }}).
+          <strong>{% translate "Pendiente antes de publicar:" %}</strong>
+          {% blocktranslate trimmed with faltantes=responsable.faltantes|join:", " %}
+            faltan datos del responsable en la configuración (DATOS_RESPONSABLE_*: {{ faltantes }}).
+          {% endblocktranslate %}
         </div>
       {% endif %}
 
-      <h2>1. Responsable del tratamiento</h2>
+      {% translate "por configurar" as por_configurar %}
+      <h2>{% translate "1. Responsable del tratamiento" %}</h2>
       <ul class="legal-datos">
-        <li><strong>Razón social:</strong> {% if responsable.razon_social %}{{ responsable.razon_social }}{% else %}<span class="legal-falta">por configurar</span>{% endif %}</li>
-        <li><strong>NIT:</strong> {% if responsable.nit %}{{ responsable.nit }}{% else %}<span class="legal-falta">por configurar</span>{% endif %}</li>
-        <li><strong>Dirección:</strong> {% if responsable.direccion %}{{ responsable.direccion }}{% else %}<span class="legal-falta">por configurar</span>{% endif %}</li>
-        <li><strong>Correo para asuntos de datos personales:</strong> {% if responsable.correo %}<a href="mailto:{{ responsable.correo }}">{{ responsable.correo }}</a>{% else %}<span class="legal-falta">por configurar</span>{% endif %}</li>
-        <li><strong>Teléfono:</strong> {% if responsable.telefono %}{{ responsable.telefono }}{% else %}<span class="legal-falta">por configurar</span>{% endif %}</li>
+        <li><strong>{% translate "Razón social:" %}</strong> {% if responsable.razon_social %}{{ responsable.razon_social }}{% else %}<span class="legal-falta">{{ por_configurar }}</span>{% endif %}</li>
+        <li><strong>{% translate "NIT:" %}</strong> {% if responsable.nit %}{{ responsable.nit }}{% else %}<span class="legal-falta">{{ por_configurar }}</span>{% endif %}</li>
+        <li><strong>{% translate "Dirección:" %}</strong> {% if responsable.direccion %}{{ responsable.direccion }}{% else %}<span class="legal-falta">{{ por_configurar }}</span>{% endif %}</li>
+        <li><strong>{% translate "Correo para asuntos de datos personales:" %}</strong> {% if responsable.correo %}<a href="mailto:{{ responsable.correo }}">{{ responsable.correo }}</a>{% else %}<span class="legal-falta">{{ por_configurar }}</span>{% endif %}</li>
+        <li><strong>{% translate "Teléfono:" %}</strong> {% if responsable.telefono %}{{ responsable.telefono }}{% else %}<span class="legal-falta">{{ por_configurar }}</span>{% endif %}</li>
       </ul>
-      <p>Cada negocio que vende en InterSoft es, a su vez, responsable de los datos de sus propios clientes (por ejemplo, los que registra en su punto de venta). Para esos datos, InterSoft actúa como encargado: los guarda y procesa por cuenta del negocio y siguiendo sus instrucciones.</p>
+      <p>{% blocktranslate trimmed %}
+        Cada negocio que vende en InterSoft es, a su vez, responsable de los datos de sus propios clientes (por ejemplo,
+        los que registra en su punto de venta). Para esos datos, InterSoft actúa como encargado: los guarda y procesa por
+        cuenta del negocio y siguiendo sus instrucciones.
+      {% endblocktranslate %}</p>
 
-      <h2>2. Datos que tratamos</h2>
+      <h2>{% translate "2. Datos que tratamos" %}</h2>
       <ul>
-        <li><strong>Cuenta:</strong> nombres, apellidos, correo electrónico, contraseña (guardada solo como huella cifrada, nunca en texto), teléfono y foto si decides agregarlos.</li>
-        <li><strong>Compras:</strong> tipo y número de documento, teléfono, dirección de entrega e historial de pedidos.</li>
-        <li><strong>Negocios:</strong> razón social, NIT, datos de contacto y usuarios del equipo.</li>
-        <li><strong>Seguridad:</strong> dirección IP, navegador, intentos de ingreso y bitácora de acciones.</li>
+        <li><strong>{% translate "Cuenta:" %}</strong> {% translate "nombres, apellidos, correo electrónico, contraseña (guardada solo como huella cifrada, nunca en texto), teléfono y foto si decides agregarlos." %}</li>
+        <li><strong>{% translate "Compras:" %}</strong> {% translate "tipo y número de documento, teléfono, dirección de entrega e historial de pedidos." %}</li>
+        <li><strong>{% translate "Negocios:" %}</strong> {% translate "razón social, NIT, datos de contacto y usuarios del equipo." %}</li>
+        <li><strong>{% translate "Seguridad:" %}</strong> {% translate "dirección IP, navegador, intentos de ingreso y bitácora de acciones." %}</li>
       </ul>
-      <p>No pedimos datos sensibles (salud, origen étnico, orientación política o religiosa, biometría). Tampoco guardamos los números completos de tus tarjetas: los pagos los procesa Wompi.</p>
+      <p>{% blocktranslate trimmed %}
+        No pedimos datos sensibles (salud, origen étnico, orientación política o religiosa, biometría). Tampoco guardamos
+        los números completos de tus tarjetas: los pagos los procesa Wompi.
+      {% endblocktranslate %}</p>
 
-      <h2>3. Finalidades</h2>
-      <p>Usamos tus datos únicamente para:</p>
+      <h2>{% translate "3. Finalidades" %}</h2>
+      <p>{% translate "Usamos tus datos únicamente para:" %}</p>
       <ol>
         {% for finalidad in finalidades %}<li>{{ finalidad }}</li>{% endfor %}
       </ol>
-      <p>No vendemos ni alquilamos tus datos. No te enviamos publicidad sin una autorización aparte.</p>
+      <p>{% translate "No vendemos ni alquilamos tus datos. No te enviamos publicidad sin una autorización aparte." %}</p>
 
-      <h2>4. Quién más recibe tus datos (encargados)</h2>
+      <h2>{% translate "4. Quién más recibe tus datos (encargados)" %}</h2>
       <ul>
         {% for nombre, para_que in encargados %}<li><strong>{{ nombre }}:</strong> {{ para_que }}</li>{% endfor %}
       </ul>
-      <p>Con cada encargado se pacta que use los datos solo para esa finalidad y con medidas de seguridad. Si un proveedor guarda los datos fuera de Colombia, lo hace en países con un nivel adecuado de protección o con las garantías que exige la ley.</p>
+      <p>{% blocktranslate trimmed %}
+        Con cada encargado se pacta que use los datos solo para esa finalidad y con medidas de seguridad. Si un
+        proveedor guarda los datos fuera de Colombia, lo hace en países con un nivel adecuado de protección o con las
+        garantías que exige la ley.
+      {% endblocktranslate %}</p>
 
-      <h2>5. Tus derechos como titular (Ley 1581, art. 8)</h2>
+      <h2>{% translate "5. Tus derechos como titular (Ley 1581, art. 8)" %}</h2>
       <ul>
-        <li>Conocer, actualizar y rectificar tus datos.</li>
-        <li>Pedir prueba de la autorización que nos diste.</li>
-        <li>Saber qué uso le hemos dado a tus datos.</li>
-        <li>Revocar la autorización y pedir que suprimamos tus datos, cuando no exista un deber legal o contractual de conservarlos.</li>
-        <li>Acceder gratis a tus datos.</li>
-        <li>Presentar quejas ante la Superintendencia de Industria y Comercio (SIC) después de haber agotado el trámite con nosotros.</li>
+        <li>{% translate "Conocer, actualizar y rectificar tus datos." %}</li>
+        <li>{% translate "Pedir prueba de la autorización que nos diste." %}</li>
+        <li>{% translate "Saber qué uso le hemos dado a tus datos." %}</li>
+        <li>{% translate "Revocar la autorización y pedir que suprimamos tus datos, cuando no exista un deber legal o contractual de conservarlos." %}</li>
+        <li>{% translate "Acceder gratis a tus datos." %}</li>
+        <li>{% translate "Presentar quejas ante la Superintendencia de Industria y Comercio (SIC) después de haber agotado el trámite con nosotros." %}</li>
       </ul>
 
-      <h2>6. Cómo ejercer tus derechos y plazos</h2>
-      <p>Entra a <a href="{% url 'mis_datos' %}">Mis datos personales</a> (con tu sesión iniciada). Allí puedes descargar todos tus datos, ver la prueba de tu autorización y radicar una solicitud. También puedes escribir al correo del responsable indicado arriba. Cada solicitud recibe un número de radicado y te respondemos por correo.</p>
+      <h2>{% translate "6. Cómo ejercer tus derechos y plazos" %}</h2>
+      {% url 'mis_datos' as url_mis_datos %}
+      <p>{% blocktranslate trimmed %}
+        Entra a <a href="{{ url_mis_datos }}">Mis datos personales</a> (con tu sesión iniciada). Allí puedes descargar
+        todos tus datos, ver la prueba de tu autorización y radicar una solicitud. También puedes escribir al correo del
+        responsable indicado arriba. Cada solicitud recibe un número de radicado y te respondemos por correo.
+      {% endblocktranslate %}</p>
       <ul>
-        <li><strong>Consultas</strong> (conocer tus datos o la prueba de autorización): máximo <strong>{{ plazo_consulta }} días hábiles</strong>, prorrogables por 5 días hábiles más si te avisamos el motivo antes de vencer (art. 14).</li>
-        <li><strong>Reclamos</strong> (actualizar, rectificar, revocar o suprimir): máximo <strong>{{ plazo_reclamo }} días hábiles</strong>, prorrogables por 8 días hábiles más si te avisamos el motivo (art. 15).</li>
+        <li>{% blocktranslate trimmed with dias=plazo_consulta %}
+          <strong>Consultas</strong> (conocer tus datos o la prueba de autorización): máximo
+          <strong>{{ dias }} días hábiles</strong>, prorrogables por 5 días hábiles más si te avisamos el motivo antes de
+          vencer (art. 14).
+        {% endblocktranslate %}</li>
+        <li>{% blocktranslate trimmed with dias=plazo_reclamo %}
+          <strong>Reclamos</strong> (actualizar, rectificar, revocar o suprimir): máximo
+          <strong>{{ dias }} días hábiles</strong>, prorrogables por 8 días hábiles más si te avisamos el motivo (art. 15).
+        {% endblocktranslate %}</li>
       </ul>
-      <p>Área responsable de atender las solicitudes: equipo de atención y protección de datos de InterSoft.</p>
+      <p>{% translate "Área responsable de atender las solicitudes: equipo de atención y protección de datos de InterSoft." %}</p>
 
-      <h2>7. Supresión de datos y conservación obligatoria</h2>
-      <p>Al suprimir tus datos cerramos tu cuenta y borramos o anonimizamos tu información. Las facturas y los registros contables de tus compras se conservan el tiempo que exige la ley comercial y tributaria (hasta 10 años), sin datos que te identifiquen más allá de lo que la ley obliga. Las copias de seguridad que ya existían se eliminan solas al cumplirse su periodo de conservación.</p>
+      <h2>{% translate "7. Supresión de datos y conservación obligatoria" %}</h2>
+      <p>{% blocktranslate trimmed %}
+        Al suprimir tus datos cerramos tu cuenta y borramos o anonimizamos tu información. Las facturas y los registros
+        contables de tus compras se conservan el tiempo que exige la ley comercial y tributaria (hasta 10 años), sin datos
+        que te identifiquen más allá de lo que la ley obliga. Las copias de seguridad que ya existían se eliminan solas al
+        cumplirse su periodo de conservación.
+      {% endblocktranslate %}</p>
 
-      <h2>8. Menores de edad</h2>
-      <p>Las cuentas son solo para mayores de 18 años. No recolectamos a sabiendas datos de niñas, niños o adolescentes.</p>
+      <h2>{% translate "8. Menores de edad" %}</h2>
+      <p>{% translate "Las cuentas son solo para mayores de 18 años. No recolectamos a sabiendas datos de niñas, niños o adolescentes." %}</p>
 
-      <h2>9. Seguridad</h2>
-      <p>Usamos conexión cifrada (HTTPS), contraseñas con huella criptográfica, llaves de pago cifradas, verificación en dos pasos para el personal interno, bloqueo ante intentos repetidos, separación estricta de datos entre negocios, bitácora de auditoría y copias de seguridad.</p>
+      <h2>{% translate "9. Seguridad" %}</h2>
+      <p>{% blocktranslate trimmed %}
+        Usamos conexión cifrada (HTTPS), contraseñas con huella criptográfica, llaves de pago cifradas, verificación en dos
+        pasos para el personal interno, bloqueo ante intentos repetidos, separación estricta de datos entre negocios,
+        bitácora de auditoría y copias de seguridad.
+      {% endblocktranslate %}</p>
 
-      <h2>10. Cookies</h2>
-      <p>Solo usamos cookies necesarias para que el sitio funcione: la sesión, la protección contra falsificación de formularios (CSRF), el carrito y tus preferencias de apariencia. No usamos cookies de publicidad ni de rastreo de terceros.</p>
+      <h2>{% translate "10. Cookies" %}</h2>
+      <p>{% blocktranslate trimmed %}
+        Solo usamos cookies necesarias para que el sitio funcione: la sesión, la protección contra falsificación de
+        formularios (CSRF), el carrito, tus preferencias de apariencia y el idioma elegido. No usamos cookies de publicidad
+        ni de rastreo de terceros.
+      {% endblocktranslate %}</p>
 
-      <h2>11. Vigencia y cambios</h2>
-      <p>Esta política rige desde el 24 de noviembre de 2026 (versión {{ version_politica }}). Las bases de datos se conservan mientras la cuenta esté activa y durante los plazos legales. Si cambiamos las finalidades o algo importante de esta política, te lo avisaremos y te pediremos de nuevo tu autorización al ingresar.</p>
+      <h2>{% translate "11. Vigencia y cambios" %}</h2>
+      <p>{% blocktranslate trimmed with version=version_politica %}
+        Esta política rige desde el 24 de noviembre de 2026 (versión {{ version }}). Las bases de datos se conservan
+        mientras la cuenta esté activa y durante los plazos legales. Si cambiamos las finalidades o algo importante de esta
+        política, te lo avisaremos y te pediremos de nuevo tu autorización al ingresar.
+      {% endblocktranslate %}</p>
     </article>
   </div>
 {% endblock %}

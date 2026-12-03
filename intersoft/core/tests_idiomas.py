@@ -100,3 +100,133 @@ class SeccionIdiomasTests(TestCase):
         respuesta = self.client.get(reverse("carrito"))
         self.assertEqual(respuesta.status_code, 200)
         self.assertContains(respuesta, '<html lang="en">')
+
+
+class RegistroEnInglesTests(TestCase):
+    """Fase 2: registro, ingreso, recuperar contraseña, páginas legales y protección de datos."""
+
+    CLAVE = "Zq7!pasteleria-segura"
+
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+
+        self.Usuario = get_user_model()
+        self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = "en"
+
+    def crear_usuario(self, correo, idioma):
+        return self.Usuario.objects.create_user(
+            username=correo, email=correo, password=self.CLAVE, first_name="Ana", last_name="Ruiz", idioma=idioma
+        )
+
+    def test_login_y_registro_en_ingles(self):
+        self.assertContains(self.client.get(reverse("login")), "Forgot your password?")
+        respuesta = self.client.get(reverse("registro"))
+        self.assertContains(respuesta, "Create your account")
+        self.assertContains(respuesta, "Privacy notice.")
+        self.assertNotContains(respuesta, "Aviso de privacidad")
+
+    def test_registro_guarda_el_idioma_con_el_que_se_registro(self):
+        datos = {"first_name": "Ana", "last_name": "Ruiz", "email": "ana.en@correo.co", "password1": self.CLAVE,
+                 "password2": self.CLAVE, "acepta_datos": "on", "mayor_edad": "on"}
+        respuesta = self.client.post(reverse("registro"), datos)
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertEqual(self.Usuario.objects.get(email="ana.en@correo.co").idioma, "en")
+
+    def test_error_de_validador_traducido_con_sus_marcadores(self):
+        datos = {"first_name": "A", "last_name": "Ruiz", "email": "corto@correo.co", "password1": self.CLAVE,
+                 "password2": self.CLAVE, "acepta_datos": "on", "mayor_edad": "on"}
+        respuesta = self.client.post(reverse("registro"), datos)
+        self.assertContains(respuesta, "Must be between 2 and 25 characters (you entered 1).")
+
+    def test_cambiar_idioma_con_sesion_lo_guarda_como_preferido(self):
+        usuario = self.crear_usuario("pref@correo.co", "es-co")
+        self.client.force_login(usuario)
+        self.client.post(reverse("set_language"), {"language": "en", "next": "/"})
+        usuario.refresh_from_db()
+        self.assertEqual(usuario.idioma, "en")
+
+    def test_idioma_invalido_no_se_guarda(self):
+        usuario = self.crear_usuario("inv@correo.co", "es-co")
+        self.client.force_login(usuario)
+        self.client.post(reverse("set_language"), {"language": "xx", "next": "/"})
+        usuario.refresh_from_db()
+        self.assertEqual(usuario.idioma, "es-co")
+
+    def test_correo_de_recuperacion_en_el_idioma_del_usuario(self):
+        from django.core import mail
+
+        self.crear_usuario("ingles@correo.co", "en")
+        # Quien llena el formulario usa español; el correo sigue el idioma preferido del destinatario
+        self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = "es-co"
+        self.client.post(reverse("password_reset"), {"email": "ingles@correo.co"})
+        self.assertEqual(len(mail.outbox), 1)
+        correo = mail.outbox[0]
+        self.assertEqual(correo.subject, "Reset password · InterSoft")
+        self.assertIn("We received a request to reset the password", correo.body)
+        html = correo.alternatives[0][0]
+        self.assertIn('<html lang="en">', html)
+        self.assertIn("Reset your password", html)
+
+    def test_correo_de_recuperacion_en_espanol_aunque_se_pida_desde_ingles(self):
+        from django.core import mail
+
+        self.crear_usuario("espanol@correo.co", "es-co")
+        self.client.post(reverse("password_reset"), {"email": "espanol@correo.co"})
+        self.assertEqual(mail.outbox[0].subject, "Restablecer contraseña · InterSoft")
+        self.assertIn("Recibimos una solicitud para restablecer la contraseña", mail.outbox[0].body)
+
+    def test_paginas_legales_en_ingles_avisan_que_prevalece_el_espanol(self):
+        for nombre in ("legal_terminos", "legal_privacidad", "legal_devoluciones"):
+            with self.subTest(pagina=nombre):
+                respuesta = self.client.get(reverse(nombre))
+                self.assertContains(respuesta, "the Spanish version prevails")
+                self.assertContains(respuesta, "View the Spanish version")
+
+    def test_paginas_legales_en_espanol_no_muestran_la_nota(self):
+        self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = "es-co"
+        for nombre in ("legal_terminos", "legal_privacidad", "legal_devoluciones"):
+            with self.subTest(pagina=nombre):
+                self.assertNotContains(self.client.get(reverse(nombre)), "prevalece la versión en español")
+
+    def test_politica_de_privacidad_traducida(self):
+        respuesta = self.client.get(reverse("legal_privacidad"))
+        self.assertContains(respuesta, "Personal Data Processing Policy")
+        self.assertContains(respuesta, "Create and manage your account and authenticate you securely.")
+
+    def test_autorizacion_en_ingles_guarda_la_prueba_en_espanol(self):
+        from datos_personales.models import AutorizacionDatos
+        from datos_personales.politica import FINALIDADES
+
+        usuario = self.crear_usuario("prueba1581@correo.co", "en")
+        self.client.force_login(usuario)
+        respuesta = self.client.get(reverse("datos_autorizar"))
+        self.assertContains(respuesta, "Before you continue")
+        self.assertContains(respuesta, "the Spanish version prevails")
+        self.client.post(reverse("datos_autorizar"), {"acepta_datos": "on", "mayor_edad": "on", "next": "/"})
+        autorizacion = AutorizacionDatos.objects.get(usuario=usuario)
+        with translation.override("es-co"):
+            self.assertEqual(autorizacion.finalidades, [str(f) for f in FINALIDADES])
+        self.assertIn("Crear y administrar tu cuenta y autenticarte de forma segura.", autorizacion.finalidades)
+
+
+class ValidadoresEnInglesTests(SimpleTestCase):
+    """Los mensajes de validadores.py se traducen con sus marcadores con nombre (sin f-strings)."""
+
+    def test_nit_con_digito_equivocado(self):
+        from django.core.exceptions import ValidationError
+
+        from .validadores import validar_nit
+
+        with translation.override("en"), self.assertRaises(ValidationError) as error:
+            validar_nit("900123456-5")
+        self.assertEqual(error.exception.messages,
+                         ["The check digit doesn't match that NIT (for 900123456 it is 8)."])
+
+    def test_signo_porcentaje_literal(self):
+        from django.core.exceptions import ValidationError
+
+        from .validadores import validar_nombre_general
+
+        with translation.override("es-co"), self.assertRaises(ValidationError) as error:
+            validar_nombre_general("Caja @ 1")
+        self.assertIn("/ % +", error.exception.messages[0])

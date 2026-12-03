@@ -6,7 +6,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
 from django.db import transaction
-from django.utils import timezone
+from django.utils import timezone, translation
 
 from pqrs.dias_habiles import sumar_dias_habiles
 
@@ -39,8 +39,11 @@ def registrar_autorizacion(usuario, *, medio, request=None, mayor_de_edad=True):
         ip = obtener_ip_cliente(request)
         ip = None if ip in ("", "0.0.0.0") else ip
         navegador = (request.META.get("HTTP_USER_AGENT") or "")[:300]
+    # La prueba se guarda en español aunque el titular use otro idioma: es la versión que prevalece (Ley 1581)
+    with translation.override(settings.LANGUAGE_CODE):
+        finalidades = [str(finalidad) for finalidad in politica.FINALIDADES]
     return AutorizacionDatos.objects.create(
-        usuario=usuario, version_politica=politica.VERSION_POLITICA, finalidades=list(politica.FINALIDADES),
+        usuario=usuario, version_politica=politica.VERSION_POLITICA, finalidades=finalidades,
         medio=medio, ip=ip, navegador=navegador, mayor_de_edad=mayor_de_edad,
     )
 

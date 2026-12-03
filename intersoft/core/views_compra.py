@@ -76,15 +76,13 @@ class AgregarAlCarritoView(View):
 
         # Ajusta el mensaje según si se agregaron todas, parciales o ninguna por tope de stock
         if agregadas == pedida:
-            ok, mensaje = True, gettext("¡Listo! Agregamos {nombre} a tu carrito.").format(nombre=producto.nombre)
+            ok, mensaje = True, gettext("¡Listo! Agregamos %(nombre)s a tu carrito.") % {"nombre": producto.nombre}
         elif agregadas:
-            ok, mensaje = True, gettext("Agregamos a tu carrito las unidades disponibles de {nombre}.").format(
-                nombre=producto.nombre)
+            ok, mensaje = True, gettext("Agregamos a tu carrito las unidades disponibles de %(nombre)s.") % {"nombre": producto.nombre}
         elif producto.disponible <= 0:
-            ok, mensaje = False, gettext("Lo sentimos, {nombre} se acaba de agotar.").format(nombre=producto.nombre)
+            ok, mensaje = False, gettext("Lo sentimos, %(nombre)s se acaba de agotar.") % {"nombre": producto.nombre}
         else:
-            ok, mensaje = False, gettext("Ya tienes en tu carrito todas las unidades disponibles de {nombre}.").format(
-                nombre=producto.nombre)
+            ok, mensaje = False, gettext("Ya tienes en tu carrito todas las unidades disponibles de %(nombre)s.") % {"nombre": producto.nombre}
 
         # Flujo rápido de compra directa hacia el checkout del negocio
         if request.POST.get("comprar_ahora") and carrito.cantidad_total(request):
@@ -113,8 +111,7 @@ class ActualizarCarritoView(View):
             carrito.quitar(request, pk)
         elif (not carrito.actualizar(request, producto, _entero(request.POST.get("cantidad"), 1))
               and _entero(request.POST.get("cantidad"), 1) > 0):
-            messages.warning(request, gettext("Ajustamos {nombre} a las unidades disponibles.").format(
-                nombre=producto.nombre))
+            messages.warning(request, gettext("Ajustamos %(nombre)s a las unidades disponibles.") % {"nombre": producto.nombre})
         return redirect("carrito")
 
 
