@@ -157,7 +157,7 @@ class AuditoriaQAExtremaTests(TestCase):
         self.assertEqual(self.producto.comentarios.count(), 0)
 
     def test_qa16_registro_rechaza_password_masiva(self):
-        """QA-16: Registro rechaza contraseñas > 128 caracteres (anti-DoS de hashing)."""
+        """QA-16: Registro rechaza contraseñas de más de 64 caracteres (LIMITE_CONTRASENA, anti-DoS de hashing)."""
         clave_enorme = "A1!" + ("x" * 200)
         form = RegistroCompradorForm(
             {

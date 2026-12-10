@@ -20,6 +20,9 @@ STOCK_MAXIMO = 10_000_000
 LINEAS_MAXIMAS = 200
 # Peso de una unidad de producto: hasta una tonelada.
 PESO_MAXIMO_GRAMOS = 1_000_000
+# Contenido de una presentación (1 L, 500 g, 30 unidades): hasta un millón de su unidad, con tres decimales.
+CONTENIDO_MAXIMO = Decimal("1000000")
+CONTENIDO_MINIMO = Decimal("0.001")
 # Duración de un servicio en la agenda: hasta un día completo.
 DURACION_MAXIMA_MINUTOS = 24 * 60
 

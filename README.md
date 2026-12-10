@@ -57,6 +57,7 @@ El plan de validación de datos (9 tareas) está terminado en el código: límit
   - **Carrito persistente multi-dispositivo (`ItemCarrito`)**: los usuarios autenticados mantienen su carrito sincronizado en base de datos entre celular y computador, fusionando automáticamente los productos agregados como invitado al iniciar sesión.
   - **Cupones de tienda por negocio (`/panel/cupones/`)**: códigos de descuento (`%` o `$`) con compra mínima, límite de usos y vigencia, aplicables en `/comprar/<slug>/` con validación atómica y devolución de uso si el pedido se cancela o vence.
   - **Seguimiento de envío y notificaciones**: enlaces automáticos de rastreo para transportadoras colombianas (Servientrega, Coordinadora, Inter Rapidísimo, Envía, TCC, Deprisa, 4-72) o URL personalizada, correos transaccionales HTML + texto plano y aviso rápido por WhatsApp (`wa.me`).
+  - **Unidades de medida del producto** (`core/medidas.py`): la presentación (cantidad + unidad: unidades, g, kg, lb, oz, ml, L o gal) se muestra en la tarjeta y en el detalle («Aceite · 1 L», «30 unidades»). El peso para el envío se escribe en g, kg, lb u oz y se guarda en gramos (`peso_gramos`), que es lo que usa el costo del envío por kilo.
   - Orden «Más vendidos» (unidades pagadas en los últimos 90 días) y relevancia que combina ventas con opiniones.
 - **Bodegas o sedes (`/panel/bodegas/`)**:
   - Stock por bodega (`Existencia`); `Producto.stock` es siempre la suma de todas las bodegas (`core/bodegas.py`).
@@ -77,7 +78,7 @@ El plan de validación de datos (9 tareas) está terminado en el código: límit
 - **Validación de datos de entrada** (`intersoft/core/validadores.py`, aplicada en los modelos):
   - Nombres y apellidos de personas: obligatorios (not null y not blank, también en la base de datos) y solo letras y espacios.
   - Nombre de negocio y de producto con al menos una letra o número; NIT, código de producto y dirección con formato válido; correo con máximo 64 caracteres antes de la @.
-  - Contraseñas: además de las reglas de Django, rechaza las comunes en español, los caracteres repetidos y las secuencias.
+  - Contraseñas: entre 8 y 64 caracteres (`LIMITE_CONTRASENA`, con `minlength` y `maxlength` en el registro, el equipo y «recuperar contraseña»); además de las reglas de Django, rechaza las comunes en español, los caracteres repetidos y las secuencias. La columna `password` guarda el hash, no la contraseña, y por eso conserva sus 128 caracteres.
   - Límite de largo en todos los textos libres (por ejemplo, 5.000 caracteres en la descripción del producto) para que pegar un texto gigante no congele el navegador.
 - **Consola de plataforma (`/plataforma/`)**: negocios, planes y cobros, PQRS, datos personales, comentarios, ideas, errores, operación y auditoría, con roles internos y verificación en dos pasos (TOTP).
 - **Seguridad y operación**:
@@ -235,10 +236,12 @@ Un solo comando ejecuta todas las tareas automáticas, cada una con su propio in
 |---|---|---|
 | `liberar_reservas` | 5 min | Vence pedidos sin pagar (`PEDIDO_MINUTOS_RESERVA`) y devuelve su stock |
 | `conciliar_cobros_suscripcion` | 15 min | Consulta en Wompi los cobros de planes pendientes y anula los abandonados (48 h) |
-| `verificar_suscripciones` | 1 h | Pasa a Gratis las suscripciones y pruebas vencidas |
+| `verificar_suscripciones` | 1 h | Pasa a Gratis las suscripciones y pruebas vencidas (también vencen en el momento en que se consultan, sin esperar a esta tarea) |
 | `alertas_stock` | 1 día | Envía las alertas de stock mínimo |
 
-Cada tarea guarda en la base cuándo corrió (`EjecucionTarea`, visible en `/admin/`): un reinicio no la repite antes de tiempo y dos programadores a la vez no la ejecutan dos veces. Tres fallos seguidos generan una alerta `CRITICAL` a `ADMINS`.
+Cada tarea guarda en la base cuándo corrió (`EjecucionTarea`, visible en `/admin/`): un reinicio no la repite antes de tiempo y dos programadores a la vez no la ejecutan dos veces. Tres fallos seguidos generan una alerta `CRITICAL` a `ADMINS`. Si la última ejecución quedó en el futuro (el reloj se adelantó y volvió), la tarea corre de inmediato en vez de esperar a esa fecha.
+
+**Cambiar la fecha del equipo no mueve las suscripciones.** Usan la hora universal de internet (`core/reloj.py`): se pide a un servidor NTP (`time.google.com`, `time.cloudflare.com`, `pool.ntp.org`; si el puerto UDP 123 está bloqueado, la cabecera `Date` de un sitio HTTPS) y se avanza con `time.monotonic()`, que no cambia cuando alguien mueve la fecha del sistema. Se vuelve a sincronizar cada hora. Sin internet se usa la hora del equipo, pero nunca anterior a `Suscripcion.reloj_visto` (la hora más reciente que se vio, migración `suscripciones 0008`), y con internet esa hora se corrige sola. La vigencia se revisa con `vence_en` cada vez que se consulta la suscripción. `python manage.py reloj` muestra la hora del equipo, la universal y la diferencia. `RELOJ_EXTERNO=False` lo apaga (en las pruebas viene apagado).
 
 - **Docker:** el contenedor `scheduler` ya ejecuta `tareas_periodicas --bucle`.
 - **Linux (cron, cada 5 minutos):**

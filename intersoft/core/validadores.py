@@ -374,6 +374,40 @@ def sanitizar_celda_hoja(valor):
 
 
 # ---------- Contraseñas ----------
+# Mínimo y máximo de la contraseña en texto plano (lo que escribe el usuario). No va en LIMITES porque no es un
+# campo que se guarde: la columna `password` de Usuario guarda el hash («pbkdf2_sha256$...», unos 90 caracteres) y
+# por eso conserva sus 128. El máximo también evita contraseñas enormes que vuelven lento el hash.
+LIMITE_CONTRASENA = (8, 64)
+
+
+class LongitudContrasenaValidator:
+    """Exige entre LIMITE_CONTRASENA[0] y LIMITE_CONTRASENA[1] caracteres. Reemplaza al MinimumLengthValidator de
+    Django para que el mínimo y el máximo salgan de un solo lugar."""
+
+    def validate(self, password, user=None):
+        """Lanza ValidationError si la contraseña es más corta o más larga de lo permitido."""
+        minimo, maximo = LIMITE_CONTRASENA
+        if not minimo <= len(password or "") <= maximo:
+            raise ValidationError(
+                _("La contraseña debe tener entre %(minimo)s y %(maximo)s caracteres."),
+                code="contrasena_longitud",
+                params={"minimo": minimo, "maximo": maximo},
+            )
+
+    def get_help_text(self):
+        """Texto de ayuda con el mínimo y el máximo de caracteres."""
+        minimo, maximo = LIMITE_CONTRASENA
+        return _("Tu contraseña debe tener entre %(minimo)s y %(maximo)s caracteres.") % {
+            "minimo": minimo, "maximo": maximo,
+        }
+
+
+def atributos_contrasena():
+    """minlength y maxlength para los <input type="password"> donde se crea o cambia una contraseña."""
+    minimo, maximo = LIMITE_CONTRASENA
+    return {"minlength": str(minimo), "maxlength": str(maximo)}
+
+
 CONTRASENAS_COMUNES_ES = {
     "contrasena", "contrasenas", "clave", "claves", "miclave", "micontrasena", "secreto", "acceso", "entrar",
     "ingresar", "usuario", "administrador", "admin", "colombia", "bogota", "medellin", "cali", "barranquilla",

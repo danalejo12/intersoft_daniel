@@ -1,8 +1,11 @@
 """Formularios del panel: negocio, perfil, clientes, categorías, productos (con fotos), facturas y movimientos."""
+from decimal import Decimal
+
 from django import forms
 from django.core.files.uploadedfile import UploadedFile
 
 from . import limites
+from .medidas import UnidadContenido, UnidadPeso, a_gramos, peso_para_mostrar
 from .models import (
     FOTOS_EXTRA_MAXIMO, Bodega, Categoria, Cliente, Empresa, FotoProducto, MovimientoInventario, Producto, Usuario,
 )
@@ -268,7 +271,8 @@ class ProductoForm(forms.ModelForm):
         # "stock" NO está: el stock solo cambia con movimientos (kardex), nunca a mano
         fields = [
             "codigo", "nombre", "categoria", "precio", "precio_anterior", "iva_porcentaje",
-            "stock_minimo", "peso_gramos", "descripcion", "imagen", "publicado",
+            "stock_minimo", "contenido_cantidad", "contenido_unidad", "peso_gramos", "descripcion", "imagen",
+            "publicado",
         ]
         labels = {
             "codigo": "Código",
@@ -276,17 +280,35 @@ class ProductoForm(forms.ModelForm):
             "precio_anterior": "Precio anterior (opcional, para oferta)",
             "iva_porcentaje": "IVA (%)",
             "stock_minimo": "Stock mínimo",
-            "peso_gramos": "Peso por unidad (gramos)",
+            "contenido_cantidad": "Contenido (lo que trae el producto)",
+            "contenido_unidad": "Unidad del contenido",
             "descripcion": "Descripción",
             "publicado": "Publicar en el marketplace",
         }
         help_texts = {
             "precio_anterior": "Si es mayor al precio actual, el marketplace mostrará el precio tachado y el % de descuento.",
-            "peso_gramos": "Opcional. Se usa para calcular el envío por peso (0 si no aplica).",
+            "contenido_cantidad": "Opcional. Es lo que el comprador ve junto al nombre: «Aceite · 1 L», «Arroz · 5 lb», "
+                                  "«Huevos · 30 unidades». Solo informa; no cambia el precio ni el envío.",
+            "contenido_unidad": "Unidades: para lo que se cuenta (huevos, tornillos, paquetes). Peso (g, kg, lb, oz): "
+                                "para lo que se vende pesado. Volumen (ml, L, gal): para líquidos. Si eliges "
+                                "unidad, escribe también el contenido.",
             "publicado": "Si lo marcas, cualquier persona podrá ver este producto en el catálogo.",
             "imagen": "JPG, PNG o WEBP, máximo 5 MB.",
         }
         widgets = {"descripcion": forms.Textarea(attrs={"rows": 3})}
+
+    # El peso se escribe en la unidad elegida y se guarda en gramos (Producto.peso_gramos)
+    peso_gramos = forms.DecimalField(
+        label="Peso para el envío (por unidad)", min_value=0, max_digits=12, decimal_places=3, required=False,
+        help_text="Opcional. Cuánto pesa una unidad ya empacada: con esto se cobra el envío por kilo. Es distinto "
+                  "del contenido: una botella de 1 L de aceite pesa cerca de 1 kg con el envase. Déjalo en 0 si no "
+                  "envías el producto.",
+    )
+    peso_unidad = forms.ChoiceField(
+        label="Unidad del peso para el envío", choices=UnidadPeso.choices, initial=UnidadPeso.GRAMO, required=False,
+        help_text="En gramos escribe números enteros (850). En kilos, libras u onzas puedes usar decimales (1,5 kg). "
+                  "Se convierte a gramos al guardar.",
+    )
 
     # Campo EXTRA: no existe en el modelo. Solo se usa al crear.
     stock_inicial = forms.IntegerField(
@@ -314,7 +336,8 @@ class ProductoForm(forms.ModelForm):
     # Orden en que se muestran los campos
     field_order = [
         "codigo", "nombre", "categoria", "precio", "precio_anterior", "iva_porcentaje",
-        "stock_inicial", "stock_minimo", "peso_gramos", "descripcion", "imagen",
+        "stock_inicial", "stock_minimo", "contenido_cantidad", "contenido_unidad", "peso_gramos", "peso_unidad",
+        "descripcion", "imagen",
         "quitar_fotos", "fotos_extra", "publicado",
     ]
 
@@ -329,7 +352,21 @@ class ProductoForm(forms.ModelForm):
         self.fields["precio_anterior"].required = False
         self.fields["precio_anterior"].widget.attrs["min"] = "0"
         self.fields["iva_porcentaje"].widget.attrs.update({"min": "0", "max": "100"})
-        self.fields["peso_gramos"].widget.attrs["min"] = "0"
+        self.fields["peso_gramos"].widget.attrs.update({"min": "0", "step": "any"})
+        self.fields["contenido_cantidad"].widget.attrs.update({"min": "0", "step": "any"})
+        # Agrupadas por tipo para que se entienda cuál usar
+        U = UnidadContenido
+        self.fields["contenido_unidad"].choices = [
+            ("", "Sin contenido"),
+            ("Se cuenta", [(U.UNIDAD, U.UNIDAD.label)]),
+            ("Peso", [(u, u.label) for u in (U.GRAMO, U.KILOGRAMO, U.LIBRA, U.ONZA)]),
+            ("Volumen (líquidos)", [(u, u.label) for u in (U.MILILITRO, U.LITRO, U.GALON)]),
+        ]
+        # Al editar, el peso guardado en gramos se muestra en kilos si es un número exacto de kilos
+        if not self.instance._state.adding and not self.is_bound:
+            valor, unidad = peso_para_mostrar(self.instance.peso_gramos)
+            self.initial["peso_gramos"] = valor
+            self.initial["peso_unidad"] = unidad
         # Al EDITAR no se muestra: el stock de un producto existente solo cambia con movimientos.
         # _state.adding es True solo si el producto aún no está guardado en la base.
         if not self.instance._state.adding:
@@ -360,6 +397,7 @@ class ProductoForm(forms.ModelForm):
         nuevas = len(datos.get("fotos_extra") or [])
         if actuales - quitadas + nuevas > FOTOS_EXTRA_MAXIMO:
             self.add_error("fotos_extra", f"La galería admite hasta {FOTOS_EXTRA_MAXIMO} fotos además de la principal.")
+        self._peso_en_gramos(datos)
         return datos
 
     def clean_stock_minimo(self):
@@ -370,8 +408,27 @@ class ProductoForm(forms.ModelForm):
         return valor or 0
 
     def clean_peso_gramos(self):
-        """Normaliza el peso vacío a 0 gramos."""
-        return self.cleaned_data.get("peso_gramos") or 0
+        """Normaliza el peso vacío a 0 (en la unidad elegida; clean() lo pasa a gramos)."""
+        return self.cleaned_data.get("peso_gramos") or Decimal("0")
+
+    def _peso_en_gramos(self, datos):
+        """Pasa el peso escrito en la unidad elegida a gramos enteros, o deja el error en el campo."""
+        valor = datos.get("peso_gramos")
+        if valor is None:
+            return
+        unidad = datos.get("peso_unidad") or UnidadPeso.GRAMO
+        # Los gramos se guardan enteros; en kg, lb y oz sí caben decimales (1,5 kg = 1500 g)
+        if unidad == UnidadPeso.GRAMO and valor != valor.to_integral_value():
+            self.add_error("peso_gramos", "En gramos escribe un número entero, o elige kilos para usar decimales.")
+            return
+        gramos = a_gramos(valor, unidad)
+        if gramos > limites.PESO_MAXIMO_GRAMOS:
+            self.add_error(
+                "peso_gramos",
+                f"El peso por unidad no puede superar {limites.formato(limites.PESO_MAXIMO_GRAMOS // 1000)} kg.",
+            )
+            return
+        datos["peso_gramos"] = gramos
 
     def clean_imagen(self):
         """Valida tamaño y firma binaria de la imagen principal, la sanitiza y limpia créditos si cambia."""

@@ -51,11 +51,14 @@ TAREAS = (
 def _reclamar(tarea, ahora):
     """True si esta ejecución ganó el turno de la tarea (y ya quedó marcada)."""
     EjecucionTarea.objects.get_or_create(nombre=tarea.nombre)
-    # UPDATE atómico condicional: solo una instancia reclama la ejecución si ya venció su intervalo
+    # UPDATE atómico condicional: solo una instancia reclama la ejecución si ya venció su intervalo. Una última
+    # ejecución en el futuro significa que el reloj se adelantó y luego volvió: se corre ya, en vez de esperar a esa
+    # fecha (si no, verificar_suscripciones dejaría de pasar a Gratis las pruebas vencidas durante días)
     return bool(
         EjecucionTarea.objects
         .filter(nombre=tarea.nombre)
-        .filter(Q(ultima_ejecucion__isnull=True) | Q(ultima_ejecucion__lte=ahora - tarea.cada))
+        .filter(Q(ultima_ejecucion__isnull=True) | Q(ultima_ejecucion__lte=ahora - tarea.cada)
+                | Q(ultima_ejecucion__gt=ahora))
         .update(ultima_ejecucion=ahora)
     )
 

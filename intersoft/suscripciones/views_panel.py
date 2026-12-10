@@ -1,5 +1,4 @@
 """Vista web del panel para consultar y cambiar la suscripción SaaS de la empresa activa."""
-import math
 
 import json
 
@@ -8,7 +7,6 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views import View
 from django.views.decorators.csrf import csrf_exempt
@@ -64,10 +62,7 @@ class SuscripcionPanelView(TenantMixin, View):
         consumo = uso_actual(empresa)
         limites = suscripcion.plan.limites or {}
 
-        dias_restantes = None
-        if suscripcion.vence_en is not None:
-            segundos = (suscripcion.vence_en - timezone.now()).total_seconds()
-            dias_restantes = max(0, math.ceil(segundos / 86400)) if segundos > 0 else 0
+        dias_restantes = suscripcion.dias_restantes()
 
         planes_raw = Plan.objects.filter(activo=True).order_by("orden", "precio_mensual")
         planes_ui = []

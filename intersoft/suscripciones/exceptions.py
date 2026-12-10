@@ -57,12 +57,9 @@ def verificar_limite(empresa: Empresa, recurso: str, incremento: int = 1) -> boo
     - Si el plan tiene límite `null` (ilimitado) o `uso_actual + incremento <= limite`, devuelve True.
     - Si al sumar `incremento` (por defecto 1) se excede el límite del plan, lanza `LimitePlanExcedido`.
     """
-    from .models import Suscripcion
 
-    suscripcion = (
-        Suscripcion.objects.select_related("plan").filter(empresa=empresa).first()
-        or crear_suscripcion_inicial(empresa)
-    )
+    # crear_suscripcion_inicial también pasa a Gratis una prueba vencida antes de medir el límite
+    suscripcion = crear_suscripcion_inicial(empresa)
     plan_actual = suscripcion.plan
     limite = (plan_actual.limites or {}).get(recurso)
     if limite is None:

@@ -7,6 +7,7 @@ from django.db import transaction
 from .campos import campo_formulario
 from .models import Membresia, Permiso, Rol, Usuario
 from .permisos import GRUPOS_PERMISOS, sincronizar_catalogo_permisos
+from .validadores import atributos_contrasena
 
 
 class RolForm(forms.ModelForm):
@@ -104,7 +105,7 @@ class MiembroCrearForm(forms.Form):
     )
     password = forms.CharField(
         required=False,
-        widget=forms.PasswordInput,
+        widget=forms.PasswordInput(attrs={"autocomplete": "new-password", **atributos_contrasena()}),
         label="Contraseña inicial (solo si la cuenta es nueva)",
         help_text="Si el correo ya tiene cuenta en Intersoft, se vinculará sin cambiar su contraseña.",
     )

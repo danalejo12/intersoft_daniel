@@ -208,9 +208,11 @@ class DashboardView(TenantMixin, TemplateView):
         if self.request.membresia.tiene_permiso("ventas.crear"):
             extra["caja_abierta"] = turno_abierto(empresa, usuario)
         if self.request.membresia.tiene_permiso("negocio.editar"):
-            sub = Suscripcion.objects.filter(empresa=empresa).select_related("plan").first()
-            if sub and sub.vence_en:
-                dias = (timezone.localdate(sub.vence_en) - timezone.localdate()).days
+            from suscripciones.services import crear_suscripcion_inicial
+
+            sub = crear_suscripcion_inicial(empresa)
+            if sub.vence_en:
+                dias = (timezone.localdate(sub.vence_en) - timezone.localdate(sub.ahora_confiable())).days
                 if 0 <= dias <= 7:
                     extra["aviso_plan"] = {
                         "dias": dias,

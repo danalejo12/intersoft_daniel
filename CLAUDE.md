@@ -77,12 +77,18 @@ Si algún dato no cabe, la 0040 se detiene sin recortar y lo lista con `[BLOQUEA
 
 **No restaures ningún respaldo anterior al 1 de diciembre de 2026:** son de antes de las correcciones de datos y de las migraciones de límites. El respaldo de referencia de la base del autor es `respaldos/intersoft_pg18_2026-12-02.dump` (no está en git).
 
-## Estado actual (3 de diciembre de 2026)
+## Estado actual (8 de diciembre de 2026)
 
 **Inglés por fases.** Fase 1 (marketplace): PR #6. Fase 2 (registro, legales, `Usuario.idioma` con la migración `core 0042`): PR #7; la 0042 está aplicada en la base del autor desde el 3 de diciembre de 2026 (respaldo previo: `intersoft_pg18_2026-12-03_antes_0042.dump`). Fase 3 (pago: compra, pedidos, cupones y formato de pesos): rama `feat/i18n-pago`. Faltan: correos, panel y consola.
 
 
-**Plan de validación de datos (9 tareas): terminado en el código.** Suite (con la fase 3 de inglés): 1017 pruebas OK (1 omitida). Ruff limpio.
+**Cambios del 8 de diciembre de 2026 (en `feat/i18n-pago`):**
+- **Contraseña de 8 a 64 caracteres:** `LIMITE_CONTRASENA` y `LongitudContrasenaValidator` en `validadores.py` (reemplaza a `MinimumLengthValidator`). No va en `LIMITES` porque la columna `password` guarda el hash y conserva sus 128.
+- **Prueba gratis y fecha del equipo** (hallazgo de la exposición): `Suscripcion.esta_vigente` revisa `vence_en` sin esperar a la tarea periódica, y las suscripciones usan la hora universal de internet (`core/reloj.py`: NTP con respaldo HTTP, avanzada con `time.monotonic()`; `python manage.py reloj` la muestra). Sin internet, `Suscripcion.reloj_visto` (migración `suscripciones 0008`) impide que atrasar el reloj devuelva días. Las tareas con última ejecución en el futuro ya no se congelan. Solo las suscripciones usan la hora universal; pedidos, facturas y caja siguen con la del equipo.
+- **Unidades de medida del producto** (`core/medidas.py`, migración `core 0043`): presentación (unidades, g, kg, lb, oz, ml, L, gal) y peso de envío escrito en g, kg, lb u oz, guardado en gramos.
+- Las migraciones `suscripciones 0008` y `core 0043` faltan por aplicar en la base del autor y en la de Miguel.
+
+**Plan de validación de datos (9 tareas): terminado en el código.** Suite: 1047 pruebas OK (1 omitida). Ruff limpio (instalado en `env` el 10 de diciembre de 2026). La suite se corre desde `intersoft/` (desde la raíz no encuentra pruebas).
 
 | Tarea | Estado |
 |---|---|

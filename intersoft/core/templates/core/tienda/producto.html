@@ -43,6 +43,7 @@
     </div>
     <div>
       <h1>{{ producto.nombre }}</h1>
+      {% if producto.presentacion %}<p class="presentacion">{% translate "Contenido:" %} {{ producto.presentacion }}</p>{% endif %}
       {% if producto.categoria %}<p class="categoria">{{ producto.categoria.nombre }}</p>{% endif %}
       <p class="precio precio-grande">
         <span class="precio-valor">${{ producto.precio_marketplace|floatformat:"-2g" }}</span>

@@ -6,6 +6,7 @@ from django.views.generic import TemplateView
 from pqrs import views as views_pqrs
 from suscripciones import views_panel as views_suscripciones_panel
 
+from .forms_tienda import NuevaContrasenaForm
 from .views_idiomas import IdiomasView
 from . import views, views_bodegas, views_compra, views_cupones, views_equipo, views_erp, views_facturas, views_pagos, views_pedidos_panel, views_pos, views_tienda
 
@@ -178,7 +179,9 @@ urlpatterns = [
     ),
     path(
         "recuperar-contrasena/<uidb64>/<token>/",
-        auth_views.PasswordResetConfirmView.as_view(template_name="core/auth/password_reset_confirm.html"),
+        auth_views.PasswordResetConfirmView.as_view(
+            template_name="core/auth/password_reset_confirm.html", form_class=NuevaContrasenaForm
+        ),
         name="password_reset_confirm",
     ),
     path(

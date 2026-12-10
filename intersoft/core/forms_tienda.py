@@ -2,7 +2,7 @@
 from django import forms
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.contrib.auth.forms import PasswordResetForm, UserCreationForm
+from django.contrib.auth.forms import PasswordResetForm, SetPasswordForm, UserCreationForm
 from django.core.validators import RegexValidator
 from django.db.models import Q
 from django.utils import translation
@@ -11,6 +11,8 @@ from django.utils.translation import gettext_lazy as _
 from .campos import Departamento, campo_formulario
 from .models import Cliente, Comentario, Empresa
 from .validadores import (
+    LongitudContrasenaValidator,
+    atributos_contrasena,
     validar_ciudad,
     validar_correo_registro,
     validar_direccion,
@@ -48,17 +50,15 @@ class RegistroCompradorForm(UserCreationForm):
         fields = ["first_name", "last_name", "email"]
 
     def __init__(self, *args, **kwargs):
-        """Limita la longitud máxima de contraseña a 128 caracteres para evitar DoS de hashing."""
-        from django.core.validators import MaxLengthValidator
+        """Aplica el mínimo y el máximo de la contraseña (LIMITE_CONTRASENA) en el HTML y en cada campo.
 
+        El validador de settings ya los revisa, pero Django lo corre solo sobre password2; el validador del campo
+        marca el error también en password1 y frena una contraseña enorme antes de calcular el hash."""
         super().__init__(*args, **kwargs)
         for campo in ("password1", "password2"):
             if campo in self.fields:
-                self.fields[campo].max_length = 128
-                self.fields[campo].validators.append(
-                    MaxLengthValidator(128, _("La contraseña no puede superar los 128 caracteres."))
-                )
-                self.fields[campo].widget.attrs["maxlength"] = "128"
+                self.fields[campo].validators.append(LongitudContrasenaValidator().validate)
+                self.fields[campo].widget.attrs.update(atributos_contrasena())
 
     def clean_first_name(self):
         """Valida que los nombres solo contengan caracteres reales de persona."""
@@ -231,3 +231,14 @@ class RecuperarContrasenaForm(PasswordResetForm):
         with translation.override(idioma):
             super().send_mail(subject_template_name, email_template_name, context, from_email, to_email,
                               html_email_template_name=html_email_template_name)
+
+
+class NuevaContrasenaForm(SetPasswordForm):
+    """Elegir una nueva contraseña desde el enlace de recuperación, con minlength y maxlength en el HTML."""
+
+    def __init__(self, *args, **kwargs):
+        """Agrega a los dos campos el mínimo y el máximo de LIMITE_CONTRASENA."""
+        super().__init__(*args, **kwargs)
+        for campo in ("new_password1", "new_password2"):
+            self.fields[campo].widget.attrs.update(atributos_contrasena())
+        self.fields["new_password1"].widget.attrs["autofocus"] = True

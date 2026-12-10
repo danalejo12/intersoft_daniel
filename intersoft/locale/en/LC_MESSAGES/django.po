@@ -2647,6 +2647,27 @@ msgstr "Thank you. We saved your authorization."
 msgid "Radicamos tu solicitud %(radicado)s. Te responderemos por correo a más tardar el %(plazo)s."
 msgstr "We filed your request %(radicado)s. We'll reply by email no later than %(plazo)s."
 
+#: .\core\validadores.py
+#, python-format
+msgid "La contraseña debe tener entre %(minimo)s y %(maximo)s caracteres."
+msgstr "The password must be between %(minimo)s and %(maximo)s characters long."
+
+#: .\core\validadores.py
+#, python-format
+msgid "Tu contraseña debe tener entre %(minimo)s y %(maximo)s caracteres."
+msgstr "Your password must be between %(minimo)s and %(maximo)s characters long."
+
+#: .\core\templates\core\tienda\producto.html
+msgid "Contenido:"
+msgstr "Contents:"
+
+#: .\core\medidas.py
+#, python-format
+msgid "%(n)s unidad"
+msgid_plural "%(n)s unidades"
+msgstr[0] "%(n)s unit"
+msgstr[1] "%(n)s units"
+
 #, python-brace-format
 #~ msgid " (Factura #{numero})"
 #~ msgstr " (Invoice #{numero})"

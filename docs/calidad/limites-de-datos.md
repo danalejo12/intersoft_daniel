@@ -45,7 +45,8 @@ Para cambiar un límite basta con editar `core/limites.py`.
 
 | Dato | Límite | Razón |
 |---|---|---|
-| Peso de una unidad | **0 a 1.000.000 g** (1 tonelada) | Lo más pesado que envía un comercio pequeño. |
+| Peso de una unidad | **0 a 1.000.000 g** (1 tonelada) | Lo más pesado que envía un comercio pequeño. Se puede escribir en g (entero), kg, lb u oz; se convierte a gramos y el tope es el mismo en cualquier unidad. |
+| Contenido de la presentación (`contenido_cantidad`) | **0,001 a 1.000.000** de su unidad, con 3 decimales | Cantidad y unidad van juntas o ninguna (`ck_producto_contenido_completo`); las «unidades» se cuentan enteras. |
 | Duración de un servicio en la agenda | **1 a 1.440 minutos** (un día) | Una cita no dura más de un día. |
 | Días gratis de un plan (consola) | **1 a 3.650** (10 años) | Un número enorme desbordaba la fecha de vencimiento. |
 | Límite de productos de un plan | **0 a 1.000.000** | |
@@ -86,6 +87,8 @@ Los textos libres (`texto`, `texto_largo`, `texto_legal`) solo se recortan en lo
 **NIT.** Siempre se guarda con el dígito de verificación (módulo 11 de la DIAN). Si se escribe, se comprueba; si falta, se calcula (`900123456` → `900123456-8`). Los duplicados se buscan por el número base, sin el dígito.
 
 **Campos excluidos a propósito:** pagos y llaves, copias de facturas DIAN, registros técnicos, `Permiso.codigo` y `FeatureFlag.codigo`.
+
+**Contraseña.** No es un tipo de `LIMITES` porque no se guarda: la columna `password` guarda el hash (unos 90 caracteres) y conserva su `max_length=128`. Lo que escribe el usuario va de 8 a 64 caracteres (`LIMITE_CONTRASENA` en `validadores.py`), sin normalizar espacios. Lo aplica `LongitudContrasenaValidator` en `AUTH_PASSWORD_VALIDATORS` (reemplaza a `MinimumLengthValidator`) y `atributos_contrasena()` pone `minlength` y `maxlength` en el HTML.
 
 ### Migraciones de los límites (tarea 7)
 

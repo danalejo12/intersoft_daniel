@@ -18,6 +18,7 @@ from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
 
+from core import reloj
 from core.pagos import (
     WompiNoResponde,
     buscar_transaccion_por_referencia,
@@ -202,7 +203,7 @@ def aplicar_transaccion(transaccion: dict, *, forzar_revision: bool = False) -> 
         return cobro
 
     estado_wompi = transaccion.get("status")
-    ahora = timezone.now()
+    ahora = reloj.ahora()  # de aquí sale el nuevo vencimiento del plan pagado
     if estado_wompi == "APPROVED":
         cobro.transaccion_id = str(transaccion.get("id") or "")[:60]
         cobro.metodo_pago = str(transaccion.get("payment_method_type") or "")[:30]
