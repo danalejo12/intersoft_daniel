@@ -1,7 +1,5 @@
 """Serializers de Django REST Framework para planes y suscripciones."""
-import math
 
-from django.utils import timezone
 from rest_framework import serializers
 
 from core.validadores import LIMITES, validar_texto
@@ -62,12 +60,7 @@ class SuscripcionDetalleSerializer(serializers.ModelSerializer):
 
     def get_dias_restantes(self, obj: Suscripcion) -> int | None:
         """Calcula los días restantes hasta `vence_en`, o None si el plan no tiene vencimiento."""
-        if obj.vence_en is None:
-            return None
-        segundos = (obj.vence_en - timezone.now()).total_seconds()
-        if segundos <= 0:
-            return 0
-        return math.ceil(segundos / 86400)
+        return obj.dias_restantes()
 
     def get_uso_actual(self, obj: Suscripcion) -> dict:
         """Devuelve el diccionario de consumo actual de recursos de la empresa."""

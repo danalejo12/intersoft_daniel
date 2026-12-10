@@ -9,6 +9,7 @@ from decimal import Decimal
 from django.db import transaction
 from django.db.models import Max
 from django.utils import timezone
+from django.utils.translation import gettext
 
 from . import limites
 from . import bodegas
@@ -126,7 +127,7 @@ def crear_factura(*, empresa, usuario, cliente, items, bodega=None):
         )
 
     # 5. Totales (antes de guardarlos: deben caber en la base de datos)
-    limites.verificar_total(subtotal + iva, "El total de la factura")
+    limites.verificar_total(subtotal + iva, gettext("El total de la factura"))
     factura.subtotal = subtotal.quantize(CENTAVOS)
     factura.iva = iva
     factura.total = (subtotal + iva).quantize(CENTAVOS)

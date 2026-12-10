@@ -9,6 +9,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
 from django.utils import timezone
+from django.utils.translation import gettext, gettext_lazy as _, pgettext_lazy
 
 from .. import limites
 from ..campos import Departamento, campo
@@ -122,16 +123,17 @@ class CuponTienda(ModeloTenant):
         """Valida si el cupón puede aplicarse a una compra; lanza ValueError con motivo claro."""
         ahora = ahora or timezone.now()
         if not self.activo:
-            raise ValueError("Este cupón no está activo.")
+            raise ValueError(gettext("Este cupón no está activo."))
         if self.inicia_en and ahora < self.inicia_en:
-            raise ValueError("Este cupón aún no está vigente.")
+            raise ValueError(gettext("Este cupón aún no está vigente."))
         if self.vence_en and ahora > self.vence_en:
-            raise ValueError("Este cupón ya venció.")
+            raise ValueError(gettext("Este cupón ya venció."))
         if self.usos_maximos is not None and self.usos_actuales >= self.usos_maximos:
-            raise ValueError("Este cupón alcanzó el límite máximo de usos.")
+            raise ValueError(gettext("Este cupón alcanzó el límite máximo de usos."))
         if self.monto_minimo and total_productos < self.monto_minimo:
             minimo_txt = f"$ {self.monto_minimo:,.0f}".replace(",", ".")
-            raise ValueError(f"Este cupón requiere una compra mínima de {minimo_txt} en productos.")
+            raise ValueError(gettext("Este cupón requiere una compra mínima de %(minimo)s en productos.")
+                             % {"minimo": minimo_txt})
 
     def calcular_descuento(self, total_productos: Decimal) -> Decimal:
         """Calcula el descuento en COP redondeado a centavos, nunca mayor al total de productos."""
@@ -155,19 +157,19 @@ class Pedido(ModeloTenant):
         """Valores posibles de estado de pedido: «Pendiente de pago», «Pagado», «Vencido», «Cancelado», «Requiere
         reembolso», «Reembolsado».
         """
-        PENDIENTE = "pendiente", "Pendiente de pago"
-        PAGADO = "pagado", "Pagado"
-        VENCIDO = "vencido", "Vencido"
-        CANCELADO = "cancelado", "Cancelado"
-        REQUIERE_REEMBOLSO = "requiere_reembolso", "Requiere reembolso"
+        PENDIENTE = "pendiente", _("Pendiente de pago")
+        PAGADO = "pagado", _("Pagado")
+        VENCIDO = "vencido", _("Vencido")
+        CANCELADO = "cancelado", _("Cancelado")
+        REQUIERE_REEMBOLSO = "requiere_reembolso", _("Requiere reembolso")
         REEMBOLSADO = "reembolsado", "Reembolsado"
 
     class EstadoEnvio(models.TextChoices):
         """Valores posibles de estadoenvio de pedido: «Pendiente», «Preparando», «Enviado», «Entregado»."""
-        PENDIENTE = "pendiente", "Pendiente"
-        PREPARANDO = "preparando", "Preparando"
-        ENVIADO = "enviado", "Enviado"
-        ENTREGADO = "entregado", "Entregado"
+        PENDIENTE = "pendiente", _("Pendiente")
+        PREPARANDO = "preparando", _("Preparando")
+        ENVIADO = "enviado", _("Enviado")
+        ENTREGADO = "entregado", _("Entregado")
 
     class EstadoDispersion(models.TextChoices):
         """Valores posibles de estadodispersion de pedido: «Pendiente de dispersión», «Programada», «Liquidada al
@@ -180,9 +182,9 @@ class Pedido(ModeloTenant):
     # Mientras el pedido está pendiente, el comprador ve el estado de su último intento.
     # Los demás estados usan la etiqueta de Estado: una sola fuente para cada texto.
     ETIQUETAS_DEL_INTENTO = {
-        "por_pagar": "Por pagar",
-        "procesando": "Confirmando pago",
-        "rechazado": "Pago no aprobado",
+        "por_pagar": pgettext_lazy("pedido", "Por pagar"),
+        "procesando": _("Confirmando pago"),
+        "rechazado": _("Pago no aprobado"),
     }
 
     comprador = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="pedidos")

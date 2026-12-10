@@ -10,7 +10,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views import View
 from django.views.generic import DetailView, FormView, ListView, TemplateView
-from django.utils.translation import gettext
+from django.utils.translation import gettext, ngettext
 
 from .limites import LimiteExcedido
 from . import carrito, compras
@@ -155,7 +155,7 @@ class DatosEnvioMixin(LoginRequiredMixin):
         # El mensaje del servicio puede incluir el stock exacto, que es información interna del negocio
         messages.warning(
             self.request,
-            "Otra persona acaba de llevarse alguno de tus productos. Revisa tu carrito y seguimos.",
+            gettext("Otra persona acaba de llevarse alguno de tus productos. Revisa tu carrito y seguimos."),
         )
         return redirect("carrito")
 
@@ -175,7 +175,7 @@ class CheckoutTodoView(DatosEnvioMixin, FormView):
         # Si hubo ajustes de stock al confirmar (POST), obliga a revisar el resumen en carrito
         if not self.grupos or (avisos and request.method == "POST"):
             if not self.grupos:
-                messages.info(request, "No tienes productos que se puedan comprar en línea.")
+                messages.info(request, gettext("No tienes productos que se puedan comprar en línea."))
             return redirect("carrito")
         return super().dispatch(request, *args, **kwargs)
 
@@ -184,6 +184,8 @@ class CheckoutTodoView(DatosEnvioMixin, FormView):
         contexto = super().get_context_data(**kwargs)
         contexto["grupos"] = self.grupos
         contexto["sin_compra_en_linea"] = self.sin_compra_en_linea
+        # Ya unidos: la frase traducible no puede tener un {% for %} adentro
+        contexto["nombres_sin_compra"] = ", ".join(g["negocio"].nombre for g in self.sin_compra_en_linea)
         contexto["total"] = sum((g["total"] for g in self.grupos), Decimal("0"))
         return contexto
 
@@ -218,14 +220,14 @@ class CheckoutView(DatosEnvioMixin, FormView):
             return self.handle_no_permission()
         self.negocio = get_object_or_404(empresas_publicas(), slug=kwargs["slug"])
         if not self.negocio.compra_en_linea:
-            messages.warning(request, "Compra en línea no disponible para este negocio.")
+            messages.warning(request, gettext("Compra en línea no disponible para este negocio."))
             return redirect("carrito")
         self.grupo, avisos = carrito.grupo_de(request, self.negocio)
         _avisar(request, avisos)
         # Si algo cambió justo al confirmar, la persona debe ver el total nuevo antes de seguir
         if self.grupo is None or (avisos and request.method == "POST"):
             if self.grupo is None:
-                messages.info(request, "Ya no tienes productos de este negocio en tu carrito.")
+                messages.info(request, gettext("Ya no tienes productos de este negocio en tu carrito."))
             return redirect("carrito")
         return super().dispatch(request, *args, **kwargs)
 
@@ -459,7 +461,7 @@ class CancelarPedidoView(LoginRequiredMixin, View):
         pedido = _mi_pedido(request, pk)
         try:
             compras.cancelar_pedido(pedido)
-            messages.info(request, "Cancelamos tu pedido. Aquí seguimos cuando quieras volver.")
+            messages.info(request, gettext("Cancelamos tu pedido. Aquí seguimos cuando quieras volver."))
         except compras.OperacionNoPermitida as error:
             messages.warning(request, str(error))
         return redirect("pedido_detalle", pk=pedido.pk)
@@ -476,7 +478,7 @@ class RenovarReservaView(LoginRequiredMixin, View):
         pedido = _mi_pedido(request, pk)
         try:
             compras.renovar_reserva(pedido)
-            messages.success(request, "¡Listo! Renovamos tu reserva. Ya puedes pagar con calma.")
+            messages.success(request, gettext("¡Listo! Renovamos tu reserva. Ya puedes pagar con calma."))
         except compras.OperacionNoPermitida as error:
             messages.warning(request, str(error))
         return redirect("pedido_detalle", pk=pedido.pk)
@@ -502,14 +504,14 @@ class ComentarView(View):
         if not request.user.is_authenticated:
             return redirect_to_login(volver)
         if Membresia.objects.filter(usuario=request.user, empresa_id=producto.empresa_id, activa=True).exists():
-            messages.warning(request, "No puedes publicar opiniones sobre productos de tu propio negocio.")
+            messages.warning(request, gettext("No puedes publicar opiniones sobre productos de tu propio negocio."))
             return HttpResponseRedirect(f"{volver}#comentarios")
 
         from .models import Membresia
 
         # Impide auto-calificaciones de integrantes activos de la empresa vendedora
         if Membresia.objects.filter(empresa=producto.empresa, usuario=request.user, activa=True).exists():
-            messages.warning(request, "No puedes publicar opiniones en productos de tu propio negocio.")
+            messages.warning(request, gettext("No puedes publicar opiniones en productos de tu propio negocio."))
             return HttpResponseRedirect(f"{volver}#comentarios")
 
         form = ComentarioForm(request.POST)
@@ -520,7 +522,7 @@ class ComentarView(View):
                 calificacion=form.cleaned_data["calificacion"],
                 texto=form.cleaned_data["texto"],
             )
-            messages.success(request, "¡Gracias por tu opinión! Ayuda a otras personas a decidir.")
+            messages.success(request, gettext("¡Gracias por tu opinión! Ayuda a otras personas a decidir."))
         else:
             for errores in form.errors.values():
                 messages.warning(request, errores[0])
@@ -537,7 +539,7 @@ class EliminarComentarioView(LoginRequiredMixin, View):
         comentario = get_object_or_404(Comentario, pk=pk, autor=request.user)
         producto_id = comentario.producto_id
         comentario.delete()
-        messages.info(request, "Eliminamos tu opinión.")
+        messages.info(request, gettext("Eliminamos tu opinión."))
         return HttpResponseRedirect(f"{reverse('tienda_producto', args=[producto_id])}#comentarios")
 
 
@@ -568,10 +570,10 @@ class ToggleFavoritoView(LoginRequiredMixin, View):
         producto = get_object_or_404(productos_publicos(), pk=pk)
         fav, creado = Favorito.objects.get_or_create(usuario=request.user, producto=producto)
         if creado:
-            messages.success(request, f"Guardamos «{producto.nombre}» en tus favoritos.")
+            messages.success(request, gettext("Guardamos «%(nombre)s» en tus favoritos.") % {"nombre": producto.nombre})
         else:
             fav.delete()
-            messages.info(request, f"Quitamos «{producto.nombre}» de tus favoritos.")
+            messages.info(request, gettext("Quitamos «%(nombre)s» de tus favoritos.") % {"nombre": producto.nombre})
         return redirect("tienda_producto", pk=producto.pk)
 
 
@@ -601,11 +603,15 @@ class VolverAComprarView(LoginRequiredMixin, View):
                 agregados += 1
 
         if agregados:
-            msg = f"Agregamos {agregados} producto(s) de tu pedido #{pedido.numero} al carrito."
+            msg = ngettext(
+                "Agregamos %(total)s producto de tu pedido #%(numero)s al carrito.",
+                "Agregamos %(total)s productos de tu pedido #%(numero)s al carrito.",
+                agregados,
+            ) % {"total": agregados, "numero": pedido.numero}
             if sin_stock:
-                msg += f" ({sin_stock} sin disponibilidad actual)."
+                msg += " " + gettext("(%(total)s sin disponibilidad actual).") % {"total": sin_stock}
             messages.success(request, msg)
         else:
-            messages.warning(request, "Ninguno de los productos de este pedido tiene stock disponible en este momento.")
+            messages.warning(request, gettext("Ninguno de los productos de este pedido tiene stock disponible en este momento."))
         return redirect("carrito")
 

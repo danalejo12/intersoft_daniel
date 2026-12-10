@@ -402,6 +402,8 @@ main.contenedor { flex: 1; padding-top: 24px; padding-bottom: 56px; }
   line-clamp: 2;
 }
 .tarjeta-negocio { color: var(--texto-suave); font-size: .875rem; overflow-wrap: anywhere; }
+/* Presentación del producto: 1 L, 500 g, 30 unidades */
+.tarjeta-presentacion { color: var(--texto-suave); font-size: .8rem; font-weight: 600; }
 .tarjeta-pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; margin-top: auto; padding-top: 10px; }
 
 /* Precio y disponibilidad */
@@ -435,6 +437,7 @@ main.contenedor { flex: 1; padding-top: 24px; padding-bottom: 56px; }
 .credito-foto { margin: 8px 0 0; color: var(--texto-suave); font-size: .875rem; overflow-wrap: anywhere; }
 .credito-foto a { display: inline-flex; align-items: center; min-height: 44px; }
 .categoria { margin: 0; color: var(--texto-suave); }
+.presentacion { margin: 4px 0 0; color: var(--texto-suave); font-weight: 600; }
 .descripcion { margin-top: 18px; overflow-wrap: anywhere; }
 .descripcion p { margin: 0 0 .75rem; }
 

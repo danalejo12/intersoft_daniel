@@ -1,6 +1,7 @@
 """Clientes de cada empresa."""
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
 from ..validadores import (
     validar_documento,
@@ -18,10 +19,10 @@ class Cliente(ModeloTenant):
         """Valores posibles de tipodocumento de cliente: «Cédula de ciudadanía», «NIT», «Cédula de extranjería»,
         «Pasaporte».
         """
-        CC = "CC", "Cédula de ciudadanía"
-        NIT = "NIT", "NIT"
-        CE = "CE", "Cédula de extranjería"
-        PP = "PP", "Pasaporte"
+        CC = "CC", _("Cédula de ciudadanía")
+        NIT = "NIT", _("NIT")
+        CE = "CE", _("Cédula de extranjería")
+        PP = "PP", _("Pasaporte")
 
     tipo_documento = models.CharField(max_length=5, choices=TipoDocumento.choices)
     numero_documento = campo("documento")

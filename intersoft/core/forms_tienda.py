@@ -2,7 +2,7 @@
 from django import forms
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.contrib.auth.forms import PasswordResetForm, UserCreationForm
+from django.contrib.auth.forms import PasswordResetForm, SetPasswordForm, UserCreationForm
 from django.core.validators import RegexValidator
 from django.db.models import Q
 from django.utils import translation
@@ -11,6 +11,8 @@ from django.utils.translation import gettext_lazy as _
 from .campos import Departamento, campo_formulario
 from .models import Cliente, Comentario, Empresa
 from .validadores import (
+    LongitudContrasenaValidator,
+    atributos_contrasena,
     validar_ciudad,
     validar_correo_registro,
     validar_direccion,
@@ -48,17 +50,15 @@ class RegistroCompradorForm(UserCreationForm):
         fields = ["first_name", "last_name", "email"]
 
     def __init__(self, *args, **kwargs):
-        """Limita la longitud máxima de contraseña a 128 caracteres para evitar DoS de hashing."""
-        from django.core.validators import MaxLengthValidator
+        """Aplica el mínimo y el máximo de la contraseña (LIMITE_CONTRASENA) en el HTML y en cada campo.
 
+        El validador de settings ya los revisa, pero Django lo corre solo sobre password2; el validador del campo
+        marca el error también en password1 y frena una contraseña enorme antes de calcular el hash."""
         super().__init__(*args, **kwargs)
         for campo in ("password1", "password2"):
             if campo in self.fields:
-                self.fields[campo].max_length = 128
-                self.fields[campo].validators.append(
-                    MaxLengthValidator(128, _("La contraseña no puede superar los 128 caracteres."))
-                )
-                self.fields[campo].widget.attrs["maxlength"] = "128"
+                self.fields[campo].validators.append(LongitudContrasenaValidator().validate)
+                self.fields[campo].widget.attrs.update(atributos_contrasena())
 
     def clean_first_name(self):
         """Valida que los nombres solo contengan caracteres reales de persona."""
@@ -141,37 +141,37 @@ class DatosEnvioForm(forms.Form):
     direccion….
     """
     nombre = campo_formulario(
-        "nombre_completo", label="Nombre completo", widget=forms.TextInput(attrs={"autocomplete": "name"}),
+        "nombre_completo", label=_("Nombre completo"), widget=forms.TextInput(attrs={"autocomplete": "name"}),
     )
-    tipo_documento = forms.ChoiceField(label="Tipo de documento", choices=Cliente.TipoDocumento.choices)
+    tipo_documento = forms.ChoiceField(label=_("Tipo de documento"), choices=Cliente.TipoDocumento.choices)
     # El formato según el tipo (CC, CE, PP o NIT) lo valida clean() con validar_documento
     numero_documento = campo_formulario(
-        "documento", label="Número de documento", help_text="Lo necesitamos para tu factura.",
+        "documento", label=_("Número de documento"), help_text=_("Lo necesitamos para tu factura."),
     )
     email = campo_formulario(
-        "correo", label="Correo electrónico",
+        "correo", label=_("Correo electrónico"),
         widget=forms.EmailInput(attrs={"autocomplete": "email"}),
     )
     telefono = campo_formulario(
-        "telefono", label="Celular",
-        help_text="Para avisarte cuando tu pedido vaya en camino.",
+        "telefono", label=_("Celular"),
+        help_text=_("Para avisarte cuando tu pedido vaya en camino."),
         widget=forms.TextInput(attrs={"autocomplete": "tel", "inputmode": "tel"}),
     )
     departamento = forms.ChoiceField(
-        label="Departamento",
-        choices=[("", "Elige tu departamento"), *Departamento.choices],
+        label=_("Departamento"),
+        choices=[("", _("Elige tu departamento")), *Departamento.choices],
     )
     ciudad = campo_formulario(
-        "ciudad", label="Ciudad o municipio",
+        "ciudad", label=_("Ciudad o municipio"),
         widget=forms.TextInput(attrs={"autocomplete": "address-level2"}),
     )
     direccion = campo_formulario(
-        "direccion", label="Dirección",
+        "direccion", label=_("Dirección"),
         widget=forms.TextInput(attrs={"autocomplete": "street-address", "placeholder": "Calle 10 # 20-30"}),
     )
     indicaciones = campo_formulario(
-        "texto", label="Indicaciones de entrega (opcional)", required=False,
-        widget=forms.TextInput(attrs={"placeholder": "Apartamento, torre, barrio o una referencia"}),
+        "texto", label=_("Indicaciones de entrega (opcional)"), required=False,
+        widget=forms.TextInput(attrs={"placeholder": _("Apartamento, torre, barrio o una referencia")}),
     )
 
     def clean_nombre(self):
@@ -209,8 +209,8 @@ class ComentarioForm(forms.ModelForm):
         model = Comentario
         fields = ["calificacion", "texto"]
         error_messages = {
-            "calificacion": {"required": "Elige de 1 a 5 estrellas.", "invalid": "Elige de 1 a 5 estrellas."},
-            "texto": {"required": "Cuéntanos un poco más en tu comentario."},
+            "calificacion": {"required": _("Elige de 1 a 5 estrellas."), "invalid": _("Elige de 1 a 5 estrellas.")},
+            "texto": {"required": _("Cuéntanos un poco más en tu comentario.")},
         }
 
     def clean_texto(self):
@@ -231,3 +231,14 @@ class RecuperarContrasenaForm(PasswordResetForm):
         with translation.override(idioma):
             super().send_mail(subject_template_name, email_template_name, context, from_email, to_email,
                               html_email_template_name=html_email_template_name)
+
+
+class NuevaContrasenaForm(SetPasswordForm):
+    """Elegir una nueva contraseña desde el enlace de recuperación, con minlength y maxlength en el HTML."""
+
+    def __init__(self, *args, **kwargs):
+        """Agrega a los dos campos el mínimo y el máximo de LIMITE_CONTRASENA."""
+        super().__init__(*args, **kwargs)
+        for campo in ("new_password1", "new_password2"):
+            self.fields[campo].widget.attrs.update(atributos_contrasena())
+        self.fields["new_password1"].widget.attrs["autofocus"] = True

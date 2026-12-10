@@ -46,7 +46,7 @@ python manage.py test core.tests_caja_negra
 | Nombres y apellidos (1 a 150) | 1 ✔, 2 ✔, 149 ✔, 150 ✔, 151 ✘ | Cumple |
 | Correo: parte antes de la @ (máx. 64) | 64 ✔, 65 ✘ | **Defecto CN-02, corregido** |
 | Correo: largo total (máx. 150) | 150 ✔, 151 ✘ | Cumple |
-| Contraseña (mín. 8) | 7 ✘, 8 ✔, 9 ✔, 128 ✔ | Cumple |
+| Contraseña (8 a 64, desde el 8 de diciembre de 2026) | 7 ✘, 8 ✔, 9 ✔, 64 ✔, 65 ✘ | Cumple |
 
 ### 2.3 Flujos
 - **FP:** el registro completo crea la cuenta con sus nombres y deja la sesión iniciada. Cumple.

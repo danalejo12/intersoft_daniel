@@ -133,7 +133,8 @@ if not DEBUG:
 # ---------------------------------------------------------------
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
-    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'},
+    # Mínimo 8 y máximo 64 caracteres (core.validadores.LIMITE_CONTRASENA)
+    {'NAME': 'core.validadores.LongitudContrasenaValidator'},
     {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
     {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
     # Comunes en español, caracteres repetidos y secuencias (prueba CP-04)
@@ -152,6 +153,8 @@ LANGUAGES = [
     ('en', 'English'),
 ]
 LOCALE_PATHS = [BASE_DIR / 'locale']
+# Números en pesos colombianos en todos los idiomas (1.250.000 y 12.500,50): ver intersoft/formatos/en/
+FORMAT_MODULE_PATH = ['intersoft.formatos']
 TIME_ZONE = 'America/Bogota'
 USE_I18N = True
 USE_TZ = True
@@ -385,6 +388,13 @@ REDIS_URL = config("REDIS_URL", default="")
 CACHES = construir_caches(REDIS_URL)
 
 RATELIMIT_ACTIVO = config("RATELIMIT_ACTIVO", default=("test" not in sys.argv), cast=bool)
+
+# Hora universal de internet para las suscripciones (core/reloj.py): cambiar la fecha del equipo no mueve la
+# prueba gratis ni los vencimientos. En las pruebas se apaga para no depender de la red.
+RELOJ_EXTERNO = config("RELOJ_EXTERNO", default=("test" not in sys.argv), cast=bool)
+RELOJ_SERVIDORES_NTP = ("time.google.com", "time.cloudflare.com", "pool.ntp.org")
+# Respaldo si la red bloquea el NTP (puerto UDP 123): la cabecera Date de estos servidores
+RELOJ_URLS_HTTP = ("https://www.google.com", "https://www.cloudflare.com")
 # Cuántos proxies de confianza hay delante de Django (nginx = 1). Con 0 se usa REMOTE_ADDR y se ignora
 # X-Forwarded-For, que el cliente puede inventar. Nunca pongas más proxies de los que realmente hay.
 RATELIMIT_PROXIES_DE_CONFIANZA = config("RATELIMIT_PROXIES_DE_CONFIANZA", default=0, cast=int)

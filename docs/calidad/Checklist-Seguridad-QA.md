@@ -25,7 +25,7 @@
 ## 1. Autenticación, Contraseñas y Sesiones — **PASS**
 
 - [x] **Registro (`/registro/`)**:
-  - Rechaza contraseñas puramente numéricas (`12345678`), comunes y menores a 8 caracteres (`Ab12`).
+  - Rechaza contraseñas puramente numéricas (`12345678`), comunes, menores a 8 caracteres (`Ab12`) y mayores a 64 (`LIMITE_CONTRASENA`, `core/tests_contrasena.py`).
   - Rechaza correos duplicados sin distinguir mayúsculas/minúsculas (`QA.ROMPER.2026@EJEMPLO.CO`).
   - Checkboxes de Ley 1581 (`acepta_datos`, `mayor_edad`) desmarcados por defecto y obligatorios en servidor.
   - Envía correo HTML + texto de bienvenida al crear la cuenta.
@@ -91,6 +91,7 @@
   - Rechaza duplicados (insensible a mayúsculas, HTTP `400`), porcentajes `> 100%`, montos `<= 0`, códigos con espacios/símbolos y fechas vencidas.
   - Garantiza mínimo cobrable de `$1.500 COP` en Wompi (`MINIMO_COBRABLE_WOMPI`).
   - Libera stock y cupón atómicamente al cancelar o vencer un pedido.
+- [x] **Prueba gratis y fecha del equipo** (hallazgo de la exposición, diciembre de 2026): adelantar el reloj ya no deja usar el plan Negocio vencido (`Suscripcion.esta_vigente` revisa `vence_en` sin esperar a la tarea periódica) y la vigencia se mide con la hora universal de internet (`core/reloj.py`, NTP + `time.monotonic()`), así que adelantar o atrasar la fecha del equipo no la mueve. Sin internet, `Suscripcion.reloj_visto` (solo avanza) impide que atrasar el reloj devuelva días. Pruebas: `suscripciones/tests_reloj.py` y `core/tests_reloj.py`.
 - [x] **Anti-acaparamiento**: máximo `5` pedidos pendientes simultáneos por comprador (`PEDIDO_MAX_PENDIENTES_POR_COMPRADOR`).
 - [x] **Enlaces externos**: `sitio_web` y `url_rastreo` rechazan `javascript:` y `data:`.
 

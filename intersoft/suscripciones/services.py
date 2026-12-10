@@ -8,8 +8,10 @@ from decimal import Decimal, ROUND_HALF_UP
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import F, Q
 from django.utils import timezone
 
+from core import reloj
 from core.models import Empresa, Membresia, Producto
 
 from core.validadores import LIMITES
@@ -83,7 +85,7 @@ def crear_suscripcion_inicial(empresa: Empresa) -> Suscripcion:
         .first()
     )
     if existente is not None:
-        return existente
+        return revisar_vigencia(existente)
 
     # Bloqueamos la fila de la empresa para evitar condiciones de carrera si señal y servicio corren a la vez
     Empresa.objects.select_for_update().filter(pk=empresa.pk).first()
@@ -121,7 +123,7 @@ def crear_suscripcion_inicial(empresa: Empresa) -> Suscripcion:
             },
         )
 
-    ahora = timezone.now()
+    ahora = reloj.ahora()
     suscripcion = Suscripcion.objects.create(
         empresa=empresa,
         plan=plan_negocio,
@@ -203,7 +205,7 @@ def cambiar_plan(
 
     plan_anterior = suscripcion.plan
     estado_anterior = suscripcion.estado
-    ahora = timezone.now()
+    ahora = reloj.ahora()
 
     # 2. Determinar estado, ciclo, fecha de vencimiento y beneficio de fundador (primeras 50 empresas con plan pago)
     es_plan_pago = plan_destino.precio_mensual > Decimal("0.00") or plan_destino.precio_anual > Decimal("0.00")
@@ -299,65 +301,103 @@ def calcular_comision(empresa: Empresa, monto, canal: str) -> Decimal:
     return comision.quantize(CENTAVOS, rounding=ROUND_HALF_UP)
 
 
+# Cada cuánto se guarda la última hora vista: basta para que atrasar el reloj no sirva y evita escribir en cada visita
+INTERVALO_RELOJ_VISTO = timedelta(minutes=5)
+
+
+def revisar_vigencia(suscripcion: Suscripcion) -> Suscripcion:
+    """Avanza la última hora vista y, si la suscripción ya venció, la pasa a Gratis en ese momento.
+
+    Así el vencimiento no depende de la tarea periódica (que corre cada hora o puede no estar corriendo), y atrasar
+    el reloj del equipo no alarga la prueba: se mide desde la hora más reciente que ya se vio."""
+    ahora_real, confiable = reloj.ahora_externa()
+    visto = suscripcion.reloj_visto
+    if confiable:
+        # Con la hora universal, reloj_visto se iguala a ella aunque deba bajar: corrige la hora guardada cuando
+        # alguien adelantó la fecha del equipo sin internet
+        if visto is None or abs(ahora_real - visto) >= INTERVALO_RELOJ_VISTO:
+            Suscripcion.objects.filter(pk=suscripcion.pk).update(reloj_visto=ahora_real)
+            suscripcion.reloj_visto = ahora_real
+    elif visto is None or ahora_real - visto >= INTERVALO_RELOJ_VISTO:
+        # Sin internet, solo avanza (filter + update, aunque dos peticiones lleguen a la vez)
+        Suscripcion.objects.filter(pk=suscripcion.pk).filter(
+            Q(reloj_visto__isnull=True) | Q(reloj_visto__lt=ahora_real)
+        ).update(reloj_visto=ahora_real)
+        suscripcion.reloj_visto = max(ahora_real, visto) if visto else ahora_real
+
+    if suscripcion.estado in (Suscripcion.Estado.TRIAL, Suscripcion.Estado.ACTIVA) and not suscripcion.esta_vigente():
+        plan_gratis = Plan.objects.filter(codigo="gratis", activo=True).first()
+        # Sin plan Gratis la deja como está: puede() ya responde False porque no está vigente
+        if plan_gratis is not None and _pasar_a_gratis(suscripcion.pk, plan_gratis):
+            suscripcion.refresh_from_db()
+    return suscripcion
+
+
+def _pasar_a_gratis(sub_id, plan_gratis) -> str | None:
+    """Pasa una suscripción vencida al plan Gratis y deja el historial. Devuelve el estado anterior, o None si no
+    correspondía (otra petición ya la pasó o ya no está vencida)."""
+    with transaction.atomic():
+        sub = (
+            Suscripcion.objects.select_for_update()
+            .select_related("plan")
+            .filter(pk=sub_id)
+            .first()
+        )
+        # Bloqueo por fila e idempotencia: revalida estado y fecha antes de migrar a gratis
+        if sub is None or sub.vence_en is None or sub.esta_vigente():
+            return None
+
+        plan_anterior = sub.plan
+        estado_anterior = sub.estado
+        if estado_anterior == Suscripcion.Estado.TRIAL:
+            motivo = "Fin del periodo de prueba gratis: paso automático al plan Gratis"
+        else:
+            motivo = f"Suscripción vencida en plan {plan_anterior.nombre}: paso automático al plan Gratis"
+
+        sub.plan = plan_gratis
+        sub.estado = Suscripcion.Estado.ACTIVA
+        sub.vence_en = None
+        sub.save(update_fields=["plan", "estado", "vence_en", "actualizado_en"])
+
+        HistorialSuscripcion.objects.create(
+            suscripcion=sub,
+            plan_anterior=plan_anterior,
+            plan_nuevo=plan_gratis,
+            estado_anterior=estado_anterior,
+            estado_nuevo=Suscripcion.Estado.ACTIVA,
+            motivo=motivo,
+            fecha=sub.ahora_confiable(),
+        )
+        return estado_anterior
+
+
 def verificar_vencimientos() -> dict:
     """Pasa al plan 'gratis' todas las suscripciones TRIAL o ACTIVAS cuyo vence_en ya expiró.
 
     Nunca bloquea la cuenta: la empresa pasa a estado ACTIVA en el plan 'gratis'.
-    Es 100% idempotente para ejecutarse periódicamente desde cron.
+    Es 100% idempotente para ejecutarse periódicamente desde cron. También vence las que ya pasaron de su última
+    hora vista aunque el reloj del equipo se haya atrasado.
     """
-    ahora = timezone.now()
+    ahora = reloj.ahora()
     plan_gratis = _obtener_plan("gratis")
 
     vencidas_ids = list(
         Suscripcion.objects.filter(
             estado__in=[Suscripcion.Estado.TRIAL, Suscripcion.Estado.ACTIVA],
             vence_en__isnull=False,
-            vence_en__lte=ahora,
         )
-        .exclude(plan=plan_gratis, estado=Suscripcion.Estado.ACTIVA, vence_en__isnull=True)
+        .filter(Q(vence_en__lte=ahora) | Q(vence_en__lte=F("reloj_visto")))
         .values_list("pk", flat=True)
     )
 
     trials_vencidos = 0
     activas_vencidas = 0
-
     for sub_id in vencidas_ids:
-        # Bloqueo por fila e idempotencia: revalida estado y fecha antes de migrar a gratis
-        with transaction.atomic():
-            sub = (
-                Suscripcion.objects.select_for_update()
-                .select_related("plan")
-                .filter(pk=sub_id)
-                .first()
-            )
-            if sub is None or sub.vence_en is None or sub.vence_en > ahora:
-                continue
-            if sub.estado not in (Suscripcion.Estado.TRIAL, Suscripcion.Estado.ACTIVA):
-                continue
-
-            plan_anterior = sub.plan
-            estado_anterior = sub.estado
-            if estado_anterior == Suscripcion.Estado.TRIAL:
-                trials_vencidos += 1
-                motivo = "Fin del periodo de prueba gratis: paso automático al plan Gratis"
-            else:
-                activas_vencidas += 1
-                motivo = f"Suscripción vencida en plan {plan_anterior.nombre}: paso automático al plan Gratis"
-
-            sub.plan = plan_gratis
-            sub.estado = Suscripcion.Estado.ACTIVA
-            sub.vence_en = None
-            sub.save(update_fields=["plan", "estado", "vence_en", "actualizado_en"])
-
-            HistorialSuscripcion.objects.create(
-                suscripcion=sub,
-                plan_anterior=plan_anterior,
-                plan_nuevo=plan_gratis,
-                estado_anterior=estado_anterior,
-                estado_nuevo=Suscripcion.Estado.ACTIVA,
-                motivo=motivo,
-                fecha=ahora,
-            )
+        estado_anterior = _pasar_a_gratis(sub_id, plan_gratis)
+        if estado_anterior == Suscripcion.Estado.TRIAL:
+            trials_vencidos += 1
+        elif estado_anterior is not None:
+            activas_vencidas += 1
 
     return {
         "procesadas": trials_vencidos + activas_vencidas,
@@ -394,7 +434,7 @@ def otorgar_cortesia(
         .get(empresa=empresa)
     )
 
-    ahora = timezone.now()
+    ahora = reloj.ahora()
     plan_anterior = suscripcion.plan
     estado_anterior = suscripcion.estado
 
@@ -464,7 +504,7 @@ def enviar_recordatorios_vencimiento(ahora=None, base_url: str = "") -> int:
     """Envía recordatorios por correo 7, 3 y 1 día antes de vencer Trial o suscripción paga (idempotente)."""
     from core.notificaciones import _enviar, correos_del_negocio
 
-    ahora = ahora or timezone.now()
+    ahora = ahora or reloj.ahora()
     hoy = timezone.localdate(ahora)
     enviados = 0
 

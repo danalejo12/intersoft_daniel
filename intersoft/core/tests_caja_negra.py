@@ -185,7 +185,7 @@ class RegistroUsuarioCajaNegraTests(Base):
         self.assertRechaza(Client(), self.url, datos, "password2", "PE inválida: la confirmación no coincide")
 
     def test_vl_contrasena(self):
-        for largo, valido in ((7, False), (8, True), (9, True), (128, True)):
+        for largo, valido in ((7, False), (8, True), (9, True), (64, True), (65, False)):
             with self.subTest(largo=largo):
                 valor = ("Tq#9" * 40)[:largo]
                 self.caso("password1", valor, valido, f"VL contraseña de {largo} caracteres")

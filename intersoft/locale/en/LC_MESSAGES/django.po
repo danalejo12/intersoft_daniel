@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Intersoft\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 14:12-0500\n"
+"POT-Creation-Date: 2026-12-03 15:01-0500\n"
 "Language: en\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -24,6 +24,62 @@ msgstr "%(nombre)s is no longer available and we removed it from your cart."
 msgid "Ajustamos la cantidad de %(nombre)s a las unidades disponibles."
 msgstr "We adjusted the quantity of %(nombre)s to the available units."
 
+#: .\core\compras.py:55 .\core\compras.py:124
+msgid "El cupón ingresado no existe para este negocio."
+msgstr "The coupon you entered doesn't exist for this business."
+
+#: .\core\compras.py:63 .\core\compras.py:141
+msgid "El descuento deja el pedido por debajo del mínimo cobrable en Wompi ($ 1.500). Agrega más productos o usa otro cupón."
+msgstr "The discount leaves the order below Wompi's minimum chargeable amount ($ 1.500). Add more products or use another coupon."
+
+#: .\core\compras.py:87
+msgid "Tienes varios pedidos pendientes de pago. Completa o cancela alguno antes de crear uno nuevo."
+msgstr "You have several orders pending payment. Complete or cancel one before creating a new one."
+
+#: .\core\compras.py:146
+msgid "El total del pedido"
+msgstr "The order total"
+
+#: .\core\compras.py:222
+msgid "Tu pago ya fue aprobado, así que este pedido no se puede cancelar."
+msgstr "Your payment was already approved, so this order can't be cancelled."
+
+#: .\core\compras.py:224
+msgid "Tu pago sigue en proceso en Wompi. Espera el resultado antes de cancelar."
+msgstr "Your payment is still processing in Wompi. Wait for the result before cancelling."
+
+#: .\core\compras.py:226
+msgid "No pudimos confirmar tu pago con Wompi. Inténtalo de nuevo en un momento."
+msgstr "We couldn't confirm your payment with Wompi. Try again in a moment."
+
+#: .\core\compras.py:231
+msgid "Este pedido ya no se puede cancelar."
+msgstr "This order can no longer be cancelled."
+
+#: .\core\compras.py:267
+msgid "Este pedido usa el cobro anterior. Crea un pedido nuevo."
+msgstr "This order uses the previous billing. Create a new order."
+
+#: .\core\compras.py:269
+msgid "Ya renovaste esta reserva las veces permitidas. Puedes hacer un pedido nuevo."
+msgstr "You already renewed this reservation the allowed number of times. You can place a new order."
+
+#: .\core\compras.py:277
+msgid "Lo sentimos, ya no hay unidades suficientes para este pedido."
+msgstr "Sorry, there are no longer enough units for this order."
+
+#: .\core\compras.py:280
+msgid "Tu reserva sigue vigente, no hace falta renovarla."
+msgstr "Your reservation is still valid, no need to renew it."
+
+#: .\core\compras.py:282
+msgid "Lo sentimos, un producto de este pedido ya no está disponible."
+msgstr "Sorry, a product in this order is no longer available."
+
+#: .\core\compras.py:284
+msgid "Este pedido ya no se puede renovar."
+msgstr "This order can no longer be renewed."
+
 #: .\core\forms_tienda.py:32
 msgid "Nombres"
 msgstr "First names"
@@ -32,7 +88,7 @@ msgstr "First names"
 msgid "Apellidos"
 msgstr "Last name"
 
-#: .\core\forms_tienda.py:35 .\core\templates\core\auth\password_reset_form.html:16
+#: .\core\forms_tienda.py:35 .\core\forms_tienda.py:152 .\core\templates\core\auth\password_reset_form.html:16
 msgid "Correo electrónico"
 msgstr "Email address"
 
@@ -64,7 +120,7 @@ msgstr "An account with this email already exists."
 msgid "Nombre del negocio"
 msgstr "Business name"
 
-#: .\core\forms_tienda.py:97
+#: .\core\forms_tienda.py:97 .\core\models\clientes.py:23 .\core\templates\core\tienda\pedido.html:227
 msgid "NIT"
 msgstr "Tax ID (NIT)"
 
@@ -92,6 +148,95 @@ msgstr "Where the business receives notifications. Your buyers will see it."
 msgid "Escribe un teléfono válido, por ejemplo 601 234 5678."
 msgstr "Enter a valid phone, for example 601 234 5678."
 
+#: .\core\forms_tienda.py:144
+msgid "Nombre completo"
+msgstr "Full name"
+
+#: .\core\forms_tienda.py:146
+msgid "Tipo de documento"
+msgstr "Document type"
+
+#: .\core\forms_tienda.py:149
+msgid "Número de documento"
+msgstr "Document number"
+
+#: .\core\forms_tienda.py:149
+msgid "Lo necesitamos para tu factura."
+msgstr "We need it for your invoice."
+
+#: .\core\forms_tienda.py:156
+msgid "Celular"
+msgstr "Mobile"
+
+#: .\core\forms_tienda.py:157
+msgid "Para avisarte cuando tu pedido vaya en camino."
+msgstr "To let you know when your order is on the way."
+
+#: .\core\forms_tienda.py:161
+msgid "Departamento"
+msgstr "State / department"
+
+#: .\core\forms_tienda.py:162
+msgid "Elige tu departamento"
+msgstr "Choose your state / department"
+
+#: .\core\forms_tienda.py:165
+msgid "Ciudad o municipio"
+msgstr "City or municipality"
+
+#: .\core\forms_tienda.py:169
+msgid "Dirección"
+msgstr "Address"
+
+#: .\core\forms_tienda.py:173
+msgid "Indicaciones de entrega (opcional)"
+msgstr "Delivery instructions (optional)"
+
+#: .\core\forms_tienda.py:174
+msgid "Apartamento, torre, barrio o una referencia"
+msgstr "Apartment, tower, neighborhood or a landmark"
+
+#: .\core\forms_tienda.py:212
+msgid "Elige de 1 a 5 estrellas."
+msgstr "Choose from 1 to 5 stars."
+
+#: .\core\forms_tienda.py:213
+msgid "Cuéntanos un poco más en tu comentario."
+msgstr "Tell us a bit more in your comment."
+
+#: .\core\limites.py:57
+msgid "La cantidad"
+msgstr "The quantity"
+
+#: .\core\limites.py:61
+#, python-format
+msgid "%(nombre)s debe ser un número entero."
+msgstr "%(nombre)s must be a whole number."
+
+#: .\core\limites.py:63
+#, python-format
+msgid "%(nombre)s debe ser al menos %(minimo)s."
+msgstr "%(nombre)s must be at least %(minimo)s."
+
+#: .\core\limites.py:65
+#, python-format
+msgid "%(nombre)s no puede superar %(tope)s unidades por operación."
+msgstr "%(nombre)s cannot exceed %(tope)s units per operation."
+
+#: .\core\limites.py:74
+#, python-format
+msgid "El stock de %(producto)s quedaría en %(nuevo)s; el máximo por bodega es %(maximo)s unidades."
+msgstr "The stock of %(producto)s would be %(nuevo)s; the maximum per warehouse is %(maximo)s units."
+
+#: .\core\limites.py:83
+#, python-format
+msgid "%(documento)s supera el máximo permitido ($ %(maximo)s). Divide la operación en varias."
+msgstr "%(documento)s exceeds the maximum allowed ($ %(maximo)s). Split the operation into several."
+
+#: .\core\limites.py:84
+msgid "El total"
+msgstr "The total"
+
 #: .\core\marketplace.py:70
 msgid "Más relevantes"
 msgstr "Most relevant"
@@ -115,6 +260,120 @@ msgstr "Top rated"
 #: .\core\marketplace.py:75
 msgid "Más nuevos"
 msgstr "Newest"
+
+#: .\core\models\clientes.py:22
+msgid "Cédula de ciudadanía"
+msgstr "Citizenship ID"
+
+#: .\core\models\clientes.py:24
+msgid "Cédula de extranjería"
+msgstr "Foreigner ID"
+
+#: .\core\models\clientes.py:25
+msgid "Pasaporte"
+msgstr "Passport"
+
+#: .\core\models\pedidos.py:126
+msgid "Este cupón no está activo."
+msgstr "This coupon isn't active."
+
+#: .\core\models\pedidos.py:128
+msgid "Este cupón aún no está vigente."
+msgstr "This coupon isn't valid yet."
+
+#: .\core\models\pedidos.py:130
+msgid "Este cupón ya venció."
+msgstr "This coupon has expired."
+
+#: .\core\models\pedidos.py:132
+msgid "Este cupón alcanzó el límite máximo de usos."
+msgstr "This coupon has reached its maximum number of uses."
+
+#: .\core\models\pedidos.py:135
+#, python-format
+msgid "Este cupón requiere una compra mínima de %(minimo)s en productos."
+msgstr "This coupon requires a minimum purchase of %(minimo)s in products."
+
+#: .\core\models\pedidos.py:160
+msgid "Pendiente de pago"
+msgstr "Pending payment"
+
+#: .\core\models\pedidos.py:161
+msgid "Pagado"
+msgstr "Paid"
+
+#: .\core\models\pedidos.py:162
+msgid "Vencido"
+msgstr "Expired"
+
+#: .\core\models\pedidos.py:163
+msgid "Cancelado"
+msgstr "Cancelled"
+
+#: .\core\models\pedidos.py:164
+msgid "Requiere reembolso"
+msgstr "Requires refund"
+
+#: .\core\models\pedidos.py:169 .\core\templates\core\tienda\pedido.html:33
+msgid "Pendiente"
+msgstr "Pending"
+
+#: .\core\models\pedidos.py:170
+msgid "Preparando"
+msgstr "Preparing"
+
+#: .\core\models\pedidos.py:171
+msgid "Enviado"
+msgstr "Shipped"
+
+#: .\core\models\pedidos.py:172
+msgid "Entregado"
+msgstr "Delivered"
+
+#: .\core\models\pedidos.py:185 .\core\templates\core\tienda\mis_pedidos.html:17 .\core\templates\core\tienda\mis_pedidos.html:33
+msgctxt "pedido"
+msgid "Por pagar"
+msgstr "Awaiting payment"
+
+#: .\core\models\pedidos.py:186
+msgid "Confirmando pago"
+msgstr "Confirming payment"
+
+#: .\core\models\pedidos.py:187
+msgid "Pago no aprobado"
+msgstr "Payment not approved"
+
+#: .\core\pagos.py:120
+msgid "Este pedido usa el cobro anterior. Crea un pedido nuevo para pagar al negocio."
+msgstr "This order uses the previous billing. Create a new order to pay the business."
+
+#: .\core\pagos.py:122
+msgid "Este pedido ya no se puede pagar."
+msgstr "This order can no longer be paid."
+
+#: .\core\pagos.py:125
+msgid "A tu reserva le quedan muy pocos minutos. Renuévala para pagar con calma."
+msgstr "Your reservation has only a few minutes left. Renew it to pay without rushing."
+
+#: .\core\pagos.py:128
+msgid "El pedido no tiene un valor por cobrar."
+msgstr "The order has no amount to charge."
+
+#: .\core\pagos.py:140
+msgid "Tu reserva venció y liberamos los productos."
+msgstr "Your reservation expired and we released the products."
+
+#: .\core\pasarelas.py:45
+msgid "Compra en línea no disponible. El negocio debe activar su pasarela."
+msgstr "Online purchase unavailable. The business must enable its payment gateway."
+
+#: .\core\pasarelas.py:51
+msgid "Compra en línea no disponible. El negocio debe revisar sus llaves."
+msgstr "Online purchase unavailable. The business must review its keys."
+
+#: .\core\services.py:130
+msgid "El total de la factura"
+msgstr "The invoice total"
 
 #: .\core\templates\core\auth\password_reset_complete.html:3
 msgid "Contraseña actualizada · Intersoft"
@@ -367,7 +626,7 @@ msgstr "No categories yet"
 msgid "Buscar productos o tiendas"
 msgstr "Search products or stores"
 
-#: .\core\templates\core\tienda\base.html:67
+#: .\core\templates\core\tienda\base.html:67 .\core\templates\core\tienda\mis_pedidos.html:42
 msgid "Buscar"
 msgstr "Search"
 
@@ -379,7 +638,7 @@ msgstr "Account"
 msgid "Modo noche"
 msgstr "Night mode"
 
-#: .\core\templates\core\tienda\base.html:82 .\core\templates\core\tienda\base.html:101 .\core\templates\core\tienda\legal\devoluciones.html:33
+#: .\core\templates\core\tienda\base.html:82 .\core\templates\core\tienda\base.html:101 .\core\templates\core\tienda\legal\devoluciones.html:33 .\core\templates\core\tienda\mis_pedidos.html:9
 msgid "Mis pedidos"
 msgstr "My orders"
 
@@ -475,7 +734,7 @@ msgstr "There were several failed sign-in attempts with this email, so we paused
 msgid "Cuando pase ese tiempo podrás intentarlo de nuevo. Si no recuerdas tu contraseña, revisa que el correo esté bien escrito."
 msgstr "Once that time passes you can try again. If you don't remember your password, check that the email is spelled correctly."
 
-#: .\core\templates\core\tienda\bloqueado.html:10
+#: .\core\templates\core\tienda\bloqueado.html:10 .\core\templates\core\tienda\pedido.html:64 .\core\templates\core\tienda\pedido.html:72 .\core\templates\core\tienda\pedido.html:80 .\core\templates\core\tienda\pedido.html:97 .\core\templates\core\tienda\pedido.html:103 .\core\templates\core\tienda\pedido.html:117
 msgid "Volver al catálogo"
 msgstr "Back to the catalog"
 
@@ -506,7 +765,7 @@ msgstr "Update"
 msgid "Quitar %(nombre)s del carrito"
 msgstr "Remove %(nombre)s from the cart"
 
-#: .\core\templates\core\tienda\carrito.html:44 .\core\templates\core\tienda\favoritos.html:38
+#: .\core\templates\core\tienda\carrito.html:44 .\core\templates\core\tienda\checkout.html:34 .\core\templates\core\tienda\favoritos.html:38
 msgid "Quitar"
 msgstr "Remove"
 
@@ -519,15 +778,15 @@ msgstr "Summary"
 msgid "Productos (%(unidades)s)"
 msgstr "Products (%(unidades)s)"
 
-#: .\core\templates\core\tienda\carrito.html:57
+#: .\core\templates\core\tienda\carrito.html:57 .\core\templates\core\tienda\pedido.html:199
 msgid "IVA"
 msgstr "VAT"
 
-#: .\core\templates\core\tienda\carrito.html:58
+#: .\core\templates\core\tienda\carrito.html:58 .\core\templates\core\tienda\checkout.html:56 .\core\templates\core\tienda\pedido.html:206
 msgid "Cargo pasarela de pagos (Wompi)"
 msgstr "Payment gateway fee (Wompi)"
 
-#: .\core\templates\core\tienda\carrito.html:59
+#: .\core\templates\core\tienda\carrito.html:59 .\core\templates\core\tienda\checkout.html:57 .\core\templates\core\tienda\checkout_todo.html:30 .\core\templates\core\tienda\pedido.html:207
 msgid "Total"
 msgstr "Total"
 
@@ -539,7 +798,7 @@ msgstr "Buy only from this business"
 msgid "Continuar con la compra"
 msgstr "Continue with the purchase"
 
-#: .\core\templates\core\tienda\carrito.html:64 .\core\templates\core\tienda\producto.html:74 .\core\templates\core\tienda\tarjeta_producto.html:43
+#: .\core\templates\core\tienda\carrito.html:64 .\core\templates\core\tienda\orden.html:45 .\core\templates\core\tienda\pedido.html:145 .\core\templates\core\tienda\producto.html:74 .\core\templates\core\tienda\tarjeta_producto.html:43
 msgid "Compra en línea no disponible"
 msgstr "Online purchase unavailable"
 
@@ -560,9 +819,119 @@ msgstr "Your cart is empty"
 msgid "Hay productos esperándote. Date una vuelta por el catálogo."
 msgstr "There are products waiting for you. Take a look at the catalog."
 
-#: .\core\templates\core\tienda\carrito.html:77 .\core\templates\core\tienda\inicio.html:19
+#: .\core\templates\core\tienda\carrito.html:77 .\core\templates\core\tienda\inicio.html:19 .\core\templates\core\tienda\mis_pedidos.html:101
 msgid "Explorar productos"
 msgstr "Browse products"
+
+#: .\core\templates\core\tienda\checkout.html:3 .\core\templates\core\tienda\checkout_todo.html:3
+msgid "Datos de envío · Intersoft"
+msgstr "Shipping details · Intersoft"
+
+#: .\core\templates\core\tienda\checkout.html:7 .\core\templates\core\tienda\checkout_todo.html:7
+msgid "¿A dónde te lo enviamos?"
+msgstr "Where should we send it?"
+
+#: .\core\templates\core\tienda\checkout.html:8
+msgid "Son solo unos datos. Todavía no se hace ningún cobro."
+msgstr "It's just a few details. No charge is made yet."
+
+#: .\core\templates\core\tienda\checkout.html:20
+#, python-format
+msgid "Tu pedido en %(negocio)s"
+msgstr "Your order at %(negocio)s"
+
+#: .\core\templates\core\tienda\checkout.html:28
+msgid "¿Tienes un cupón de descuento?"
+msgstr "Do you have a discount coupon?"
+
+#: .\core\templates\core\tienda\checkout.html:30
+msgid "Ej.: BIENVENIDO10"
+msgstr "E.g. BIENVENIDO10"
+
+#: .\core\templates\core\tienda\checkout.html:31 .\core\templates\core\tienda\inicio.html:108
+msgid "Aplicar"
+msgstr "Apply"
+
+#: .\core\templates\core\tienda\checkout.html:34
+#, python-format
+msgid "Cupón <strong>%(codigo)s</strong> aplicado"
+msgstr "Coupon <strong>%(codigo)s</strong> applied"
+
+#: .\core\templates\core\tienda\checkout.html:42 .\core\templates\core\tienda\pedido.html:201
+#, python-format
+msgid "Descuento (%(codigo)s)"
+msgstr "Discount (%(codigo)s)"
+
+#: .\core\templates\core\tienda\checkout.html:45 .\core\templates\core\tienda\checkout_todo.html:24 .\core\templates\core\tienda\pasos.html:4 .\core\templates\core\tienda\pedido.html:204
+msgid "Envío"
+msgstr "Shipping"
+
+#: .\core\templates\core\tienda\checkout.html:50
+msgid "Gratis"
+msgstr "Free"
+
+#: .\core\templates\core\tienda\checkout.html:52
+msgid "Lo coordinas con el negocio"
+msgstr "You arrange it with the business"
+
+#: .\core\templates\core\tienda\checkout.html:59 .\core\templates\core\tienda\checkout_todo.html:32
+msgid "Continuar al pago"
+msgstr "Continue to payment"
+
+#: .\core\templates\core\tienda\checkout.html:62 .\core\templates\core\tienda\checkout_todo.html:41
+msgid "Pagas en la página segura de Wompi. Nosotros nunca vemos tu tarjeta."
+msgstr "You pay on Wompi's secure page. We never see your card."
+
+#: .\core\templates\core\tienda\checkout.html:64 .\core\templates\core\tienda\checkout_todo.html:43
+msgid "← Volver al carrito"
+msgstr "← Back to cart"
+
+#: .\core\templates\core\tienda\checkout_todo.html:8
+#, python-format
+msgid "Escribe tus datos una sola vez para los %(total)s negocios. Todavía no se hace ningún cobro."
+msgstr "Enter your details once for the %(total)s businesses. No charge is made yet."
+
+#: .\core\templates\core\tienda\checkout_todo.html:8
+msgid "Escribe tus datos una sola vez para tu compra. Todavía no se hace ningún cobro."
+msgstr "Enter your details once for your purchase. No charge is made yet."
+
+#: .\core\templates\core\tienda\checkout_todo.html:17
+msgid "Tu compra"
+msgstr "Your purchase"
+
+#: .\core\templates\core\tienda\checkout_todo.html:25
+msgid "Cargo pasarela (Wompi)"
+msgstr "Gateway fee (Wompi)"
+
+#: .\core\templates\core\tienda\checkout_todo.html:26
+#, python-format
+msgid "Subtotal %(negocio)s"
+msgstr "Subtotal %(negocio)s"
+
+#: .\core\templates\core\tienda\checkout_todo.html:34
+#, python-format
+msgid "Cada negocio cobra con su propia cuenta: harás %(total)s pagos en Wompi, uno por negocio, y cada uno te envía su parte."
+msgstr "Each business charges with its own account: you'll make %(total)s payments on Wompi, one per business, and each one ships its part."
+
+#: .\core\templates\core\tienda\checkout_todo.html:37
+#, python-format
+msgid "No incluye %(negocios)s: no tiene compra en línea. Esos productos siguen en tu carrito."
+msgid_plural "No incluye %(negocios)s: no tienen compra en línea. Esos productos siguen en tu carrito."
+msgstr[0] "Doesn't include %(negocios)s: it doesn't offer online checkout. Those products stay in your cart."
+msgstr[1] "Doesn't include %(negocios)s: they don't offer online checkout. Those products stay in your cart."
+
+#: .\core\templates\core\tienda\datos_envio_campos.html:4
+msgid "Tus datos"
+msgstr "Your details"
+
+#: .\core\templates\core\tienda\datos_envio_campos.html:13
+msgid "Dirección de entrega"
+msgstr "Delivery address"
+
+#: .\core\templates\core\tienda\datos_envio_campos.html:21
+#, python-format
+msgid "<strong>Aviso de privacidad.</strong> Tu nombre, documento, contacto y dirección se comparten con el negocio vendedor solo para despachar y facturar este pedido. Conoce tus derechos en la <a href=\"%(url_privacidad)s\" target=\"_blank\" rel=\"noopener\">política de tratamiento de datos</a>."
+msgstr "<strong>Privacy notice.</strong> Your name, ID, contact details and address are shared with the selling business only to ship and invoice this order. Learn about your rights in the <a href=\"%(url_privacidad)s\" target=\"_blank\" rel=\"noopener\">data processing policy</a>."
 
 #: .\core\templates\core\tienda\disponibilidad.html:3 .\core\templates\core\tienda\tarjeta_producto.html:12
 msgid "Disponible"
@@ -631,7 +1000,7 @@ msgstr "Buy directly from businesses, with secure payment through Wompi."
 msgid "Ver tiendas"
 msgstr "View stores"
 
-#: .\core\templates\core\tienda\inicio.html:39
+#: .\core\templates\core\tienda\inicio.html:39 .\core\templates\core\tienda\pedido.html:141
 msgid "Pagar con Wompi"
 msgstr "Pay with Wompi"
 
@@ -662,21 +1031,17 @@ msgid_plural "%(total)s productos"
 msgstr[0] "%(total)s product"
 msgstr[1] "%(total)s products"
 
-#: .\core\templates\core\tienda\inicio.html:89
+#: .\core\templates\core\tienda\inicio.html:89 .\core\templates\core\tienda\pedido.html:198
 msgid "Productos"
 msgstr "Products"
 
-#: .\core\templates\core\tienda\inicio.html:92
+#: .\core\templates\core\tienda\inicio.html:92 .\core\templates\core\tienda\mis_pedidos.html:32
 msgid "Todos"
 msgstr "All"
 
 #: .\core\templates\core\tienda\inicio.html:104
 msgid "Ordenar por:"
 msgstr "Sort by:"
-
-#: .\core\templates\core\tienda\inicio.html:108
-msgid "Aplicar"
-msgstr "Apply"
 
 #: .\core\templates\core\tienda\inicio.html:111
 msgid "Filtros avanzados del catálogo"
@@ -1136,6 +1501,109 @@ msgstr ". For returns and right of withdrawal, see our"
 msgid "Política de devoluciones y reembolsos"
 msgstr "Returns and refunds policy"
 
+#: .\core\templates\core\tienda\mis_pedidos.html:4
+msgid "Mis pedidos · Intersoft"
+msgstr "My orders · Intersoft"
+
+#: .\core\templates\core\tienda\mis_pedidos.html:11
+msgid "Resumen de tus pedidos"
+msgstr "Summary of your orders"
+
+#: .\core\templates\core\tienda\mis_pedidos.html:13
+msgid "Total de pedidos"
+msgstr "Total orders"
+
+#: .\core\templates\core\tienda\mis_pedidos.html:21 .\core\templates\core\tienda\mis_pedidos.html:34
+msgid "Pagados"
+msgstr "Paid"
+
+#: .\core\templates\core\tienda\mis_pedidos.html:25 .\core\templates\core\tienda\mis_pedidos.html:36
+msgid "Entregados"
+msgstr "Delivered"
+
+#: .\core\templates\core\tienda\mis_pedidos.html:31
+msgid "Filtrar pedidos por estado"
+msgstr "Filter orders by status"
+
+#: .\core\templates\core\tienda\mis_pedidos.html:35 .\core\templates\core\tienda\pedido.html:47
+msgid "En camino"
+msgstr "On the way"
+
+#: .\core\templates\core\tienda\mis_pedidos.html:41
+msgid "Buscar por # pedido, tienda o ciudad"
+msgstr "Search by order #, store or city"
+
+#: .\core\templates\core\tienda\mis_pedidos.html:41
+msgid "Buscar en mis pedidos"
+msgstr "Search my orders"
+
+#: .\core\templates\core\tienda\mis_pedidos.html:47
+#, python-format
+msgid "Pedido %(numero)s en %(negocio)s"
+msgstr "Order %(numero)s at %(negocio)s"
+
+#: .\core\templates\core\tienda\mis_pedidos.html:52 .\core\templates\core\tienda\orden.html:31 .\core\templates\core\tienda\pedido.html:171
+#, python-format
+msgid "Pedido N.º %(numero)s"
+msgstr "Order No. %(numero)s"
+
+#: .\core\templates\core\tienda\mis_pedidos.html:56
+#, python-format
+msgid "Envío: %(estado)s"
+msgstr "Shipping: %(estado)s"
+
+#: .\core\templates\core\tienda\mis_pedidos.html:56 .\core\templates\core\tienda\pedido.html:38
+#, python-format
+msgid "Guía %(guia)s"
+msgstr "Tracking %(guia)s"
+
+#: .\core\templates\core\tienda\mis_pedidos.html:66
+msgid "Sin detalle registrado"
+msgstr "No details recorded"
+
+#: .\core\templates\core\tienda\mis_pedidos.html:69
+#, python-format
+msgid "(+%(total)s producto más)"
+msgid_plural "(+%(total)s productos más)"
+msgstr[0] "(+%(total)s more product)"
+msgstr[1] "(+%(total)s more products)"
+
+#: .\core\templates\core\tienda\mis_pedidos.html:76
+msgid "Entrega:"
+msgstr "Delivery:"
+
+#: .\core\templates\core\tienda\mis_pedidos.html:77 .\core\templates\core\tienda\pedido.html:214
+msgid "Transportadora:"
+msgstr "Carrier:"
+
+#: .\core\templates\core\tienda\mis_pedidos.html:84
+msgid "Ver detalle"
+msgstr "View details"
+
+#: .\core\templates\core\tienda\mis_pedidos.html:88 .\core\templates\core\tienda\pedido.html:160
+msgid "Volver a comprar"
+msgstr "Buy again"
+
+#: .\core\templates\core\tienda\mis_pedidos.html:96
+msgid "No encontramos pedidos con ese filtro"
+msgstr "We couldn't find orders with that filter"
+
+#: .\core\templates\core\tienda\mis_pedidos.html:96
+msgid "Aún no tienes pedidos"
+msgstr "You don't have any orders yet"
+
+#: .\core\templates\core\tienda\mis_pedidos.html:97
+msgid "Prueba limpiar los filtros para ver todo tu historial."
+msgstr "Try clearing the filters to see your whole history."
+
+#: .\core\templates\core\tienda\mis_pedidos.html:97
+msgid "Cuando compres algo, aquí podrás seguirlo."
+msgstr "When you buy something, you can track it here."
+
+#: .\core\templates\core\tienda\mis_pedidos.html:99
+msgid "Ver todos mis pedidos"
+msgstr "View all my orders"
+
 #: .\core\templates\core\tienda\negocio.html:32
 msgid "Visitar sitio web / red social"
 msgstr "Visit website / social network"
@@ -1143,6 +1611,75 @@ msgstr "Visit website / social network"
 #: .\core\templates\core\tienda\negocio.html:47
 msgid "Este negocio todavía no tiene productos publicados."
 msgstr "This business doesn't have published products yet."
+
+#: .\core\templates\core\tienda\orden.html:3
+msgid "Tu compra · Intersoft"
+msgstr "Your purchase · Intersoft"
+
+#: .\core\templates\core\tienda\orden.html:15
+msgid "¡Gracias por tu compra!"
+msgstr "Thanks for your purchase!"
+
+#: .\core\templates\core\tienda\orden.html:16
+#, python-format
+msgid "Pagaste a los %(total)s negocios. Cada uno preparará su envío."
+msgstr "You paid the %(total)s businesses. Each one will prepare its shipment."
+
+#: .\core\templates\core\tienda\orden.html:18 .\core\templates\core\tienda\orden.html:21
+#, python-format
+msgid "Tu compra en %(total)s negocios"
+msgstr "Your purchase from %(total)s businesses"
+
+#: .\core\templates\core\tienda\orden.html:19
+#, python-format
+msgid "Cada negocio cobra con su propia cuenta de Wompi. Te falta %(faltan)s pago."
+msgid_plural "Cada negocio cobra con su propia cuenta de Wompi. Te faltan %(faltan)s pagos."
+msgstr[0] "Each business charges with its own Wompi account. You have %(faltan)s payment left."
+msgstr[1] "Each business charges with its own Wompi account. You have %(faltan)s payments left."
+
+#: .\core\templates\core\tienda\orden.html:19
+#, python-format
+msgid "(%(listos)s ya listo)"
+msgid_plural "(%(listos)s ya listos)"
+msgstr[0] "(%(listos)s already done)"
+msgstr[1] "(%(listos)s already done)"
+
+#: .\core\templates\core\tienda\orden.html:22
+msgid "Revisa abajo el estado de cada pedido."
+msgstr "Check the status of each order below."
+
+#: .\core\templates\core\tienda\orden.html:27
+msgid "Pedidos de esta compra"
+msgstr "Orders in this purchase"
+
+#: .\core\templates\core\tienda\orden.html:42 .\core\templates\core\tienda\pedido.html:141
+msgid "Intentar de nuevo"
+msgstr "Try again"
+
+#: .\core\templates\core\tienda\orden.html:42
+msgid "Pagar"
+msgstr "Pay"
+
+#: .\core\templates\core\tienda\orden.html:51
+msgid "Total de la compra"
+msgstr "Purchase total"
+
+#: .\core\templates\core\tienda\orden.html:54
+#, python-format
+msgid "Tus productos están reservados hasta las %(hora)s."
+msgstr "Your products are reserved until %(hora)s."
+
+#: .\core\templates\core\tienda\orden.html:54
+msgid "Ya pagué, actualizar"
+msgstr "I already paid, refresh"
+
+#: .\core\templates\core\tienda\orden.html:59 .\core\templates\core\tienda\pedido.html:23 .\core\templates\core\tienda\pedido.html:81
+msgid "Ver mis pedidos"
+msgstr "View my orders"
+
+#: .\core\templates\core\tienda\orden.html:60 .\core\templates\core\tienda\pedido.html:22
+msgid "Seguir comprando"
+msgstr "Keep shopping"
 
 #: .\core\templates\core\tienda\paginacion.html:4
 msgid "Páginas"
@@ -1160,6 +1697,243 @@ msgstr "Page %(actual)s of %(total)s"
 #: .\core\templates\core\tienda\paginacion.html:10
 msgid "Siguiente"
 msgstr "Next"
+
+#: .\core\templates\core\tienda\pasos.html:2
+msgid "Pasos de la compra"
+msgstr "Checkout steps"
+
+#: .\core\templates\core\tienda\pasos.html:3
+msgid "Carrito"
+msgstr "Cart"
+
+#: .\core\templates\core\tienda\pasos.html:5
+msgid "Pago"
+msgstr "Payment"
+
+#: .\core\templates\core\tienda\pasos.html:6
+msgid "¡Listo!"
+msgstr "Done!"
+
+#: .\core\templates\core\tienda\pedido.html:3
+msgid "Tu pedido · Intersoft"
+msgstr "Your order · Intersoft"
+
+#: .\core\templates\core\tienda\pedido.html:19
+#, python-format
+msgid "¡Gracias por tu compra, %(nombre)s!"
+msgstr "Thanks for your purchase, %(nombre)s!"
+
+#: .\core\templates\core\tienda\pedido.html:20
+#, python-format
+msgid "Recibimos tu pago. %(negocio)s ya tiene tu pedido y preparará el envío."
+msgstr "We received your payment. %(negocio)s has your order and will prepare the shipment."
+
+#: .\core\templates\core\tienda\pedido.html:26
+msgid "Seguimiento de envío"
+msgstr "Shipment tracking"
+
+#: .\core\templates\core\tienda\pedido.html:28
+msgid "1. Confirmado"
+msgstr "1. Confirmed"
+
+#: .\core\templates\core\tienda\pedido.html:32
+msgid "2. Preparando"
+msgstr "2. Preparing"
+
+#: .\core\templates\core\tienda\pedido.html:33
+msgid "En alistamiento"
+msgstr "Being prepared"
+
+#: .\core\templates\core\tienda\pedido.html:33
+msgid "Listo"
+msgstr "Done"
+
+#: .\core\templates\core\tienda\pedido.html:36
+msgid "3. Enviado"
+msgstr "3. Shipped"
+
+#: .\core\templates\core\tienda\pedido.html:42
+msgid "Por despachar"
+msgstr "To ship"
+
+#: .\core\templates\core\tienda\pedido.html:46
+msgid "4. Entregado"
+msgstr "4. Delivered"
+
+#: .\core\templates\core\tienda\pedido.html:53
+#, python-format
+msgid "Rastrear envío en %(transportadora)s"
+msgstr "Track shipment on %(transportadora)s"
+
+#: .\core\templates\core\tienda\pedido.html:53 .\core\templates\core\tienda\pedido.html:219
+msgid "Rastrear envío"
+msgstr "Track shipment"
+
+#: .\core\templates\core\tienda\pedido.html:61
+msgid "Este pedido fue cancelado"
+msgstr "This order was cancelled"
+
+#: .\core\templates\core\tienda\pedido.html:62
+msgid "No se hizo ningún cobro y los productos volvieron a estar disponibles."
+msgstr "No charge was made and the products became available again."
+
+#: .\core\templates\core\tienda\pedido.html:69
+msgid "Estamos revisando tu pago"
+msgstr "We're reviewing your payment"
+
+#: .\core\templates\core\tienda\pedido.html:70
+msgid "Recibimos un pago que no pudimos asociar a este pedido. No te preocupes: lo revisaremos para devolverte el dinero. No hace falta que pagues de nuevo."
+msgstr "We received a payment we couldn't link to this order. Don't worry: we'll review it to refund your money. You don't need to pay again."
+
+#: .\core\templates\core\tienda\pedido.html:77
+msgid "Tu reembolso fue procesado"
+msgstr "Your refund was processed"
+
+#: .\core\templates\core\tienda\pedido.html:78
+#, python-format
+msgid "Devolvimos el dinero de este pedido (comprobante <strong>%(referencia)s</strong>)."
+msgstr "We refunded the money for this order (receipt <strong>%(referencia)s</strong>)."
+
+#: .\core\templates\core\tienda\pedido.html:78
+msgid "Devolvimos el dinero de este pedido."
+msgstr "We refunded the money for this order."
+
+#: .\core\templates\core\tienda\pedido.html:88
+msgid "Tu reserva venció"
+msgstr "Your reservation expired"
+
+#: .\core\templates\core\tienda\pedido.html:89
+msgid "Pasó el tiempo para pagar y los productos volvieron a estar disponibles."
+msgstr "The payment time ran out and the products became available again."
+
+#: .\core\templates\core\tienda\pedido.html:89
+msgid "Si aún los quieres, revisamos si siguen disponibles."
+msgstr "If you still want them, we'll check whether they're still available."
+
+#: .\core\templates\core\tienda\pedido.html:94 .\core\templates\core\tienda\pedido.html:113
+msgid "Renovar reserva"
+msgstr "Renew reservation"
+
+#: .\core\templates\core\tienda\pedido.html:101
+msgid "Este pedido usa el cobro anterior"
+msgstr "This order uses the previous billing"
+
+#: .\core\templates\core\tienda\pedido.html:102
+msgid "Si ya pagaste, esperamos la confirmación. Para una compra nueva, vuelve al catálogo y crea otro pedido."
+msgstr "If you already paid, we're waiting for confirmation. For a new purchase, go back to the catalog and create another order."
+
+#: .\core\templates\core\tienda\pedido.html:108
+msgid "Tu reserva está por vencer"
+msgstr "Your reservation is about to expire"
+
+#: .\core\templates\core\tienda\pedido.html:110
+msgid "Te quedan muy pocos minutos y no queremos que te quedes a mitad del pago. Renuévala y sigue con calma."
+msgstr "You have very few minutes left and we don't want you to get stuck mid-payment. Renew it and continue calmly."
+
+#: .\core\templates\core\tienda\pedido.html:116
+msgid "Ya usaste las renovaciones de este pedido. Cuando venza, puedes volver a hacer tu compra."
+msgstr "You already used the renewals for this order. When it expires, you can make your purchase again."
+
+#: .\core\templates\core\tienda\pedido.html:123
+msgid "Tu pago no se aprobó"
+msgstr "Your payment was not approved"
+
+#: .\core\templates\core\tienda\pedido.html:124
+msgid "No te preocupes: tu pedido sigue guardado. Puedes intentarlo otra vez con la misma tarjeta o con otro medio de pago."
+msgstr "Don't worry: your order is still saved. You can try again with the same card or another payment method."
+
+#: .\core\templates\core\tienda\pedido.html:127
+msgid "Estamos confirmando tu pago"
+msgstr "We're confirming your payment"
+
+#: .\core\templates\core\tienda\pedido.html:128
+msgid "Termina el pago en la pestaña de Wompi. Cuando lo hagas, esta página se actualiza sola."
+msgstr "Finish the payment in the Wompi tab. When you do, this page refreshes on its own."
+
+#: .\core\templates\core\tienda\pedido.html:133
+msgid "¡Ya casi! Solo falta el pago"
+msgstr "Almost there! Only the payment is left"
+
+#: .\core\templates\core\tienda\pedido.html:134
+#, python-format
+msgid "Tus productos están reservados hasta las %(hora)s. Se abrirá una pestaña con la página segura de Wompi."
+msgstr "Your products are reserved until %(hora)s. A tab will open with Wompi's secure page."
+
+#: .\core\templates\core\tienda\pedido.html:141
+msgid "Abrir Wompi otra vez"
+msgstr "Open Wompi again"
+
+#: .\core\templates\core\tienda\pedido.html:147
+msgid "Te esperamos aquí. Cuando Wompi confirme el pago verás el resultado."
+msgstr "We'll wait here. When Wompi confirms the payment you'll see the result."
+
+#: .\core\templates\core\tienda\pedido.html:148
+msgid "Ya pagué, actualizar esta página"
+msgstr "I already paid, refresh this page"
+
+#: .\core\templates\core\tienda\pedido.html:153
+#, python-format
+msgid "Este pedido es parte de una compra en %(total)s negocios. Ver toda la compra"
+msgstr "This order is part of a purchase from %(total)s businesses. View the whole purchase"
+
+#: .\core\templates\core\tienda\pedido.html:163
+msgid "¿Tienes alguna petición, queja, reclamo o sugerencia sobre este pedido?"
+msgstr "Do you have a petition, complaint, claim or suggestion about this order?"
+
+#: .\core\templates\core\tienda\pedido.html:164
+msgid "Radicar PQRS sobre este pedido"
+msgstr "File PQRS about this order"
+
+#: .\core\templates\core\tienda\pedido.html:183
+#, python-format
+msgid "%(cantidad)s unidad"
+msgid_plural "%(cantidad)s unidades"
+msgstr[0] "%(cantidad)s unit"
+msgstr[1] "%(cantidad)s units"
+
+#: .\core\templates\core\tienda\pedido.html:190
+msgid "Se enviará a"
+msgstr "It will be sent to"
+
+#: .\core\templates\core\tienda\pedido.html:201
+msgid "Descuento"
+msgstr "Discount"
+
+#: .\core\templates\core\tienda\pedido.html:211
+msgid "Estado del envío"
+msgstr "Shipping status"
+
+#: .\core\templates\core\tienda\pedido.html:215
+msgid "Guía:"
+msgstr "Tracking number:"
+
+#: .\core\templates\core\tienda\pedido.html:216
+msgid "Despachado:"
+msgstr "Shipped:"
+
+#: .\core\templates\core\tienda\pedido.html:217
+msgid "Entregado:"
+msgstr "Delivered:"
+
+#: .\core\templates\core\tienda\pedido.html:224
+msgid "Datos del vendedor"
+msgstr "Seller details"
+
+#: .\core\templates\core\tienda\pedido.html:228
+msgid "Dirección no registrada"
+msgstr "No address registered"
+
+#: .\core\templates\core\tienda\pedido.html:229
+msgid "Teléfono no registrado"
+msgstr "No phone registered"
+
+#: .\core\templates\core\tienda\pedido.html:233
+msgid "¿Seguro que quieres cancelar este pedido?"
+msgstr "Are you sure you want to cancel this order?"
+
+#: .\core\templates\core\tienda\pedido.html:235
+msgid "Cancelar pedido"
+msgstr "Cancel order"
 
 #: .\core\templates\core\tienda\producto.html:29
 #, python-format
@@ -1480,7 +2254,7 @@ msgstr "Don't use common words, repeated characters or sequences like 123456."
 msgid "Demasiadas solicitudes de recuperación de contraseña. Inténtalo de nuevo en 15 minutos."
 msgstr "Too many password recovery requests. Please try again in 15 minutes."
 
-#: .\core\views_compra.py:68
+#: .\core\views_compra.py:68 .\core\views_compra.py:223
 msgid "Compra en línea no disponible para este negocio."
 msgstr "Online purchase unavailable for this business."
 
@@ -1512,6 +2286,68 @@ msgstr "We adjusted %(nombre)s to the available units."
 #: .\core\views_compra.py:125
 msgid "Quitamos el producto de tu carrito."
 msgstr "We removed the product from your cart."
+
+#: .\core\views_compra.py:158
+msgid "Otra persona acaba de llevarse alguno de tus productos. Revisa tu carrito y seguimos."
+msgstr "Someone else just took one of your products. Check your cart and let's continue."
+
+#: .\core\views_compra.py:178
+msgid "No tienes productos que se puedan comprar en línea."
+msgstr "You don't have products that can be bought online."
+
+#: .\core\views_compra.py:230
+msgid "Ya no tienes productos de este negocio en tu carrito."
+msgstr "You no longer have products from this business in your cart."
+
+#: .\core\views_compra.py:464
+msgid "Cancelamos tu pedido. Aquí seguimos cuando quieras volver."
+msgstr "We cancelled your order. We're here whenever you want to come back."
+
+#: .\core\views_compra.py:481
+msgid "¡Listo! Renovamos tu reserva. Ya puedes pagar con calma."
+msgstr "Done! We renewed your reservation. You can now pay calmly."
+
+#: .\core\views_compra.py:507
+msgid "No puedes publicar opiniones sobre productos de tu propio negocio."
+msgstr "You can't post reviews about products from your own business."
+
+#: .\core\views_compra.py:514
+msgid "No puedes publicar opiniones en productos de tu propio negocio."
+msgstr "You can't post reviews on products from your own business."
+
+#: .\core\views_compra.py:525
+msgid "¡Gracias por tu opinión! Ayuda a otras personas a decidir."
+msgstr "Thanks for your review! It helps others decide."
+
+#: .\core\views_compra.py:542
+msgid "Eliminamos tu opinión."
+msgstr "We deleted your review."
+
+#: .\core\views_compra.py:573
+#, python-format
+msgid "Guardamos «%(nombre)s» en tus favoritos."
+msgstr "We saved “%(nombre)s” to your favorites."
+
+#: .\core\views_compra.py:576
+#, python-format
+msgid "Quitamos «%(nombre)s» de tus favoritos."
+msgstr "We removed “%(nombre)s” from your favorites."
+
+#: .\core\views_compra.py:607
+#, python-format
+msgid "Agregamos %(total)s producto de tu pedido #%(numero)s al carrito."
+msgid_plural "Agregamos %(total)s productos de tu pedido #%(numero)s al carrito."
+msgstr[0] "We added %(total)s product from your order #%(numero)s to the cart."
+msgstr[1] "We added %(total)s products from your order #%(numero)s to the cart."
+
+#: .\core\views_compra.py:612
+#, python-format
+msgid "(%(total)s sin disponibilidad actual)."
+msgstr "(%(total)s currently unavailable)."
+
+#: .\core\views_compra.py:615
+msgid "Ninguno de los productos de este pedido tiene stock disponible en este momento."
+msgstr "None of the products in this order have stock available right now."
 
 #: .\core\views_tienda.py:197
 msgid "Has registrado varios avisos en pocos minutos. Inténtalo de nuevo más tarde."
@@ -1811,6 +2647,27 @@ msgstr "Thank you. We saved your authorization."
 msgid "Radicamos tu solicitud %(radicado)s. Te responderemos por correo a más tardar el %(plazo)s."
 msgstr "We filed your request %(radicado)s. We'll reply by email no later than %(plazo)s."
 
+#: .\core\validadores.py
+#, python-format
+msgid "La contraseña debe tener entre %(minimo)s y %(maximo)s caracteres."
+msgstr "The password must be between %(minimo)s and %(maximo)s characters long."
+
+#: .\core\validadores.py
+#, python-format
+msgid "Tu contraseña debe tener entre %(minimo)s y %(maximo)s caracteres."
+msgstr "Your password must be between %(minimo)s and %(maximo)s characters long."
+
+#: .\core\templates\core\tienda\producto.html
+msgid "Contenido:"
+msgstr "Contents:"
+
+#: .\core\medidas.py
+#, python-format
+msgid "%(n)s unidad"
+msgid_plural "%(n)s unidades"
+msgstr[0] "%(n)s unit"
+msgstr[1] "%(n)s units"
+
 #, python-brace-format
 #~ msgid " (Factura #{numero})"
 #~ msgstr " (Invoice #{numero})"
@@ -1837,10 +2694,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #, python-format
 #~ msgid "%(cantidad)s reg."
 #~ msgstr "%(cantidad)s rec."
-
-#, python-format
-#~ msgid "%(cantidad)s unidad%(cantidad2)s"
-#~ msgstr "%(cantidad)s unit(s)"
 
 #, python-format
 #~ msgid "%(cobros_recientes)s registro%(cobros_recientes2)s"
@@ -2019,10 +2872,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgstr "%(ventas)s sale%(ventas2)s"
 
 #, python-format
-#~ msgid "(%(pagados)s ya listo%(pagados2)s)"
-#~ msgstr "(%(pagados)s already done)"
-
-#, python-format
 #~ msgid "(+%(lineas)s producto%(lineas2)s más)"
 #~ msgstr "(+%(lineas)s more product%(lineas2)s)"
 
@@ -2083,27 +2932,14 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "10 · Muy probable"
 #~ msgstr "10 · Extremely likely"
 
-#~ msgid "2. Preparando"
-#~ msgstr "2. Preparing"
-
 #~ msgid "2FA TOTP activado"
 #~ msgstr "2FA TOTP enabled"
-
-#~ msgid "3. Enviado"
-#~ msgstr "3. Shipped"
 
 #~ msgid "3. Seguridad de la información"
 #~ msgstr "3. Information security"
 
 #~ msgid "4. Derechos del titular (ARCO)"
 #~ msgstr "4. Data subject rights (ARCO)"
-
-#~ msgid "4. Entregado"
-#~ msgstr "4. Delivered"
-
-#, python-format
-#~ msgid ": no tiene%(sin_compra_en_linea)s compra en línea. Esos productos siguen en tu carrito."
-#~ msgstr ": %(sin_compra_en_linea)s no online checkout. Those products remain in your cart."
 
 #, python-brace-format
 #~ msgid "<b>CUDE Nota Crédito (Anulación):</b> {cude_nota_credito}<br/>"
@@ -2131,14 +2967,8 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "A tiempo"
 #~ msgstr "On time"
 
-#~ msgid "A tu reserva le quedan muy pocos minutos. Renuévala para pagar con calma."
-#~ msgstr "Your reservation has only a few minutes left. Renew it to pay without rushing."
-
 #~ msgid "ARR proyectado"
 #~ msgstr "Projected ARR"
-
-#~ msgid "Abastecimiento"
-#~ msgstr "Procurement"
 
 #~ msgid "Abierta"
 #~ msgstr "Open"
@@ -2164,9 +2994,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 
 #~ msgid "Abre tu caja"
 #~ msgstr "Open your register"
-
-#~ msgid "Abrir Wompi otra vez"
-#~ msgstr "Open Wompi again"
 
 #~ msgid "Abrir caja"
 #~ msgstr "Open register"
@@ -2378,9 +3205,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Anuncios globales para /panel/"
 #~ msgstr "Global announcements for /panel/"
 
-#~ msgid "Apartamento, torre, barrio o una referencia"
-#~ msgstr "Apartment, tower, neighborhood or a landmark"
-
 #~ msgid "Apertura"
 #~ msgstr "Opening"
 
@@ -2510,9 +3334,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Aún no se han agregado líneas a este documento."
 #~ msgstr "No lines have been added to this document yet."
 
-#~ msgid "Aún no tienes pedidos"
-#~ msgstr "You don't have any orders yet"
-
 #~ msgid "Aún no tienes productos activos. Créalos en"
 #~ msgstr "You don't have active products yet. Create them in"
 
@@ -2599,9 +3420,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Buscar en %(titulo)s…"
 #~ msgstr "Search in %(titulo)s…"
 
-#~ msgid "Buscar en mis pedidos"
-#~ msgstr "Search my orders"
-
 #~ msgid "Buscar módulo ERP"
 #~ msgstr "Search ERP module"
 
@@ -2613,9 +3431,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 
 #~ msgid "Buscar pedidos del marketplace"
 #~ msgstr "Search marketplace orders"
-
-#~ msgid "Buscar por # pedido, tienda o ciudad"
-#~ msgstr "Search by order #, store or city"
 
 #~ msgid "Buscar por nombre o código"
 #~ msgstr "Search by name or code"
@@ -2634,14 +3449,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 
 #~ msgid "Cada línea debe tener un valor mayor que cero en débito o en crédito, pero no en ambos."
 #~ msgstr "Each line must have a value greater than zero in either debit or credit, but not both."
-
-#, python-format
-#~ msgid "Cada negocio cobra con su propia cuenta de Wompi. Te falta%(por_pagar)s %(por_pagar2)s pago%(por_pagar3)s"
-#~ msgstr "Each business charges with its own Wompi account. You have%(por_pagar)s %(por_pagar2)s payment%(por_pagar3)s left"
-
-#, python-format
-#~ msgid "Cada negocio cobra con su propia cuenta: harás %(grupos)s pagos en Wompi, uno por negocio, y cada uno te envía su parte."
-#~ msgstr "Each business charges with its own account: you will make %(grupos)s payments in Wompi, one per business, and each one sends you its part."
 
 #~ msgid "Cada producto solo puede aparecer una vez. Suma las cantidades en una sola línea."
 #~ msgstr "Each product can only appear once. Add up the quantities in a single line."
@@ -2744,20 +3551,11 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Cancelada"
 #~ msgstr "Cancelled"
 
-#~ msgid "Cancelado"
-#~ msgstr "Cancelled"
-
-#~ msgid "Cancelamos tu pedido. Aquí seguimos cuando quieras volver."
-#~ msgstr "We cancelled your order. We're here whenever you want to come back."
-
 #~ msgid "Cancelar"
 #~ msgstr "Cancel"
 
 #~ msgid "Cancelar cita"
 #~ msgstr "Cancel appointment"
-
-#~ msgid "Cancelar pedido"
-#~ msgstr "Cancel order"
 
 #~ msgid "Cant"
 #~ msgstr "Qty"
@@ -2783,14 +3581,8 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Cargo o especialidad"
 #~ msgstr "Position or specialty"
 
-#~ msgid "Cargo pasarela (Wompi)"
-#~ msgstr "Gateway fee (Wompi)"
-
 #~ msgid "Cargo pasarela (lo paga el comprador)"
 #~ msgstr "Gateway fee (paid by the buyer)"
-
-#~ msgid "Carrito"
-#~ msgstr "Cart"
 
 #~ msgid "Cartera"
 #~ msgstr "Receivables"
@@ -2806,9 +3598,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 
 #~ msgid "Catálogo de servicios"
 #~ msgstr "Service catalog"
-
-#~ msgid "Celular"
-#~ msgstr "Mobile"
 
 #~ msgid "Cerrada"
 #~ msgstr "Closed"
@@ -2846,9 +3635,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 
 #~ msgid "Ciudad"
 #~ msgstr "City"
-
-#~ msgid "Ciudad o municipio"
-#~ msgstr "City or municipality"
 
 #~ msgid "Cliente"
 #~ msgstr "Customer"
@@ -2993,12 +3779,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Compra en el marketplace"
 #~ msgstr "Marketplace purchase"
 
-#~ msgid "Compra en línea no disponible. El negocio debe activar su pasarela."
-#~ msgstr "Online purchase unavailable. The business must enable its payment gateway."
-
-#~ msgid "Compra en línea no disponible. El negocio debe revisar sus llaves."
-#~ msgstr "Online purchase unavailable. The business must review its keys."
-
 #, python-brace-format
 #~ msgid "Compra {referencia} · {proveedor}"
 #~ msgstr "Purchase {referencia} · {proveedor}"
@@ -3084,12 +3864,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Confirmación de pago · Pedido #{numero} en {nombre}"
 #~ msgstr "Payment confirmation · Order #{numero} at {nombre}"
 
-#~ msgid "Confirmado"
-#~ msgstr "Confirmed"
-
-#~ msgid "Confirmando pago"
-#~ msgstr "Confirming payment"
-
 #~ msgid "Confirmar recepción"
 #~ msgstr "Confirm receipt"
 
@@ -3168,9 +3942,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #, python-brace-format
 #~ msgid "Conteo {bodega} ({creado_en:%d/%m/%Y})"
 #~ msgstr "Count {bodega} ({creado_en:%d/%m/%Y})"
-
-#~ msgid "Continuar al pago"
-#~ msgstr "Continue to payment"
 
 #~ msgid "Contraer menú"
 #~ msgstr "Collapse menu"
@@ -3261,9 +4032,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Créditos"
 #~ msgstr "Credits"
 
-#~ msgid "Cuando compres algo, aquí podrás seguirlo."
-#~ msgstr "When you buy something, you can track it here."
-
 #~ msgid "Cuenta contable"
 #~ msgstr "Ledger account"
 
@@ -3308,9 +4076,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Cupos totales de fundador"
 #~ msgstr "Total founder slots"
 
-#~ msgid "Cupón de descuento"
-#~ msgstr "Discount coupon"
-
 #, python-brace-format
 #~ msgid "Cupón {codigo} creado correctamente."
 #~ msgstr "Coupon {codigo} created successfully."
@@ -3325,17 +4090,8 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Cuéntanos brevemente sobre ti, tu rol o tu experiencia..."
 #~ msgstr "Briefly tell us about yourself, your role or your experience..."
 
-#~ msgid "Cuéntanos un poco más en tu comentario."
-#~ msgstr "Tell us a bit more in your comment."
-
 #~ msgid "Cámara"
 #~ msgstr "Camera"
-
-#~ msgid "Cédula de ciudadanía"
-#~ msgstr "Citizenship ID"
-
-#~ msgid "Cédula de extranjería"
-#~ msgstr "Foreigner ID"
 
 #~ msgid "Código"
 #~ msgstr "Code"
@@ -3357,12 +4113,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 
 #~ msgid "Datos de envío"
 #~ msgstr "Shipping details"
-
-#~ msgid "Datos de envío · Intersoft"
-#~ msgstr "Shipping details · Intersoft"
-
-#~ msgid "Datos del vendedor"
-#~ msgstr "Seller details"
 
 #~ msgid "Debes estar autenticado y pertenecer a una empresa activa."
 #~ msgstr "You must be signed in and belong to an active company."
@@ -3393,9 +4143,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 
 #~ msgid "Demasiadas peticiones. Por favor espera un momento antes de intentarlo de nuevo."
 #~ msgstr "Too many requests. Please wait a moment before trying again."
-
-#~ msgid "Departamento"
-#~ msgstr "State / department"
 
 #, python-brace-format
 #~ msgid "Desactivamos la bodega «{nombre}»."
@@ -3434,9 +4181,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Descripción pública del negocio"
 #~ msgstr "Public business description"
 
-#~ msgid "Descuento"
-#~ msgstr "Discount"
-
 #~ msgid "Desde"
 #~ msgstr "From"
 
@@ -3460,9 +4204,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Detalle del pago"
 #~ msgstr "Payment details"
 
-#~ msgid "Devolvimos el dinero de este pedido"
-#~ msgstr "We refunded the money for this order"
-
 #~ msgid "Dic"
 #~ msgstr "Dec"
 
@@ -3474,9 +4215,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 
 #~ msgid "Diferencia en efectivo"
 #~ msgstr "Cash difference"
-
-#~ msgid "Dirección no registrada"
-#~ msgstr "No address registered"
 
 #~ msgid "Directorio de comercios con acceso de soporte («Entrar como») y avisos globales para todo /panel/."
 #~ msgstr "Merchant directory with support access (“Sign in as”) and global notices for all of /panel/."
@@ -3660,9 +4398,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "El cliente no pertenece a esta empresa."
 #~ msgstr "The customer does not belong to this company."
 
-#~ msgid "El cliente no pertenece a este negocio."
-#~ msgstr "The customer does not belong to this business."
-
 #~ msgid "El cliente, profesional y servicio deben estar activos."
 #~ msgstr "The customer, professional and service must be active."
 
@@ -3701,9 +4436,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 
 #~ msgid "El efectivo recibido no alcanza para completar el pago."
 #~ msgstr "The cash received is not enough to complete the payment."
-
-#~ msgid "El empleado está inactivo."
-#~ msgstr "The employee is inactive."
 
 #~ msgid "El empleado ya tiene una liquidación aprobada que cruza este período."
 #~ msgstr "The employee already has an approved payroll that overlaps this period."
@@ -3765,9 +4497,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 
 #~ msgid "El pago no tiene un formato válido."
 #~ msgstr "The payment does not have a valid format."
-
-#~ msgid "El pedido no tiene un valor por cobrar."
-#~ msgstr "The order has no amount to charge."
 
 #, python-brace-format
 #~ msgid "El plan '{codigo}' no existe o no está activo."
@@ -3854,23 +4583,14 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Elegir %(nombre)s"
 #~ msgstr "Choose %(nombre)s"
 
-#~ msgid "Elige de 1 a 5 estrellas."
-#~ msgstr "Choose from 1 to 5 stars."
-
 #~ msgid "Elige el plan que mejor se adapta a tu negocio. Todos los negocios inician con 14 días de prueba gratis."
 #~ msgstr "Choose the plan that best fits your business. All businesses start with a 14-day free trial."
-
-#~ msgid "Elige tu departamento"
-#~ msgstr "Choose your state / department"
 
 #~ msgid "Elige un puntaje de 0 a 10"
 #~ msgstr "Choose a score from 0 to 10"
 
 #~ msgid "Elige una bodega distinta a la de origen."
 #~ msgstr "Choose a warehouse different from the origin."
-
-#~ msgid "Eliminamos tu opinión."
-#~ msgstr "We deleted your review."
 
 #~ msgid "Eliminar"
 #~ msgstr "Delete"
@@ -3917,9 +4637,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 
 #~ msgid "En alerta"
 #~ msgstr "On alert"
-
-#~ msgid "En camino"
-#~ msgstr "On the way"
 
 #~ msgid "En cartera"
 #~ msgstr "In receivables"
@@ -3974,15 +4691,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Entrega: {direccion}, {ciudad} ({departamento})"
 #~ msgstr "Delivery: {direccion}, {ciudad} ({departamento})"
 
-#~ msgid "Entregado"
-#~ msgstr "Delivered"
-
-#~ msgid "Entregados"
-#~ msgstr "Delivered"
-
-#~ msgid "Enviado"
-#~ msgstr "Shipped"
-
 #~ msgid "Enviar PDF"
 #~ msgstr "Send PDF"
 
@@ -4001,9 +4709,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Enviar respuesta"
 #~ msgstr "Send reply"
 
-#~ msgid "Envío"
-#~ msgstr "Shipping"
-
 #, python-brace-format
 #~ msgid "Envío en tránsito registrado ({cantidad} de «{nombre}»)."
 #~ msgstr "Shipment in transit recorded ({cantidad} of “{nombre}”)."
@@ -4021,10 +4726,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #, python-format
 #~ msgid "Envío: %(get_estado_envio_display)s"
 #~ msgstr "Shipping: %(get_estado_envio_display)s"
-
-#, python-format
-#~ msgid "Envíos: $ %(envio)s"
-#~ msgstr "Shipping: $ %(envio)s"
 
 #~ msgid "Equipo del negocio"
 #~ msgstr "Business team"
@@ -4149,14 +4850,8 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Estado de tareas periódicas"
 #~ msgstr "Periodic task status"
 
-#~ msgid "Estado del envío"
-#~ msgstr "Shipping status"
-
 #~ msgid "Estado del error actualizado."
 #~ msgstr "Error status updated."
-
-#~ msgid "Estado envío"
-#~ msgstr "Shipping status"
 
 #~ msgid "Estado pago"
 #~ msgstr "Payment status"
@@ -4167,17 +4862,11 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Estado:"
 #~ msgstr "Status:"
 
-#~ msgid "Estamos confirmando tu pago"
-#~ msgstr "We're confirming your payment"
-
 #~ msgid "Estamos confirmando tu pago con Wompi"
 #~ msgstr "We're confirming your payment with Wompi"
 
 #~ msgid "Estamos esperando la confirmación de Wompi."
 #~ msgstr "We're waiting for Wompi's confirmation."
-
-#~ msgid "Estamos revisando tu pago"
-#~ msgstr "We're reviewing your payment"
 
 #~ msgid "Este cobro se anuló"
 #~ msgstr "This charge was voided"
@@ -4185,38 +4874,14 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Este intento pertenece al sistema de cobro anterior; requiere conciliación manual."
 #~ msgstr "This attempt belongs to the previous billing system; it requires manual reconciliation."
 
-#~ msgid "Este pedido fue cancelado"
-#~ msgstr "This order was cancelled"
-
 #~ msgid "Este pedido no tiene una reserva activa."
 #~ msgstr "This order doesn't have an active reservation."
 
 #~ msgid "Este pedido recibió un pago en Wompi que no pudo completarse (por vencimiento sin stock, cancelación previa o diferencia de monto). Registra aquí el comprobante de devolución al comprador."
 #~ msgstr "This order received a Wompi payment that couldn't be completed (expired without stock, prior cancellation or amount mismatch). Record the refund receipt to the buyer here."
 
-#~ msgid "Este pedido usa el cobro anterior"
-#~ msgstr "This order uses the previous billing"
-
-#~ msgid "Este pedido usa el cobro anterior. Crea un pedido nuevo para pagar al negocio."
-#~ msgstr "This order uses the previous billing. Create a new order to pay the business."
-
-#~ msgid "Este pedido usa el cobro anterior. Crea un pedido nuevo."
-#~ msgstr "This order uses the previous billing. Create a new order."
-
-#~ msgid "Este pedido ya no se puede cancelar."
-#~ msgstr "This order can no longer be cancelled."
-
-#~ msgid "Este pedido ya no se puede pagar."
-#~ msgstr "This order can no longer be paid."
-
-#~ msgid "Este pedido ya no se puede renovar."
-#~ msgstr "This order can no longer be renewed."
-
 #~ msgid "Este perfil tiene autorización completa sobre todos los módulos actuales y futuros del negocio."
 #~ msgstr "This profile has full authorization over all current and future modules of the business."
-
-#~ msgid "Este producto aún no tiene movimientos."
-#~ msgstr "This product has no movements yet."
 
 #~ msgid "Este producto se agotó por ahora. ¡Vuelve pronto!"
 #~ msgstr "This product is sold out for now. Come back soon!"
@@ -4339,9 +5004,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Filtrar módulos por área"
 #~ msgstr "Filter modules by area"
 
-#~ msgid "Filtrar pedidos por estado"
-#~ msgstr "Filter orders by status"
-
 #~ msgid "Filtrar por estado"
 #~ msgstr "Filter by status"
 
@@ -4446,9 +5108,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Gracias por reportar el problema. Nuestro equipo lo revisará."
 #~ msgstr "Thanks for reporting the issue. Our team will review it."
 
-#~ msgid "Gratis"
-#~ msgstr "Free"
-
 #~ msgid "Gratis para siempre · Sin tarjeta"
 #~ msgstr "Free forever · No card"
 
@@ -4464,10 +5123,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 
 #~ msgid "Guardamos tus llaves cifradas. Ahora verifícalas con Wompi para empezar a cobrar."
 #~ msgstr "We saved your keys encrypted. Now verify them with Wompi to start charging."
-
-#, python-brace-format
-#~ msgid "Guardamos «{nombre}» en tus favoritos."
-#~ msgstr "We saved “{nombre}” to your favorites."
 
 #~ msgid "Guardar"
 #~ msgstr "Save"
@@ -4513,13 +5168,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 
 #~ msgid "Guía"
 #~ msgstr "Tracking number"
-
-#~ msgid "Guía:"
-#~ msgstr "Tracking number:"
-
-#, python-format
-#~ msgid "Guía: %(numero_guia)s"
-#~ msgstr "Tracking number: %(numero_guia)s"
 
 #~ msgid "Habilitado"
 #~ msgstr "Enabled"
@@ -4763,9 +5411,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Indica cómo pagó el cliente."
 #~ msgstr "Indicate how the customer paid."
 
-#~ msgid "Indicaciones de entrega (opcional)"
-#~ msgstr "Delivery instructions (optional)"
-
 #, python-brace-format
 #~ msgid "Indicaciones: {indicaciones}"
 #~ msgstr "Instructions: {indicaciones}"
@@ -4826,9 +5471,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 
 #~ msgid "Integrantes vinculados"
 #~ msgstr "Linked members"
-
-#~ msgid "Intentar de nuevo"
-#~ msgstr "Try again"
 
 #~ msgid "Intentos de pago de plan en proceso"
 #~ msgstr "Plan payment attempts in progress"
@@ -4896,9 +5538,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 
 #~ msgid "La cantidad debe ser mayor que cero."
 #~ msgstr "The quantity must be greater than zero."
-
-#~ msgid "La cantidad debe ser un número entero."
-#~ msgstr "The quantity must be a whole number."
 
 #~ msgid "La captura supera el máximo permitido de 5 MB."
 #~ msgstr "The screenshot exceeds the maximum allowed size of 5 MB."
@@ -5018,18 +5657,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 
 #~ msgid "Llevar factura a cartera"
 #~ msgstr "Move invoice to receivables"
-
-#~ msgid "Lo coordinas con el negocio"
-#~ msgstr "You arrange it with the business"
-
-#~ msgid "Lo necesitamos para tu factura."
-#~ msgstr "We need it for your invoice."
-
-#~ msgid "Lo sentimos, un producto de este pedido ya no está disponible."
-#~ msgstr "Sorry, a product in this order is no longer available."
-
-#~ msgid "Lo sentimos, ya no hay unidades suficientes para este pedido."
-#~ msgstr "Sorry, there are no longer enough units for this order."
 
 #~ msgid "Logo actual cargado"
 #~ msgstr "Current logo uploaded"
@@ -5181,9 +5808,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Mis favoritos · Intersoft"
 #~ msgstr "My favorites · Intersoft"
 
-#~ msgid "Mis pedidos · Intersoft"
-#~ msgstr "My orders · Intersoft"
-
 #~ msgid "Modo de prueba:"
 #~ msgstr "Test mode:"
 
@@ -5300,9 +5924,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Ninguna categoría coincide con «%(q)s»."
 #~ msgstr "No category matches “%(q)s”."
 
-#~ msgid "Ninguno de los productos de este pedido tiene stock disponible en este momento."
-#~ msgstr "None of the products in this order have stock available right now."
-
 #~ msgid "Ningún archivo seleccionado"
 #~ msgstr "No file selected"
 
@@ -5315,9 +5936,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 
 #~ msgid "No encontramos módulos que coincidan con tu búsqueda"
 #~ msgstr "We couldn't find modules matching your search"
-
-#~ msgid "No encontramos pedidos con ese filtro"
-#~ msgstr "We couldn't find orders with that filter"
 
 #~ msgid "No hace falta que pagues de nuevo. Nuestro equipo ya recibió una alerta y te contactará para activar tu plan o devolverte el dinero."
 #~ msgstr "You don't need to pay again. Our team has already been alerted and will contact you to activate your plan or refund your money."
@@ -5405,9 +6023,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "No pudimos conectarnos con Wompi. Intenta de nuevo en unos minutos."
 #~ msgstr "We couldn't connect to Wompi. Try again in a few minutes."
 
-#~ msgid "No pudimos confirmar tu pago con Wompi. Inténtalo de nuevo en un momento."
-#~ msgstr "We couldn't confirm your payment with Wompi. Try again in a moment."
-
 #~ msgid "No pudimos leer tus llaves. Revisa la clave de cifrado o vuelve a guardarlas."
 #~ msgstr "We couldn't read your keys. Check the encryption key or save them again."
 
@@ -5430,9 +6045,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 
 #~ msgid "No se encontraron negocios."
 #~ msgstr "No businesses found."
-
-#~ msgid "No se hizo ningún cobro y los productos volvieron a estar disponibles."
-#~ msgstr "No charge was made and the products became available again."
 
 #~ msgid "No se pudieron leer las llaves de este pago."
 #~ msgstr "The keys for this payment couldn't be read."
@@ -5461,9 +6073,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 
 #~ msgid "No se puede emitir ante la DIAN una factura anulada."
 #~ msgstr "A voided invoice cannot be issued to DIAN."
-
-#~ msgid "No te preocupes: tu pedido sigue guardado. Puedes intentarlo otra vez con la misma tarjeta o con otro medio de pago."
-#~ msgstr "Don't worry: your order is still saved. You can try again with the same card or another payment method."
 
 #~ msgid "No tiene permisos específicos asignados todavía."
 #~ msgstr "No specific permissions assigned yet."
@@ -5495,9 +6104,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "No tienes permiso para ver el equipo."
 #~ msgstr "You don't have permission to view the team."
 
-#~ msgid "No tienes productos que se puedan comprar en línea."
-#~ msgstr "You don't have products that can be bought online."
-
 #~ msgid "No tienes un rol interno asignado en la plataforma."
 #~ msgstr "You don't have an internal role assigned on the platform."
 
@@ -5509,9 +6115,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 
 #~ msgid "Nombre"
 #~ msgstr "Name"
-
-#~ msgid "Nombre completo"
-#~ msgstr "Full name"
 
 #~ msgid "Nombre de la categoría"
 #~ msgstr "Category name"
@@ -5602,9 +6205,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Nunca"
 #~ msgstr "Never"
 
-#~ msgid "Número de documento"
-#~ msgstr "Document number"
-
 #~ msgid "Número de guía"
 #~ msgstr "Tracking number"
 
@@ -5655,9 +6255,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Otorgar cortesía"
 #~ msgstr "Grant courtesy"
 
-#~ msgid "Otra persona acaba de llevarse alguno de tus productos. Revisa tu carrito y seguimos."
-#~ msgstr "Someone else just took one of your products. Check your cart and let's continue."
-
 #~ msgid "PAGOS_CLAVES_CIFRADO tiene una clave inválida. Genera una con Fernet.generate_key()."
 #~ msgstr "PAGOS_CLAVES_CIFRADO has an invalid key. Generate one with Fernet.generate_key()."
 
@@ -5695,15 +6292,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Pagadas"
 #~ msgstr "Paid"
 
-#~ msgid "Pagado"
-#~ msgstr "Paid"
-
-#~ msgid "Pagados"
-#~ msgstr "Paid"
-
-#~ msgid "Pagar"
-#~ msgstr "Pay"
-
 #, python-format
 #~ msgid "Pagar y activar %(nombre)s"
 #~ msgstr "Pay and activate %(nombre)s"
@@ -5715,21 +6303,11 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Pagas en Wompi. El plan se activa cuando se confirma el pago."
 #~ msgstr "You pay in Wompi. The plan is activated when the payment is confirmed."
 
-#~ msgid "Pagas en la página segura de Wompi. Nosotros nunca vemos tu tarjeta."
-#~ msgstr "You pay on Wompi's secure page. We never see your card."
-
-#, python-format
-#~ msgid "Pagaste a los %(pedidos)s negocios. Cada uno preparará su envío."
-#~ msgstr "You paid the %(pedidos)s businesses. Each one will prepare its shipment."
-
 #~ msgid "Paginación"
 #~ msgstr "Pagination"
 
 #~ msgid "Paginación de pedidos"
 #~ msgstr "Order pagination"
-
-#~ msgid "Pago"
-#~ msgstr "Payment"
 
 #, python-format
 #~ msgid "Pago de la factura %(numero)s"
@@ -5746,9 +6324,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #, python-format
 #~ msgid "Pago del plan · %(nombre)s · Intersoft"
 #~ msgstr "Plan payment · %(nombre)s · Intersoft"
-
-#~ msgid "Pago no aprobado"
-#~ msgstr "Payment not approved"
 
 #~ msgid "Pagos"
 #~ msgstr "Payments"
@@ -5772,9 +6347,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Pantalla"
 #~ msgstr "Screen"
 
-#~ msgid "Para avisarte cuando tu pedido vaya en camino."
-#~ msgstr "To let you know when your order is on the way."
-
 #~ msgid "Para cambiar la Principal, márcala en la bodega que la reemplaza."
 #~ msgstr "To change the Main warehouse, mark it on the warehouse that replaces it."
 
@@ -5784,18 +6356,9 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Parafiscales (Caja/SENA/ICBF)"
 #~ msgstr "Payroll levies (Caja/SENA/ICBF)"
 
-#~ msgid "Pasaporte"
-#~ msgstr "Passport"
-
 #, python-format
 #~ msgid "Pasarela: $ %(cargo_pasarela)s"
 #~ msgstr "Gateway: $ %(cargo_pasarela)s"
-
-#~ msgid "Pasos de la compra"
-#~ msgstr "Checkout steps"
-
-#~ msgid "Pasó el tiempo para pagar y los productos volvieron a estar disponibles."
-#~ msgstr "The payment time ran out and the products became available again."
 
 #~ msgid "Pausar cobros"
 #~ msgstr "Pause payments"
@@ -5818,14 +6381,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgstr "Order #{numero} · Total charged: $ {total}"
 
 #, python-format
-#~ msgid "Pedido %(numero)s en %(nombre)s"
-#~ msgstr "Order %(numero)s at %(nombre)s"
-
-#, python-format
-#~ msgid "Pedido N.º %(numero)s"
-#~ msgstr "Order No. %(numero)s"
-
-#, python-format
 #~ msgid "Pedido N.º %(numero)s · %(nombre)s"
 #~ msgstr "Order No. %(numero)s · %(nombre)s"
 
@@ -5839,9 +6394,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Pedidos Marketplace"
 #~ msgstr "Marketplace Orders"
 
-#~ msgid "Pedidos de esta compra"
-#~ msgstr "Orders in this purchase"
-
 #~ msgid "Pedidos del marketplace"
 #~ msgstr "Marketplace orders"
 
@@ -5854,14 +6406,8 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Pedidos web"
 #~ msgstr "Web orders"
 
-#~ msgid "Pendiente"
-#~ msgstr "Pending"
-
 #~ msgid "Pendiente de dispersión"
 #~ msgstr "Pending disbursement"
-
-#~ msgid "Pendiente de envío"
-#~ msgstr "Pending shipment"
 
 #~ msgid "Pendiente por registrar"
 #~ msgstr "Not registered yet"
@@ -5982,23 +6528,14 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Por cobrar"
 #~ msgstr "Receivable"
 
-#~ msgid "Por despachar"
-#~ msgstr "To ship"
-
 #~ msgid "Por medio de pago"
 #~ msgstr "By payment method"
-
-#~ msgid "Por pagar"
-#~ msgstr "Payable"
 
 #~ msgid "Por vencer"
 #~ msgstr "Expiring soon"
 
 #~ msgid "Porcentaje (%)"
 #~ msgstr "Percentage (%)"
-
-#~ msgid "Preparando"
-#~ msgstr "Preparing"
 
 #~ msgid "Prepáralo y actualiza el envío desde tu panel, en Pedidos web."
 #~ msgstr "Prepare it and update the shipping from your panel, in Web orders."
@@ -6082,9 +6619,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Prueba gratis (TRIAL)"
 #~ msgstr "Free trial (TRIAL)"
 
-#~ msgid "Prueba limpiar los filtros para ver todo tu historial."
-#~ msgstr "Try clearing the filters to see your whole history."
-
 #~ msgid "Prueba seleccionando \"Todos\" o limpiando el texto del buscador."
 #~ msgstr "Try selecting \"All\" or clearing the search text."
 
@@ -6142,10 +6676,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Queja"
 #~ msgstr "Complaint"
 
-#, python-brace-format
-#~ msgid "Quitamos «{nombre}» de tus favoritos."
-#~ msgstr "We removed “{nombre}” from your favorites."
-
 #~ msgid "Quitar foto actual"
 #~ msgstr "Remove current photo"
 
@@ -6166,9 +6696,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 
 #~ msgid "Radicar PQRS a Intersoft"
 #~ msgstr "File PQRS to Intersoft"
-
-#~ msgid "Radicar PQRS sobre este pedido"
-#~ msgstr "File PQRS about this order"
 
 #~ msgid "Radicar PQRS · Intersoft"
 #~ msgstr "File PQRS · Intersoft"
@@ -6205,13 +6732,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 
 #~ msgid "Recibimos tu pago y lo estamos revisando"
 #~ msgstr "We received your payment and are reviewing it"
-
-#, python-format
-#~ msgid "Recibimos tu pago. %(nombre)s ya tiene tu pedido y preparará el envío."
-#~ msgstr "We received your payment. %(nombre)s has your order and will prepare the shipment."
-
-#~ msgid "Recibimos un pago que no pudimos asociar a este pedido. No te preocupes: lo revisaremos para devolverte el dinero. No hace falta que pagues de nuevo."
-#~ msgstr "We received a payment we couldn't link to this order. Don't worry: we'll review it to refund your money. You don't need to pay again."
 
 #, python-format
 #~ msgid "Recibo %(numero)s · %(empresa_nombre)s"
@@ -6297,9 +6817,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Renovar %(nombre)s"
 #~ msgstr "Renew %(nombre)s"
 
-#~ msgid "Renovar reserva"
-#~ msgstr "Renew reservation"
-
 #~ msgid "Reponer"
 #~ msgstr "Restock"
 
@@ -6329,9 +6846,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 
 #~ msgid "Reportes operativos"
 #~ msgstr "Operational reports"
-
-#~ msgid "Requiere reembolso"
-#~ msgstr "Requires refund"
 
 #~ msgid "Requiere revisión"
 #~ msgstr "Needs review"
@@ -6364,9 +6878,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Resumen de la venta"
 #~ msgstr "Sale summary"
 
-#~ msgid "Resumen de tus pedidos"
-#~ msgstr "Summary of your orders"
-
 #~ msgid "Resumen financiero, control de despacho por bodega y gestión de reembolsos."
 #~ msgstr "Financial summary, shipping control by warehouse and refund management."
 
@@ -6382,9 +6893,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #, python-format
 #~ msgid "Reversión contable (%(referencia)s)"
 #~ msgstr "Accounting reversal (%(referencia)s)"
-
-#~ msgid "Revisa abajo el estado de cada pedido."
-#~ msgstr "Check the status of each order below."
 
 #~ msgid "Revisa existencias mínimas en catálogo."
 #~ msgstr "Check minimum stock levels in the catalog."
@@ -6477,9 +6985,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Se encontraron errores en el archivo:"
 #~ msgstr "Errors were found in the file:"
 
-#~ msgid "Se enviará a"
-#~ msgstr "It will be sent to"
-
 #, python-brace-format
 #~ msgid "Se importaron {creados} producto(s) correctamente."
 #~ msgstr "{creados} product(s) imported successfully."
@@ -6492,12 +6997,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 
 #~ msgid "Secreto de integridad"
 #~ msgstr "Integrity secret"
-
-#~ msgid "Seguimiento de envío"
-#~ msgstr "Shipment tracking"
-
-#~ msgid "Seguir comprando"
-#~ msgstr "Keep shopping"
 
 #~ msgid "Selecciona el cliente"
 #~ msgstr "Select the customer"
@@ -6520,9 +7019,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Servicios ofertados, tarifas, IVA y duración estimada."
 #~ msgstr "Services offered, rates, VAT and estimated duration."
 
-#~ msgid "Si aún los quieres, revisamos si siguen disponibles."
-#~ msgstr "If you still want them, we'll check whether they're still available."
-
 #~ msgid "Si cerraste Wompi sin pagar, no se hizo ningún cobro. Puedes volver a intentarlo desde Plan y suscripción."
 #~ msgstr "If you closed Wompi without paying, no charge was made. You can try again from Plan and subscription."
 
@@ -6540,9 +7036,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 
 #~ msgid "Si se omite al asignar un plan pago, se otorgan 30 días."
 #~ msgstr "If omitted when assigning a paid plan, 30 days are granted."
-
-#~ msgid "Si ya pagaste, esperamos la confirmación. Para una compra nueva, vuelve al catálogo y crea otro pedido."
-#~ msgstr "If you already paid, we're waiting for confirmation. For a new purchase, go back to the catalog and create another order."
 
 #~ msgid "Si ya pagaste, esta página se actualiza sola en unos segundos. Tu plan se activa en cuanto Wompi confirme."
 #~ msgstr "If you already paid, this page refreshes on its own in a few seconds. Your plan is activated as soon as Wompi confirms."
@@ -6579,9 +7072,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 
 #~ msgid "Sin descripción adicional."
 #~ msgstr "No additional description."
-
-#~ msgid "Sin detalle registrado"
-#~ msgstr "No details recorded"
 
 #~ msgid "Sin dirección registrada"
 #~ msgstr "No address registered"
@@ -6736,9 +7226,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Solo stock bajo"
 #~ msgstr "Low stock only"
 
-#~ msgid "Son solo unos datos. Todavía no se hace ningún cobro."
-#~ msgstr "It's just a few details. No charge is made yet."
-
 #~ msgid "Soporte"
 #~ msgstr "Support"
 
@@ -6828,20 +7315,8 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Tarjeta (datáfono)"
 #~ msgstr "Card (terminal)"
 
-#~ msgid "Te esperamos aquí. Cuando Wompi confirme el pago verás el resultado."
-#~ msgstr "We'll wait here. When Wompi confirms the payment you'll see the result."
-
-#~ msgid "Te quedan muy pocos minutos y no queremos que te quedes a mitad del pago. Renuévala y sigue con calma."
-#~ msgstr "You have very few minutes left and we don't want you to get stuck mid-payment. Renew it and continue calmly."
-
 #~ msgid "Teléfono de contacto"
 #~ msgstr "Contact phone"
-
-#~ msgid "Teléfono no registrado"
-#~ msgstr "No phone registered"
-
-#~ msgid "Termina el pago en la pestaña de Wompi. Cuando lo hagas, esta página se actualiza sola."
-#~ msgstr "Finish the payment in the Wompi tab. When you do, this page refreshes on its own."
 
 #~ msgid "Tesoreria"
 #~ msgstr "Treasury"
@@ -6871,9 +7346,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 
 #~ msgid "Tipo de cartera"
 #~ msgstr "Receivable type"
-
-#~ msgid "Tipo de documento"
-#~ msgstr "Document type"
 
 #~ msgid "Tipo de movimiento"
 #~ msgstr "Movement type"
@@ -6928,12 +7400,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Total cobrado al comprador"
 #~ msgstr "Total charged to the buyer"
 
-#~ msgid "Total de la compra"
-#~ msgstr "Purchase total"
-
-#~ msgid "Total de pedidos"
-#~ msgstr "Total orders"
-
 #~ msgid "Total deducciones empleado"
 #~ msgstr "Total employee deductions"
 
@@ -6948,13 +7414,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 
 #~ msgid "Transportadora"
 #~ msgstr "Carrier"
-
-#~ msgid "Transportadora:"
-#~ msgstr "Carrier:"
-
-#, python-format
-#~ msgid "Transportadora: %(transportadora)s"
-#~ msgstr "Carrier: %(transportadora)s"
 
 #, python-brace-format
 #~ msgid "Transportadora: {transportadora}"
@@ -6994,32 +7453,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Tu carrito · Intersoft"
 #~ msgstr "Your cart · Intersoft"
 
-#~ msgid "Tu compra"
-#~ msgstr "Your purchase"
-
-#, python-format
-#~ msgid "Tu compra en %(pedidos)s negocios"
-#~ msgstr "Your purchase from %(pedidos)s businesses"
-
-#~ msgid "Tu compra · Intersoft"
-#~ msgstr "Your purchase · Intersoft"
-
-#~ msgid "Tu pago no se aprobó"
-#~ msgstr "Your payment was not approved"
-
-#~ msgid "Tu pago sigue en proceso en Wompi. Espera el resultado antes de cancelar."
-#~ msgstr "Your payment is still processing in Wompi. Wait for the result before cancelling."
-
-#~ msgid "Tu pago ya fue aprobado, así que este pedido no se puede cancelar."
-#~ msgstr "Your payment was already approved, so this order can't be cancelled."
-
-#, python-format
-#~ msgid "Tu pedido en %(nombre)s"
-#~ msgstr "Your order at %(nombre)s"
-
-#~ msgid "Tu pedido · Intersoft"
-#~ msgstr "Your order · Intersoft"
-
 #~ msgid "Tu plan"
 #~ msgstr "Your plan"
 
@@ -7044,21 +7477,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Tu plan {nombre} vence en {dias_restantes} día{s__if_dias_restantes____1_else} · {nombre2}"
 #~ msgstr "Your {nombre} plan expires in {dias_restantes} day{s__if_dias_restantes____1_else} · {nombre2}"
 
-#~ msgid "Tu reembolso fue procesado"
-#~ msgstr "Your refund was processed"
-
-#~ msgid "Tu reserva está por vencer"
-#~ msgstr "Your reservation is about to expire"
-
-#~ msgid "Tu reserva sigue vigente, no hace falta renovarla."
-#~ msgstr "Your reservation is still valid, no need to renew it."
-
-#~ msgid "Tu reserva venció"
-#~ msgstr "Your reservation expired"
-
-#~ msgid "Tu reserva venció y liberamos los productos."
-#~ msgstr "Your reservation expired and we released the products."
-
 #~ msgid "Tu rol interno no tiene permiso para esta sección."
 #~ msgstr "Your internal role doesn't have permission for this section."
 
@@ -7082,17 +7500,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 
 #~ msgid "Tus compradores ven estos datos en tu tienda y en cada pedido. La ley exige dirección y teléfono visibles para publicar en el marketplace."
 #~ msgstr "Your buyers see these details in your store and in every order. The law requires a visible address and phone to publish on the marketplace."
-
-#~ msgid "Tus datos"
-#~ msgstr "Your details"
-
-#, python-format
-#~ msgid "Tus productos están reservados hasta las %(expira_en)s."
-#~ msgstr "Your products are reserved until %(expira_en)s."
-
-#, python-format
-#~ msgid "Tus productos están reservados hasta las %(expira_en)s. Se abrirá una pestaña con la página segura de Wompi."
-#~ msgstr "Your products are reserved until %(expira_en)s. A tab will open with Wompi's secure page."
 
 #~ msgid "Tus productos no se están mostrando en el marketplace: faltan la dirección de notificaciones y el teléfono de tu negocio."
 #~ msgstr "Your products aren't showing on the marketplace: your business's notification address and phone are missing."
@@ -7198,9 +7605,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Vencidas"
 #~ msgstr "Overdue"
 
-#~ msgid "Vencido"
-#~ msgstr "Expired"
-
 #~ msgid "Vencimientos próximos (7 días)"
 #~ msgstr "Upcoming due dates (7 days)"
 
@@ -7276,9 +7680,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Ver cuentas por cobrar y por pagar"
 #~ msgstr "View receivables and payables"
 
-#~ msgid "Ver detalle"
-#~ msgstr "View details"
-
 #~ msgid "Ver detalle →"
 #~ msgstr "View details →"
 
@@ -7299,9 +7700,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 
 #~ msgid "Ver miembros del equipo y roles"
 #~ msgstr "View team members and roles"
-
-#~ msgid "Ver mis pedidos"
-#~ msgstr "View my orders"
 
 #~ msgid "Ver movimientos →"
 #~ msgstr "View movements →"
@@ -7333,9 +7731,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 
 #~ msgid "Ver tienda pública"
 #~ msgstr "View public store"
-
-#~ msgid "Ver todos mis pedidos"
-#~ msgstr "View all my orders"
 
 #~ msgid "Ver y editar mi perfil"
 #~ msgstr "View and edit my profile"
@@ -7410,9 +7805,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Volver a bodegas"
 #~ msgstr "Back to warehouses"
 
-#~ msgid "Volver a comprar"
-#~ msgstr "Buy again"
-
 #~ msgid "Volver a facturas"
 #~ msgstr "Back to invoices"
 
@@ -7469,26 +7861,11 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "Ya existe una categoría con este nombre en tu empresa."
 #~ msgstr "A category with this name already exists in your company."
 
-#~ msgid "Ya no tienes productos de este negocio en tu carrito."
-#~ msgstr "You no longer have products from this business in your cart."
-
-#~ msgid "Ya pagué, actualizar"
-#~ msgstr "I already paid, refresh"
-
-#~ msgid "Ya pagué, actualizar esta página"
-#~ msgstr "I already paid, refresh this page"
-
-#~ msgid "Ya renovaste esta reserva las veces permitidas. Puedes hacer un pedido nuevo."
-#~ msgstr "You already renewed this reservation the allowed number of times. You can place a new order."
-
 #~ msgid "Ya respondiste la encuesta NPS en los últimos 90 días."
 #~ msgstr "You already answered the NPS survey in the last 90 days."
 
 #~ msgid "Ya tienes una caja abierta."
 #~ msgstr "You already have an open register."
-
-#~ msgid "Ya usaste las renovaciones de este pedido. Cuando venza, puedes volver a hacer tu compra."
-#~ msgstr "You already used the renewals for this order. When it expires, you can make your purchase again."
 
 #, python-brace-format
 #~ msgid "[{radicado}] Cambio de estado: {get_estado_display}"
@@ -8038,22 +8415,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "¡Gracias por calificar tu experiencia en Intersoft!"
 #~ msgstr "Thanks for rating your experience on Intersoft!"
 
-#~ msgid "¡Gracias por tu compra!"
-#~ msgstr "Thanks for your purchase!"
-
-#, python-format
-#~ msgid "¡Gracias por tu compra, %(primer_nombre)s!"
-#~ msgstr "Thanks for your purchase, %(primer_nombre)s!"
-
-#~ msgid "¡Gracias por tu opinión! Ayuda a otras personas a decidir."
-#~ msgstr "Thanks for your review! It helps others decide."
-
-#~ msgid "¡Listo!"
-#~ msgstr "Done!"
-
-#~ msgid "¡Listo! Renovamos tu reserva. Ya puedes pagar con calma."
-#~ msgstr "Done! We renewed your reservation. You can now pay calmly."
-
 #, python-brace-format
 #~ msgid "¡Listo! Tu empresa ahora está en el plan {nombre} ({get_ciclo_display})."
 #~ msgstr "Done! Your company is now on the {nombre} plan ({get_ciclo_display})."
@@ -8063,9 +8424,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 
 #~ msgid "¡Tienes un pedido pagado en Intersoft!"
 #~ msgstr "You have a paid order on Intersoft!"
-
-#~ msgid "¡Ya casi! Solo falta el pago"
-#~ msgstr "Almost there! Only the payment is left"
 
 #, python-brace-format
 #~ msgid "«{name}» pesa más de 5 MB."
@@ -8112,9 +8470,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "· cerrada %(cerrado_en)s"
 #~ msgstr "· closed %(cerrado_en)s"
 
-#~ msgid "¿A dónde te lo enviamos?"
-#~ msgstr "Where should we send it?"
-
 #~ msgid "¿Borrar tus llaves de Wompi? Dejarás de recibir pagos en línea hasta que las vuelvas a poner."
 #~ msgstr "Delete your Wompi keys? You'll stop receiving online payments until you add them again."
 
@@ -8136,9 +8491,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "¿Qué tanto recomendarías InterSoft a otro negocio?"
 #~ msgstr "How likely are you to recommend InterSoft to another business?"
 
-#~ msgid "¿Seguro que quieres cancelar este pedido?"
-#~ msgstr "Are you sure you want to cancel this order?"
-
 #~ msgid "¿Seguro que quieres eliminar esta categoría?"
 #~ msgstr "Are you sure you want to delete this category?"
 
@@ -8153,9 +8505,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 
 #~ msgid "¿Te resultó útil esta pantalla?"
 #~ msgstr "Was this screen helpful?"
-
-#~ msgid "¿Tienes alguna petición, queja, reclamo o sugerencia sobre este pedido?"
-#~ msgstr "Do you have a petition, complaint, claim or suggestion about this order?"
 
 #~ msgid "¿fue útil?"
 #~ msgstr "was it helpful?"
@@ -8196,10 +8545,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 #~ msgid "← Anterior"
 #~ msgstr "← Previous"
 
-#, python-format
-#~ msgid "← Este pedido es parte de una compra en %(v_count)s negocios. Ver toda la compra"
-#~ msgstr "← This order is part of a purchase from %(v_count)s businesses. View the whole purchase"
-
 #~ msgid "← Historial de cajas"
 #~ msgstr "← Register history"
 
@@ -8230,9 +8575,6 @@ msgstr "We filed your request %(radicado)s. We'll reply by email no later than %
 
 #~ msgid "← Volver a productos"
 #~ msgstr "← Back to products"
-
-#~ msgid "← Volver al carrito"
-#~ msgstr "← Back to cart"
 
 #~ msgid "← Volver al equipo"
 #~ msgstr "← Back to team"

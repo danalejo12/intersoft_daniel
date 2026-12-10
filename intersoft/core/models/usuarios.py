@@ -17,6 +17,9 @@ class Usuario(AbstractUser):
     IMPORTANTE: debe existir ANTES de la primera migración del proyecto."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    # `password` no se declara aquí: se hereda de AbstractBaseUser (CharField de 128) y guarda el HASH
+    # («pbkdf2_sha256$...», unos 90 caracteres), no la contraseña. Por eso la columna no se limita a 64: el límite de
+    # 8 a 64 caracteres de lo que escribe el usuario está en validadores.LIMITE_CONTRASENA (AUTH_PASSWORD_VALIDATORS).
     # Se redefinen para exigirlos (not null y not blank, también en la base de datos) y validar que sean
     # solo letras y espacios
     first_name = campo("nombre_persona", "nombres")  # reemplaza el 150 heredado de AbstractUser

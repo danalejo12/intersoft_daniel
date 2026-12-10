@@ -7,6 +7,7 @@ Decisiones de diseño:
    para que cambiar las capacidades de un plan no requiera redesplegar código.
 3. Un límite ilimitado se representa como null (None en Python), nunca con números mágicos.
 """
+import math
 from decimal import Decimal
 
 from django.core.validators import MaxValueValidator, MinValueValidator
@@ -110,6 +111,9 @@ class Suscripcion(ModeloBase):
     )
     inicia_en = models.DateTimeField("inicia en", default=timezone.now)
     vence_en = models.DateTimeField("vence en", null=True, blank=True, db_index=True)
+    # La hora más reciente que el servidor ha visto para esta suscripción. Solo avanza: si alguien atrasa el reloj
+    # del equipo, la vigencia se sigue midiendo desde esta hora y la prueba no se alarga (ver ahora_confiable).
+    reloj_visto = models.DateTimeField("última hora vista", null=True, blank=True, editable=False)
     es_fundador = models.BooleanField(
         "es empresa fundadora",
         default=False,
@@ -132,9 +136,35 @@ class Suscripcion(ModeloBase):
         """Devuelve una representación legible con empresa, plan y estado."""
         return f"{self.empresa} · {self.plan.nombre} ({self.estado})"
 
+    def ahora_confiable(self):
+        """La hora universal de internet (core.reloj): cambiar la fecha del equipo no la mueve.
+
+        Sin internet se usa la hora del equipo, pero nunca anterior a la última hora vista (reloj_visto), para que
+        atrasar el reloj no devuelva días."""
+        from core import reloj
+
+        ahora, confiable = reloj.ahora_externa()
+        if confiable or not self.reloj_visto:
+            return ahora
+        return max(ahora, self.reloj_visto)
+
+    def esta_vigente(self, ahora=None) -> bool:
+        """TRIAL o ACTIVA y sin pasar de vence_en. No espera a la tarea periódica que la pasa a Gratis."""
+        if self.estado not in (self.Estado.TRIAL, self.Estado.ACTIVA):
+            return False
+        ahora = ahora or self.ahora_confiable()
+        return self.vence_en is None or self.vence_en > ahora
+
+    def dias_restantes(self, ahora=None) -> int | None:
+        """Días que faltan para vence_en (redondeando hacia arriba), 0 si ya venció y None si no vence."""
+        if self.vence_en is None:
+            return None
+        segundos = (self.vence_en - (ahora or self.ahora_confiable())).total_seconds()
+        return math.ceil(segundos / 86400) if segundos > 0 else 0
+
     def puede(self, feature: str) -> bool:
         """Indica si la suscripción está vigente y su plan (o FeatureFlag del negocio) incluye la funcionalidad."""
-        if self.estado not in (self.Estado.TRIAL, self.Estado.ACTIVA):
+        if not self.esta_vigente():
             return False
         from django.db import OperationalError, ProgrammingError
         from plataforma.models import FeatureFlag

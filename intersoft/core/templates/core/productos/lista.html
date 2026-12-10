@@ -52,7 +52,7 @@
         <tr>
           <td>{% if producto.imagen %}<img class="miniatura" src="{{ producto.imagen.url }}" alt="" loading="lazy">{% else %}<span class="miniatura" aria-hidden="true">{{ producto.nombre|first|upper }}</span>{% endif %}</td>
           <td>{{ producto.codigo }}</td>
-          <td><a href="{% url 'productos_kardex' producto.pk %}">{{ producto.nombre }}</a></td>
+          <td><a href="{% url 'productos_kardex' producto.pk %}">{{ producto.nombre }}</a>{% if producto.presentacion %} <small class="ayuda">· {{ producto.presentacion }}</small>{% endif %}</td>
           <td>{{ producto.categoria.nombre|default:"—" }}</td>
           <td class="num">$ {{ producto.precio|floatformat:"0g" }}</td>
           <td class="num">

@@ -76,7 +76,8 @@ class RequiereFeature(BasePermission):
         empresa = obtener_empresa_de_request(request)
         if empresa is None:
             return False
-        suscripcion = getattr(empresa, "suscripcion", None) or crear_suscripcion_inicial(empresa)
+        # Siempre desde la base: revisa la vigencia aunque la empresa traiga la suscripción en caché
+        suscripcion = crear_suscripcion_inicial(empresa)
         return suscripcion.puede(self.feature)
 
 

@@ -6,6 +6,7 @@ from django.conf import settings
 from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
+from django.utils.translation import gettext
 
 from . import limites
 from . import bodegas, reservas
@@ -51,17 +52,17 @@ def evaluar_cupon(*, negocio, codigo, total_productos):
         return None, Decimal("0.00")
     cupon = CuponTienda.objects.filter(empresa=negocio, codigo=limpio).first()
     if cupon is None:
-        raise OperacionNoPermitida("El cupón ingresado no existe para este negocio.")
+        raise OperacionNoPermitida(gettext("El cupón ingresado no existe para este negocio."))
     try:
         cupon.validar_para(total_productos)
     except ValueError as error:
         raise OperacionNoPermitida(str(error)) from None
     descuento = cupon.calcular_descuento(total_productos)
     if total_productos - descuento < MINIMO_COBRABLE_WOMPI:
-        raise OperacionNoPermitida(
+        raise OperacionNoPermitida(gettext(
             "El descuento deja el pedido por debajo del mínimo cobrable en Wompi ($ 1.500). "
             "Agrega más productos o usa otro cupón."
-        )
+        ))
     return cupon, descuento
 
 
@@ -82,9 +83,9 @@ def crear_pedido(*, usuario, negocio, lineas, datos, codigo_cupon=""):
             expira_en__gt=timezone.now(),
         ).count()
         if pendientes_activos >= max_pendientes:
-            raise OperacionNoPermitida(
+            raise OperacionNoPermitida(gettext(
                 "Tienes varios pedidos pendientes de pago. Completa o cancela alguno antes de crear uno nuevo."
-            )
+            ))
 
     config = configuracion_activa(negocio.pk)
     # Productos primero y empresa después, el mismo orden de crear_factura, para evitar bloqueos cruzados
@@ -120,7 +121,7 @@ def crear_pedido(*, usuario, negocio, lineas, datos, codigo_cupon=""):
             .first()
         )
         if cupon_aplicado is None:
-            raise OperacionNoPermitida("El cupón ingresado no existe para este negocio.")
+            raise OperacionNoPermitida(gettext("El cupón ingresado no existe para este negocio."))
         try:
             cupon_aplicado.validar_para(total_productos)
         except ValueError as error:
@@ -136,13 +137,13 @@ def crear_pedido(*, usuario, negocio, lineas, datos, codigo_cupon=""):
     )
     antes_de_pasarela = (total_productos_neto + costo_envio).quantize(CENTAVOS)
     if cupon_aplicado is not None and antes_de_pasarela < MINIMO_COBRABLE_WOMPI:
-        raise OperacionNoPermitida(
+        raise OperacionNoPermitida(gettext(
             "El descuento deja el pedido por debajo del mínimo cobrable en Wompi ($ 1.500). "
             "Agrega más productos o usa otro cupón."
-        )
+        ))
     cargo = cargo_pasarela(antes_de_pasarela, config=config) if antes_de_pasarela > 0 else Decimal("0.00")
     total = (antes_de_pasarela + cargo).quantize(CENTAVOS)
-    limites.verificar_total(total, "El total del pedido")
+    limites.verificar_total(total, gettext("El total del pedido"))
     comision_porcentaje = Decimal("0.00")
     comision_valor = Decimal("0.00")
     # El cargo de la pasarela se lo queda Wompi, no el negocio
@@ -218,16 +219,16 @@ def cancelar_pedido(pedido):
     """Solo se cancela si Wompi confirma que ningún intento sigue vivo."""
     resultado = revisar_en_wompi(pedido)
     if resultado == ResultadoWompi.APROBADO:
-        raise OperacionNoPermitida("Tu pago ya fue aprobado, así que este pedido no se puede cancelar.")
+        raise OperacionNoPermitida(gettext("Tu pago ya fue aprobado, así que este pedido no se puede cancelar."))
     if resultado == ResultadoWompi.EN_PROCESO:
-        raise OperacionNoPermitida("Tu pago sigue en proceso en Wompi. Espera el resultado antes de cancelar.")
+        raise OperacionNoPermitida(gettext("Tu pago sigue en proceso en Wompi. Espera el resultado antes de cancelar."))
     if resultado == ResultadoWompi.SIN_RESPUESTA:
-        raise OperacionNoPermitida("No pudimos confirmar tu pago con Wompi. Inténtalo de nuevo en un momento.")
+        raise OperacionNoPermitida(gettext("No pudimos confirmar tu pago con Wompi. Inténtalo de nuevo en un momento."))
 
     with transaction.atomic():
         bloqueado = Pedido.objects.select_for_update().get(pk=pedido.pk)
         if bloqueado.estado != Estado.PENDIENTE:
-            raise OperacionNoPermitida("Este pedido ya no se puede cancelar.")
+            raise OperacionNoPermitida(gettext("Este pedido ya no se puede cancelar."))
         reservas.liberar_pedido(bloqueado, Estado.CANCELADO)
 
 
@@ -263,9 +264,9 @@ def renovar_reserva(pedido):
     """
     pedido = Pedido.objects.select_for_update().get(pk=pedido.pk)
     if not pedido.pago_directo:
-        raise OperacionNoPermitida("Este pedido usa el cobro anterior. Crea un pedido nuevo.")
+        raise OperacionNoPermitida(gettext("Este pedido usa el cobro anterior. Crea un pedido nuevo."))
     if pedido.renovaciones >= settings.PEDIDO_MAX_RENOVACIONES:
-        raise OperacionNoPermitida("Ya renovaste esta reserva las veces permitidas. Puedes hacer un pedido nuevo.")
+        raise OperacionNoPermitida(gettext("Ya renovaste esta reserva las veces permitidas. Puedes hacer un pedido nuevo."))
 
     if pedido.estado == Estado.VENCIDO:
         # El stock se había liberado: hay que volver a reservarlo con lo que haya hoy
@@ -273,14 +274,14 @@ def renovar_reserva(pedido):
             with transaction.atomic():
                 reservas.reservar_stock(pedido)
         except StockInsuficiente:
-            raise OperacionNoPermitida("Lo sentimos, ya no hay unidades suficientes para este pedido.") from None
+            raise OperacionNoPermitida(gettext("Lo sentimos, ya no hay unidades suficientes para este pedido.")) from None
     elif pedido.estado == Estado.PENDIENTE:
         if not pedido.necesita_renovar:
-            raise OperacionNoPermitida("Tu reserva sigue vigente, no hace falta renovarla.")
+            raise OperacionNoPermitida(gettext("Tu reserva sigue vigente, no hace falta renovarla."))
         if reservas.hay_productos_inactivos(pedido):
-            raise OperacionNoPermitida("Lo sentimos, un producto de este pedido ya no está disponible.")
+            raise OperacionNoPermitida(gettext("Lo sentimos, un producto de este pedido ya no está disponible."))
     else:
-        raise OperacionNoPermitida("Este pedido ya no se puede renovar.")
+        raise OperacionNoPermitida(gettext("Este pedido ya no se puede renovar."))
 
     pedido.estado = Estado.PENDIENTE
     pedido.expira_en = _nuevo_vencimiento()

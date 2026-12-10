@@ -4,13 +4,16 @@ import uuid
 from decimal import Decimal
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator, MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 from .. import limites
 from ..impuestos import calcular_iva
+from ..medidas import UnidadContenido, presentacion
 from ..tarifas import cargo_pasarela
 from ..campos import campo, longitud_minima
 from .base import ModeloBase, ModeloTenant
@@ -72,6 +75,15 @@ class Producto(ModeloTenant):
                                                               MaxValueValidator(limites.CANTIDAD_MAXIMA)])
     peso_gramos = models.PositiveIntegerField("Peso (gramos)", default=0,
                                               validators=[MaxValueValidator(limites.PESO_MAXIMO_GRAMOS)])
+    # Presentación que ve el comprador: 1 L, 500 g, 5 lb, 30 unidades. Opcional, pero van los dos o ninguno.
+    # Es distinta del peso: un litro de aceite pesa unos 920 g, y el envío se cobra por peso_gramos.
+    contenido_cantidad = models.DecimalField(
+        "contenido", max_digits=10, decimal_places=3, null=True, blank=True,
+        validators=[MinValueValidator(limites.CONTENIDO_MINIMO), MaxValueValidator(limites.CONTENIDO_MAXIMO)],
+    )
+    contenido_unidad = models.CharField(
+        "unidad de medida", max_length=3, choices=UnidadContenido.choices, blank=True, default="",
+    )
     activo = models.BooleanField(default=True)
     publicado = models.BooleanField(default=False)  # Cada negocio decide qué se ve en el marketplace.
     imagen = models.ImageField(
@@ -101,6 +113,12 @@ class Producto(ModeloTenant):
                 condition=Q(iva_porcentaje__gte=0) & Q(iva_porcentaje__lte=100),
                 name="ck_producto_iva_rango",
             ),
+            # La presentación lleva cantidad y unidad juntas, o ninguna de las dos
+            models.CheckConstraint(
+                condition=(Q(contenido_cantidad__isnull=True) & Q(contenido_unidad=""))
+                | (Q(contenido_cantidad__gt=0) & ~Q(contenido_unidad="")),
+                name="ck_producto_contenido_completo",
+            ),
         ]
         indexes = [
             models.Index(fields=["empresa", "nombre"], name="ix_producto_empresa_nombre"),
@@ -109,6 +127,23 @@ class Producto(ModeloTenant):
     def __str__(self):
         """Representación legible del producto con código y nombre."""
         return f"{self.codigo} · {self.nombre}"
+
+    def clean(self):
+        """La presentación va completa (cantidad y unidad) y las unidades se cuentan enteras."""
+        super().clean()
+        tiene_cantidad = self.contenido_cantidad is not None
+        if tiene_cantidad and not self.contenido_unidad:
+            raise ValidationError({"contenido_unidad": _("Elige la unidad de medida del contenido.")})
+        if self.contenido_unidad and not tiene_cantidad:
+            raise ValidationError({"contenido_cantidad": _("Escribe cuánto trae el producto.")})
+        if (self.contenido_unidad == UnidadContenido.UNIDAD and tiene_cantidad
+                and self.contenido_cantidad != self.contenido_cantidad.to_integral_value()):
+            raise ValidationError({"contenido_cantidad": _("Las unidades se cuentan enteras.")})
+
+    @property
+    def presentacion(self):
+        """Presentación para mostrar: «1 L», «500 g», «30 unidades». Vacía si el producto no la tiene."""
+        return presentacion(self.contenido_cantidad, self.contenido_unidad)
 
     @property
     def stock_bajo(self):
