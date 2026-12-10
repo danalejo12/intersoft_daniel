@@ -4,6 +4,7 @@
   margin: 0 auto;
   display: grid;
   gap: 18px;
+  min-width: 0;
 }
 
 .legal-nav {
@@ -31,7 +32,15 @@
   color: var(--sobre-primario);
 }
 
+:root[data-tema="oscuro"] .legal-nav a.activo {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  color: #ffffff;
+}
+
 .legal-documento {
+  min-width: 0;
+  max-width: 100%;
   background: var(--superficie);
   border: 1px solid var(--borde);
   border-radius: var(--radio-m, 16px);
@@ -81,11 +90,16 @@
 
 /* Datos del responsable que faltan por configurar (Ley 1581): se ven en rojo para no publicar la política incompleta */
 .legal-aviso-pendiente { background: rgba(239, 68, 68, .12); border-color: rgba(239, 68, 68, .5); }
-.legal-falta { color: var(--rojo-texto, #dc2626); font-weight: 600; }
+.legal-falta { color: var(--rojo-texto, #b91c1c); font-weight: 600; }
+:root[data-tema="oscuro"] .legal-falta { color: #f87171; }
 .legal-datos { list-style: none; padding-left: 0; }
+.legal-nav a:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
 
 /* «Mis datos personales» y la autorización */
 .datos-grid { display: grid; gap: 18px; }
 .datos-acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.tabla-desplazable { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 10px; }
+.tabla-desplazable:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
 .datos-tabla { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.tabla-desplazable .datos-tabla { min-width: 520px; }
 .datos-tabla th, .datos-tabla td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--borde); vertical-align: top; }

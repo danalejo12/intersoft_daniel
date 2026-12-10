@@ -1,5 +1,5 @@
 [run]
-source = core,suscripciones,plataforma,pqrs,soporte
+source = core,suscripciones,plataforma,pqrs,soporte,datos_personales
 omit =
     */migrations/*
     */tests*.py

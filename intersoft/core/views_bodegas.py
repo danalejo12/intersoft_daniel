@@ -8,7 +8,7 @@ from . import bodegas
 from .forms import BodegaForm, TrasladoForm
 from .importaciones import importar_productos_excel
 from .mixins import PermisoRequeridoMixin
-from .models import Bodega, Producto, TrasladoBodega
+from .models import Bodega, Existencia, Producto, TrasladoBodega
 from .services import StockInsuficiente
 
 
@@ -100,10 +100,14 @@ class TrasladoView(PermisoRequeridoMixin, View):
 
     def mostrar(self, producto, form):
         """Muestra el formulario de traslado con las existencias del producto en cada bodega activa."""
-        activas = Bodega.objects.de_empresa(self.request.empresa).filter(activa=True)
+        activas = list(Bodega.objects.de_empresa(self.request.empresa).filter(activa=True))
+        # Consulta en bloque para evitar N+1 cuando hay varias bodegas activas
+        por_bodega = dict(
+            Existencia.objects.filter(producto=producto, bodega__in=activas).values_list("bodega_id", "cantidad")
+        )
         return render(self.request, "core/bodegas/traslado.html", {
             "producto": producto, "form": form,
-            "existencias": [(b, bodegas.existencia(producto, b)) for b in activas],
+            "existencias": [(b, por_bodega.get(b.pk, 0)) for b in activas],
         })
 
     def get(self, request, pk):

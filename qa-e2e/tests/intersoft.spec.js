@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const { test, expect } = require('@playwright/test');
 const AxeBuilder = require('@axe-core/playwright').default;
 
@@ -5,6 +6,40 @@ const BASE = 'http://127.0.0.1:8000';
 const EMAIL_PANEL = process.env.INTERSOFT_EMAIL || '';
 const PASSWORD_PANEL = process.env.INTERSOFT_PASSWORD || '';
 const CORREO_RECORDATORIO = process.env.INTERSOFT_REMINDER_EMAIL || '';
+const EMAIL_ADMIN = process.env.INTERSOFT_ADMIN_EMAIL || EMAIL_PANEL;
+const PASSWORD_ADMIN = process.env.INTERSOFT_ADMIN_PASSWORD || PASSWORD_PANEL;
+const TOTP_SECRET_ADMIN = (process.env.INTERSOFT_ADMIN_TOTP_SECRET || '').trim();
+
+const ALFABETO_BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+
+function decodificarBase32(secreto) {
+  const limpio = (secreto || '').toUpperCase().replace(/[^A-Z2-7]/g, '');
+  let bits = '';
+  for (const ch of limpio) {
+    const idx = ALFABETO_BASE32.indexOf(ch);
+    if (idx !== -1) bits += idx.toString(2).padStart(5, '0');
+  }
+  const bytes = [];
+  for (let i = 0; i + 8 <= bits.length; i += 8) {
+    bytes.push(parseInt(bits.slice(i, i + 8), 2));
+  }
+  return Buffer.from(bytes);
+}
+
+function generarCodigoTotp(secreto, paso = 30) {
+  const clave = decodificarBase32(secreto);
+  const contador = Math.floor(Date.now() / 1000 / paso);
+  const msg = Buffer.alloc(8);
+  msg.writeBigUInt64BE(BigInt(contador));
+  const digest = crypto.createHmac('sha1', clave).update(msg).digest();
+  const offset = digest[digest.length - 1] & 0x0f;
+  const bin =
+    ((digest[offset] & 0x7f) << 24) |
+    ((digest[offset + 1] & 0xff) << 16) |
+    ((digest[offset + 2] & 0xff) << 8) |
+    (digest[offset + 3] & 0xff);
+  return String(bin % 1_000_000).padStart(6, '0');
+}
 
 function capturarErrores(page) {
   const errores = [];
@@ -44,14 +79,80 @@ async function auditarAccesibilidad(page, ruta, tema) {
   expect(criticas, `Fallos WCAG AA en ${ruta} (${tema})`).toEqual([]);
 }
 
-async function iniciarSesionPanel(page) {
+async function verificarSinDesbordamientoHorizontal(page, ruta, tema) {
+  const medidas = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  }));
+  expect(
+    medidas.scrollWidth,
+    `Desbordamiento horizontal en ${ruta} (${tema}): scrollWidth=${medidas.scrollWidth} > innerWidth=${medidas.innerWidth}`
+  ).toBeLessThanOrEqual(medidas.innerWidth + 2);
+}
+
+test.beforeEach(async ({ context }) => {
+  await context.route('https://fonts.googleapis.com/**', (route) =>
+    route.fulfill({ status: 200, contentType: 'text/css', body: '' })
+  );
+  await context.route('https://fonts.gstatic.com/**', (route) =>
+    route.fulfill({ status: 204, body: '' })
+  );
+});
+
+async function iniciarSesionConCredenciales(page, email, password) {
   await page.goto(`${BASE}/login/`, { waitUntil: 'domcontentloaded' });
-  await page.fill('#id_username', EMAIL_PANEL);
-  await page.fill('#id_password', PASSWORD_PANEL);
+  await page.fill('#id_username', email);
+  await page.fill('#id_password', password);
   await Promise.all([
-    page.waitForURL((url) => !url.pathname.startsWith('/login/')),
+    page.waitForURL((url) => !url.pathname.startsWith('/login/'), { waitUntil: 'domcontentloaded' }),
     page.getByRole('button', { name: 'Ingresar' }).click(),
   ]);
+}
+
+async function iniciarSesionPanel(page) {
+  await iniciarSesionConCredenciales(page, EMAIL_PANEL, PASSWORD_PANEL);
+}
+
+async function autenticarPlataforma(page) {
+  await iniciarSesionConCredenciales(page, EMAIL_ADMIN, PASSWORD_ADMIN);
+  const resp = await page.goto(`${BASE}/plataforma/`, { waitUntil: 'domcontentloaded' });
+  if (resp && resp.status() === 403) {
+    return { permitido: false, motivo: 'Usuario sin rol interno de /plataforma/' };
+  }
+
+  if (new URL(page.url()).pathname.startsWith('/plataforma/2fa')) {
+    for (const tema of ['claro', 'oscuro']) {
+      await auditarAccesibilidad(page, '/plataforma/2fa/', tema);
+    }
+
+    let secreto = TOTP_SECRET_ADMIN;
+    if (!secreto) {
+      const secretoDom = page.locator('code.totp-secreto').first();
+      if (await secretoDom.count()) {
+        secreto = (await secretoDom.textContent() || '').trim();
+      }
+    }
+
+    if (!secreto) {
+      return { permitido: true, totpCompletado: false };
+    }
+
+    const codigo = generarCodigoTotp(secreto);
+    await page.fill('#id_codigo', codigo);
+    await page.locator('form.formulario button[type="submit"]').click();
+    await page.waitForLoadState('domcontentloaded');
+
+    const linkEntrar = page.getByRole('link', { name: /Ya los guardé, entrar a la consola/i });
+    if (await linkEntrar.count()) {
+      await Promise.all([
+        page.waitForURL(/\/plataforma\/$/),
+        linkEntrar.click(),
+      ]);
+    }
+  }
+
+  await expect(page).toHaveURL(/\/plataforma\/(?!2fa)/);
+  return { permitido: true, totpCompletado: true };
 }
 
 async function obtenerCsrfToken(page) {
@@ -333,6 +434,255 @@ test.describe('Panel autenticado y flujos completos E2E', () => {
     page.once('dialog', (dialog) => dialog.accept());
     await page.getByRole('button', { name: 'Cancelar pedido' }).click();
     await expect(page.locator('h1')).toContainText('Este pedido fue cancelado');
+
+    expect(errores).toEqual([]);
+  });
+
+  test('PQRS comprador (/pqrs/) y panel (/panel/pqrs/): radicar, conversación, calificación y accesibilidad claro/oscuro', async ({ page }) => {
+    test.setTimeout(90_000);
+    const errores = capturarErrores(page);
+    await iniciarSesionPanel(page);
+
+    for (const ruta of ['/pqrs/', '/pqrs/nueva/']) {
+      for (const tema of ['claro', 'oscuro']) {
+        await auditarAccesibilidad(page, ruta, tema);
+      }
+    }
+
+    await page.selectOption('#id_tipo', 'peticion');
+    const primeraEmpresa = await page
+      .locator('#id_empresa option')
+      .evaluateAll((opts) => opts.find((o) => o.value)?.value || '');
+    expect(primeraEmpresa, 'Debe existir al menos un negocio activo para PQRS').toBeTruthy();
+    await page.selectOption('#id_empresa', primeraEmpresa);
+    await page.fill('#id_asunto', 'Prueba E2E PQRS');
+    await page.fill(
+      '#id_descripcion',
+      'Solicitud automática E2E para validar radicado, hilo de conversación y encuesta.'
+    );
+
+    await Promise.all([
+      page.waitForURL(/\/pqrs\/[0-9a-f-]+\//i),
+      page.getByRole('button', { name: 'Radicar PQRS' }).click(),
+    ]);
+
+    const rutaDetallePqrs = new URL(page.url()).pathname;
+    await expect(page.locator('h1')).toContainText(/PQRS-/);
+    for (const tema of ['claro', 'oscuro']) {
+      await auditarAccesibilidad(page, rutaDetallePqrs, tema);
+    }
+
+    const textoMensaje = 'Mensaje de seguimiento E2E para verificar hilo de conversación.';
+    await page.locator('textarea[name="texto"]').fill(textoMensaje);
+    await Promise.all([
+      page.waitForLoadState('domcontentloaded'),
+      page.getByRole('button', { name: 'Enviar mensaje' }).click(),
+    ]);
+    await expect(page.locator('main')).toContainText(textoMensaje);
+
+    await page.selectOption('select[name="calificacion"]', '5');
+    await page.fill('input[name="comentario_satisfaccion"]', 'Atención verificada en E2E');
+    await Promise.all([
+      page.waitForLoadState('domcontentloaded'),
+      page.getByRole('button', { name: 'Calificar y cerrar PQRS' }).click(),
+    ]);
+    await expect(page.locator('main')).toContainText('5 / 5');
+
+    for (const ruta of ['/panel/pqrs/', '/panel/pqrs/nueva/']) {
+      for (const tema of ['claro', 'oscuro']) {
+        await auditarAccesibilidad(page, ruta, tema);
+      }
+    }
+
+    expect(errores).toEqual([]);
+  });
+
+  test('ERP Compras y Bodegas: tablero ERP, listado, CSV, formularios, traslados y accesibilidad claro/oscuro', async ({ page }) => {
+    test.setTimeout(90_000);
+    const errores = capturarErrores(page);
+    await iniciarSesionPanel(page);
+
+    for (const tema of ['claro', 'oscuro']) {
+      await auditarAccesibilidad(page, '/panel/erp/', tema);
+    }
+
+    const buscadorErp = page.locator('#erp-buscar-modulos');
+    if (await buscadorErp.count()) {
+      await buscadorErp.fill('Compras');
+      await expect(page.locator('#erp-grid a[href="/panel/erp/compras/"]')).toBeVisible();
+      await buscadorErp.fill('');
+    }
+
+    for (const ruta of ['/panel/erp/compras/', '/panel/erp/compras/nuevo/']) {
+      for (const tema of ['claro', 'oscuro']) {
+        await auditarAccesibilidad(page, ruta, tema);
+      }
+    }
+
+    const respCsv = await page.request.get(`${BASE}/panel/erp/compras/?exportar=csv`);
+    expect(respCsv.status()).toBe(200);
+    expect(respCsv.headers()['content-type']).toContain('text/csv');
+
+    await page.goto(`${BASE}/panel/erp/compras/`, { waitUntil: 'domcontentloaded' });
+    const linkDetalleCompra = page.locator('main table a[href*="/panel/erp/compras/"]').first();
+    if (await linkDetalleCompra.count()) {
+      const rutaDetalleCompra = new URL(await linkDetalleCompra.getAttribute('href'), BASE).pathname;
+      for (const tema of ['claro', 'oscuro']) {
+        await auditarAccesibilidad(page, rutaDetalleCompra, tema);
+      }
+    }
+
+    for (const ruta of ['/panel/bodegas/', '/panel/bodegas/traslados/']) {
+      for (const tema of ['claro', 'oscuro']) {
+        await auditarAccesibilidad(page, ruta, tema);
+      }
+    }
+
+    await page.goto(`${BASE}/panel/bodegas/`, { waitUntil: 'domcontentloaded' });
+    const linkEditarBodega = page.locator('main table a:has-text("Editar")').first();
+    if (await linkEditarBodega.count()) {
+      const rutaEditarBodega = new URL(await linkEditarBodega.getAttribute('href'), BASE).pathname;
+      for (const tema of ['claro', 'oscuro']) {
+        await auditarAccesibilidad(page, rutaEditarBodega, tema);
+      }
+    }
+
+    expect(errores).toEqual([]);
+  });
+
+  test('ERP Nómina y Agenda (Citas): cálculo 8% de ley, listados, CSV, formularios y accesibilidad claro/oscuro', async ({ page }) => {
+    test.setTimeout(90_000);
+    const errores = capturarErrores(page);
+    await iniciarSesionPanel(page);
+
+    for (const ruta of ['/panel/erp/empleados/', '/panel/erp/nomina/', '/panel/erp/nomina/nuevo/']) {
+      for (const tema of ['claro', 'oscuro']) {
+        await auditarAccesibilidad(page, ruta, tema);
+      }
+    }
+
+    await page.goto(`${BASE}/panel/erp/nomina/nuevo/`, { waitUntil: 'domcontentloaded' });
+    await page.fill('#id_base', '2000000');
+    await page.fill('#id_adicionales', '500000');
+    await page.locator('[data-calcular-deducciones]').click();
+    await expect(page.locator('#id_deducciones')).toHaveValue(/^200000(\.00)?$/);
+
+    for (const ruta of ['/panel/erp/servicios/', '/panel/erp/agenda/', '/panel/erp/agenda/nuevo/']) {
+      for (const tema of ['claro', 'oscuro']) {
+        await auditarAccesibilidad(page, ruta, tema);
+      }
+    }
+
+    for (const modulo of ['nomina', 'agenda']) {
+      const respCsv = await page.request.get(`${BASE}/panel/erp/${modulo}/?exportar=csv`);
+      expect(respCsv.status()).toBe(200);
+      expect(respCsv.headers()['content-type']).toContain('text/csv');
+    }
+
+    expect(errores).toEqual([]);
+  });
+
+  test('Responsive móvil (390×844) panel: Dashboard, Productos, ERP, Bodegas y PQRS (claro/oscuro sin overflow)', async ({ page }) => {
+    test.setTimeout(150_000);
+    const errores = capturarErrores(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await iniciarSesionPanel(page);
+
+    const rutas = [
+      '/panel/',
+      '/panel/productos/',
+      '/panel/erp/',
+      '/panel/erp/compras/',
+      '/panel/erp/nomina/',
+      '/panel/erp/agenda/',
+      '/panel/erp/reportes/',
+      '/panel/bodegas/',
+      '/panel/pqrs/',
+      '/soporte/ideas/',
+      '/soporte/reportar/',
+      '/pqrs/',
+      '/pqrs/nueva/',
+      '/mis-datos/',
+    ];
+
+    for (const ruta of rutas) {
+      for (const tema of ['claro', 'oscuro']) {
+        await auditarAccesibilidad(page, ruta, tema);
+        await verificarSinDesbordamientoHorizontal(page, ruta, tema);
+      }
+    }
+
+    expect(errores).toEqual([]);
+  });
+});
+
+test('Responsive móvil (390×844) público: Marketplace, Login y Carrito (claro/oscuro sin overflow)', async ({ page }) => {
+  const errores = capturarErrores(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  for (const ruta of ['/', '/login/', '/carrito/', '/privacidad/']) {
+    for (const tema of ['claro', 'oscuro']) {
+      await auditarAccesibilidad(page, ruta, tema);
+      await verificarSinDesbordamientoHorizontal(page, ruta, tema);
+    }
+  }
+
+  expect(errores).toEqual([]);
+});
+
+test.describe('Consola interna /plataforma/', () => {
+  test.skip(
+    !EMAIL_ADMIN || !PASSWORD_ADMIN,
+    'Define credenciales de plataforma o panel para auditar /plataforma/.'
+  );
+
+  test('Consola /plataforma/: 2FA TOTP, secciones administrativas, responsive móvil (390×844) y accesibilidad claro/oscuro', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errores = capturarErrores(page);
+    const auth = await autenticarPlataforma(page);
+    if (!auth.permitido) {
+      test.skip(true, auth.motivo);
+    }
+    if (!auth.totpCompletado) {
+      console.log('TOTP ya activo: define INTERSOFT_ADMIN_TOTP_SECRET para auditar las vistas internas.');
+      expect(errores).toEqual([]);
+      return;
+    }
+
+    const rutasDesktop = [
+      '/plataforma/',
+      '/plataforma/negocios/',
+      '/plataforma/planes-cobros/',
+      '/plataforma/pqrs/',
+      '/plataforma/errores/',
+      '/plataforma/comentarios/',
+      '/plataforma/ideas/',
+      '/plataforma/datos-personales/',
+      '/plataforma/operacion/',
+      '/plataforma/auditoria/',
+    ];
+
+    for (const ruta of rutasDesktop) {
+      for (const tema of ['claro', 'oscuro']) {
+        await auditarAccesibilidad(page, ruta, tema);
+      }
+    }
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    const rutasMovil = [
+      '/plataforma/',
+      '/plataforma/negocios/',
+      '/plataforma/pqrs/',
+      '/plataforma/operacion/',
+      '/plataforma/auditoria/',
+    ];
+
+    for (const ruta of rutasMovil) {
+      for (const tema of ['claro', 'oscuro']) {
+        await auditarAccesibilidad(page, ruta, tema);
+        await verificarSinDesbordamientoHorizontal(page, ruta, tema);
+      }
+    }
 
     expect(errores).toEqual([]);
   });

@@ -2,7 +2,7 @@
 {% block titulo %}Mis PQRS · Intersoft{% endblock %}
 
 {% block contenido %}
-  <div class="encabezado" style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:20px;">
+  <div class="encabezado" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:20px;">
     <div>
       <h1>Mis PQRS</h1>
       <p class="nota">Consulta el estado de tus peticiones, quejas, reclamos y sugerencias.</p>
@@ -11,7 +11,8 @@
   </div>
 
   <article class="tarjeta">
-    <table class="tabla">
+    <div class="tabla-desplazable" tabindex="0" role="region" aria-label="Listado de mis PQRS">
+      <table class="tabla">
       <thead>
         <tr>
           <th>Radicado</th>
@@ -38,6 +39,7 @@
           <tr><td colspan="7">Aún no has radicado ninguna PQRS.</td></tr>
         {% endfor %}
       </tbody>
-    </table>
+      </table>
+    </div>
   </article>
 {% endblock %}

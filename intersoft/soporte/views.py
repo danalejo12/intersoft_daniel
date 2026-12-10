@@ -140,7 +140,11 @@ class IdeasListaView(LoginRequiredMixin, View):
 
     def _contexto(self, request, form=None):
         """Ideas ordenadas por votos y las que ya votó el usuario."""
-        ideas = Idea.objects.annotate(total_votos=Count("votos")).order_by("-total_votos", "-creado_en")
+        ideas = (
+            Idea.objects.select_related("autor", "empresa")
+            .annotate(total_votos=Count("votos"))
+            .order_by("-total_votos", "-creado_en")
+        )
         mis_votos_ids = set(
             VotoIdea.objects.filter(usuario=request.user).values_list("idea_id", flat=True)
         )
@@ -283,10 +287,15 @@ class PlataformaComentariosListView(PlataformaMixin, View):
             comentarios = comentarios.filter(pantalla__icontains=pantalla)
 
         # Fórmula NPS estándar: % promotores (9-10) menos % detractores (0-6), en escala -100 a 100.
-        total_nps = EncuestaNPS.objects.count()
+        resumen_nps = EncuestaNPS.objects.aggregate(
+            total=Count("id"),
+            promotores=Count("id", filter=Q(puntaje__gte=9)),
+            detractores=Count("id", filter=Q(puntaje__lte=6)),
+        )
+        total_nps = resumen_nps["total"] or 0
         if total_nps > 0:
-            promotores = EncuestaNPS.objects.filter(puntaje__gte=9).count()
-            detractores = EncuestaNPS.objects.filter(puntaje__lte=6).count()
+            promotores = resumen_nps["promotores"] or 0
+            detractores = resumen_nps["detractores"] or 0
             nps_actual = round(((promotores - detractores) / total_nps) * 100, 1)
         else:
             nps_actual = None

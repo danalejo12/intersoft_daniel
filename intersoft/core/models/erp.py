@@ -98,7 +98,12 @@ class LineaCompra(RegistroERP):
     producto = models.ForeignKey("Producto", on_delete=models.PROTECT)
     cantidad = models.PositiveIntegerField(validators=limites.validadores_cantidad)
     costo = importe(validators=limites.validadores_precio)
-    iva_porcentaje = models.DecimalField(max_digits=5, decimal_places=2, default=0)
+    iva_porcentaje = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        default=0,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+    )
 
     class Meta(RegistroERP.Meta):
         constraints = [models.CheckConstraint(condition=Q(cantidad__gt=0) & Q(costo__gte=0) & Q(iva_porcentaje__gte=0) & Q(iva_porcentaje__lte=100), name="ck_linea_compra_valores")]
@@ -133,6 +138,16 @@ class CuentaCartera(RegistroERP):
 
     class Meta(RegistroERP.Meta):
         constraints = [models.CheckConstraint(condition=Q(total__gt=0) & Q(abonado__gte=0) & Q(abonado__lte=models.F("total")), name="ck_cartera_saldo")]
+
+    def clean(self):
+        """Valida montos y fechas de la cuenta por cobrar o pagar antes de guardar."""
+        super().clean()
+        if self.total is not None and self.total <= 0:
+            raise ValidationError({"total": "El total debe ser mayor que cero."})
+        if self.fecha and self.vencimiento and self.vencimiento < self.fecha:
+            raise ValidationError({"vencimiento": "La fecha de vencimiento no puede ser anterior a la fecha de la cuenta."})
+        if self.abonado is not None and self.total is not None and self.abonado > self.total:
+            raise ValidationError({"abonado": "El valor abonado no puede superar el total."})
 
     @property
     def saldo(self):
@@ -319,7 +334,12 @@ class Servicio(RegistroERP):
     """Servicio que ofrece el negocio, con precio, IVA y duración (para la agenda)."""
     nombre = campo("nombre_general")
     precio = importe(validators=limites.validadores_precio)
-    iva_porcentaje = models.DecimalField(max_digits=5, decimal_places=2, default=0)
+    iva_porcentaje = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        default=0,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+    )
     duracion_minutos = models.PositiveIntegerField(default=30, validators=[
         MinValueValidator(1), MaxValueValidator(limites.DURACION_MAXIMA_MINUTOS)])
     activo = models.BooleanField(default=True)

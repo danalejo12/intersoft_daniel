@@ -302,3 +302,65 @@ class GestionEquipoYRolesTests(TestCase):
         self.assertIn(reverse("productos_lista"), html)
         self.assertNotIn(reverse("pos"), html)
         self.assertNotIn(reverse("equipo_lista"), html)
+
+    def test_vistas_formularios_equipo_reactivacion_limite_y_solo_lectura(self):
+        """Cubre GET/POST inválidos de roles y miembros, reactivación con tope de plan y restricción equipo.ver."""
+        from unittest.mock import patch
+
+        from suscripciones.exceptions import LimitePlanExcedido
+
+        rol_cajero = Rol.objects.get(empresa=self.empresa, nombre="Cajero POS")
+        otro = User.objects.create_user(
+            username="solo_ver@andina.co",
+            email="solo_ver@andina.co",
+            password="PasswordSegura123!",
+            first_name="Solo",
+            last_name="Ver",
+        )
+        rol_lectura = Rol.objects.create(empresa=self.empresa, nombre="Lector Equipo", es_admin=False)
+        rol_lectura.permisos.add(Permiso.objects.get(codigo="equipo.ver"))
+        membresia_lector = Membresia.objects.create(
+            usuario=otro, empresa=self.empresa, rol=rol_lectura, activa=False
+        )
+
+        # GET de formularios como administrador
+        for url in (
+            reverse("equipo_miembro_crear"),
+            reverse("equipo_miembro_editar", args=[membresia_lector.pk]),
+            reverse("equipo_rol_crear"),
+            reverse("equipo_rol_editar", args=[rol_cajero.pk]),
+        ):
+            self.assertEqual(self.client.get(url).status_code, 200, url)
+
+        # POST inválido en creación de rol (nombre vacío) retorna 200
+        self.assertEqual(self.client.post(reverse("equipo_rol_crear"), {"nombre": ""}).status_code, 200)
+
+        # Reactivar miembro cuando el plan llegó al tope redirige a suscripcion_panel
+        with patch(
+            "suscripciones.exceptions.verificar_limite",
+            side_effect=LimitePlanExcedido(
+                recurso="usuarios", limite=2, plan_actual="gratis", plan_sugerido="pro"
+            ),
+        ):
+            resp_limite = self.client.post(
+                reverse("equipo_miembro_editar", args=[membresia_lector.pk]),
+                {"rol": rol_cajero.pk, "activa": True},
+            )
+        self.assertRedirects(resp_limite, reverse("suscripcion_panel"))
+
+        # Reactivación exitosa cuando hay cupo disponible
+        resp_ok = self.client.post(
+            reverse("equipo_miembro_editar", args=[membresia_lector.pk]),
+            {"rol": rol_cajero.pk, "activa": True},
+        )
+        self.assertRedirects(resp_ok, reverse("equipo_lista"))
+        membresia_lector.refresh_from_db()
+        self.assertTrue(membresia_lector.activa)
+        self.assertEqual(membresia_lector.rol, rol_cajero)
+
+        # Usuario con solo equipo.ver ve listado pero recibe 403 al intentar crear rol
+        membresia_lector.rol = rol_lectura
+        membresia_lector.save(update_fields=["rol"])
+        self.client.force_login(otro)
+        self.assertEqual(self.client.get(reverse("equipo_lista")).status_code, 200)
+        self.assertEqual(self.client.get(reverse("equipo_rol_crear")).status_code, 403)

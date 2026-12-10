@@ -126,6 +126,13 @@
   margin: 0 auto 14px;
 }
 
+:root[data-tema="oscuro"] .auth-logo {
+  background: rgba(248, 250, 252, 0.94);
+  padding: 10px 18px;
+  border-radius: 14px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+
 /* ---------- Base ---------- */
 * { box-sizing: border-box; }
 html { font-size: 16px; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
@@ -2043,4 +2050,31 @@ button svg,
 
 :root[data-tema="oscuro"] .boton-carrito {
   color: #60a5fa;
+}
+
+:root[data-tema="oscuro"] .badge.info {
+  color: #93c5fd;
+}
+
+.tabla-desplazable {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 10px;
+}
+
+.tabla-desplazable:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+}
+
+/* Validación visual HTML5 diferida hasta interacción del usuario (:user-invalid / :user-valid) */
+:is(.formulario, .caja-formulario, main form) :is(input, select, textarea):user-invalid {
+  border-color: var(--peligro);
+  background-color: rgba(220, 38, 38, 0.08);
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.16);
+}
+
+:is(.formulario, .caja-formulario, main form) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="search"]), select, textarea):user-valid {
+  border-color: var(--exito);
 }

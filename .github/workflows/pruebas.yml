@@ -3,8 +3,47 @@ name: Pruebas
 on:
   push:
   pull_request:
+  workflow_dispatch:
+    inputs:
+      ejecutar_e2e:
+        description: "Ejecutar pruebas E2E en navegador real (Playwright + axe-core)"
+        type: boolean
+        default: true
+
+concurrency:
+  group: pruebas-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
+  calidad:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Lint Python (Ruff)
+        working-directory: intersoft
+        run: |
+          pip install ruff
+          ruff check --config ruff.toml .
+
+      - name: Verificar sintaxis JavaScript (node --check)
+        run: |
+          for archivo in intersoft/core/static/core/js/*.js intersoft/plataforma/static/plataforma/js/*.js qa-e2e/tests/*.js; do
+            echo "Verificando $archivo"
+            node --check "$archivo"
+          done
+
+      - name: Verificar sintaxis de scripts auxiliares
+        run: python -m py_compile qa-e2e/seed_ci.py
+
   pruebas:
     runs-on: ubuntu-latest
 
@@ -87,3 +126,101 @@ jobs:
         run: |
           pip install pip-audit
           pip-audit -r requirements.txt
+
+  e2e_playwright:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.ejecutar_e2e == true) ||
+      (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/figma-intersoft')) ||
+      (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'e2e'))
+    needs: [calidad, pruebas]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          # Base de datos desechable del propio CI: no es un secreto real
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: intersoft
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # Valores desechables solo para la corrida E2E del CI.
+      DJANGO_SECRET_KEY: clave-solo-para-el-ci-no-se-usa-en-ningun-otro-lugar-0123456789
+      DEBUG: "True"
+      ALLOWED_HOSTS: "127.0.0.1,localhost"
+      DB_NAME: intersoft
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_HOST: localhost
+      DB_PORT: "5432"
+      EMAIL_BACKEND: "django.core.mail.backends.locmem.EmailBackend"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Instalar dependencias Python
+        run: pip install -r requirements.txt
+
+      - name: Aplicar migraciones y sembrar datos E2E
+        working-directory: intersoft
+        run: |
+          python manage.py migrate --noinput
+          python ../qa-e2e/seed_ci.py
+
+      - name: Instalar Playwright y Chromium
+        working-directory: qa-e2e
+        run: |
+          npm install
+          npx playwright install --with-deps chromium
+
+      - name: Levantar servidor y ejecutar suite Playwright + axe-core
+        working-directory: qa-e2e
+        run: |
+          python ../intersoft/manage.py runserver 127.0.0.1:8000 --noreload > /tmp/intersoft-ci.log 2>&1 &
+          SERVIDOR_PID=$!
+          trap "kill $SERVIDOR_PID 2>/dev/null || true" EXIT
+
+          for intento in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/healthz/ >/dev/null; then
+              echo "Servidor listo en /healthz/"
+              break
+            fi
+            if [ "$intento" -eq 30 ]; then
+              echo "El servidor no respondió /healthz/ a tiempo:"
+              cat /tmp/intersoft-ci.log
+              exit 1
+            fi
+            sleep 1
+          done
+
+          npx playwright test --reporter=list,html
+
+      - name: Log del servidor Django si fallan las pruebas E2E
+        if: failure()
+        run: tail -n 80 /tmp/intersoft-ci.log || true
+
+      - name: Subir reporte HTML de Playwright
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: qa-e2e/playwright-report
+          retention-days: 7

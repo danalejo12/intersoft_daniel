@@ -152,7 +152,8 @@ def aprobar_nomina(*, empresa, pk):
     if nomina.neto <= 0:
         raise ValidationError("El neto a pagar debe ser mayor que cero.")
     nomina.cartera = guardar(CuentaCartera(empresa=empresa, tipo="pagar", tercero=nomina.empleado.nombre,
-        concepto=f"Nómina {nomina.desde} / {nomina.hasta}", total=nomina.neto, vencimiento=nomina.hasta))
+        concepto=f"Nómina {nomina.desde} / {nomina.hasta}", total=nomina.neto,
+        fecha=nomina.desde, vencimiento=nomina.hasta))
     nomina.aprobada = True
     return guardar(nomina)
 

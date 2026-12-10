@@ -1,5 +1,5 @@
 {% load static %}<!doctype html>
-<html lang="es">
+<html lang="es" data-diseno="{% if user.is_authenticated %}{{ user.diseno|default:'iphone' }}{% else %}iphone{% endif %}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -24,8 +24,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap">
   <link rel="stylesheet" href="{% static 'core/css/tokens.css' %}?v=1">
-  <link rel="stylesheet" href="{% static 'core/css/tienda.css' %}?v=31">
+  <link rel="stylesheet" href="{% static 'core/css/tienda.css' %}?v=32">
+  <link rel="stylesheet" href="{% static 'core/css/diseno.css' %}?v=5">
   <script src="{% static 'core/js/tienda.js' %}?v=8" defer></script>
+  <script src="{% static 'core/js/diseno.js' %}?v=4" defer></script>
   <script src="{% static 'core/js/pwa-init.js' %}?v=1" defer></script>
 </head>
 <body>
@@ -86,7 +88,7 @@
         </a>
 
         <details class="cuenta" data-desplegable>
-          <summary class="cuenta-boton">
+          <summary class="cuenta-boton" aria-label="{% if user.is_authenticated %}Mi cuenta{% else %}Ingresar{% endif %}">
             <span class="cuenta-avatar" aria-hidden="true">{% if user.is_authenticated and user.foto %}<img src="{{ user.foto.url }}" alt="">{% elif user.is_authenticated %}{{ user.first_name|default:user.email|first|upper }}{% else %}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>{% endif %}</span>
             <span class="cuenta-texto">{% if user.is_authenticated %}Mi cuenta{% else %}Ingresar{% endif %}</span>
             <svg class="cuenta-flecha" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>

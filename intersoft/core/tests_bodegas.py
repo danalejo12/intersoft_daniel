@@ -36,8 +36,7 @@ class BaseBodegas(TestCase):
         self.assertEqual(producto.stock, suma, "Producto.stock debe ser la suma de sus bodegas")
 
     def trasladar(self, cantidad, origen=None, destino=None):
-        bodegas.trasladar(empresa=self.negocio, producto=self.producto, origen=origen or self.principal,
-                          destino=destino or self.norte, cantidad=cantidad, usuario=self.dueno)
+        bodegas.trasladar(empresa=self.negocio, producto=self.producto, origen=origen or self.principal,destino=destino or self.norte, cantidad=cantidad, usuario=self.dueno)
 
 
 class StockPorBodegaTests(BaseBodegas):
@@ -46,8 +45,7 @@ class StockPorBodegaTests(BaseBodegas):
         self.assertFalse(self.norte.es_principal or self.norte.vende_en_linea)
 
     def test_stock_inicial_sin_bodega_se_asigna_a_la_principal_al_moverse(self):
-        registrar_movimiento(empresa=self.negocio, producto=self.producto, tipo="entrada", cantidad=2,
-                             usuario=self.dueno)
+        registrar_movimiento(empresa=self.negocio, producto=self.producto, tipo="entrada", cantidad=2,usuario=self.dueno)
         self.assertEqual(self.cantidad(self.principal), 12)
         self.assertCuadra()
 
@@ -56,8 +54,7 @@ class StockPorBodegaTests(BaseBodegas):
         self.assertEqual((self.cantidad(self.principal), self.cantidad(self.norte)), (6, 4))
         self.assertEqual(Producto.objects.get(pk=self.producto.pk).stock, 10)
         movimientos = MovimientoInventario.objects.filter(referencia__startswith="Traslado")
-        self.assertEqual(sorted(movimientos.values_list("tipo", "bodega__nombre")),
-                         [("entrada", "Norte"), ("salida", "Principal")])
+        self.assertEqual(sorted(movimientos.values_list("tipo", "bodega__nombre")),[("entrada", "Norte"), ("salida", "Principal")])
         self.assertCuadra()
 
     def test_no_traslada_mas_de_lo_que_hay_en_el_origen(self):
@@ -72,10 +69,8 @@ class StockPorBodegaTests(BaseBodegas):
         self.trasladar(8)  # Principal 2, Norte 8
         cliente = consumidor_final(self.negocio)
         with self.assertRaisesMessage(StockInsuficiente, "en Principal: hay 2"):
-            crear_factura(empresa=self.negocio, usuario=self.dueno, cliente=cliente,
-                          items=[{"producto": self.producto, "cantidad": 3}])
-        factura = crear_factura(empresa=self.negocio, usuario=self.dueno, cliente=cliente,
-                                items=[{"producto": self.producto, "cantidad": 3}], bodega=self.norte)
+            crear_factura(empresa=self.negocio, usuario=self.dueno, cliente=cliente,items=[{"producto": self.producto, "cantidad": 3}])
+        factura = crear_factura(empresa=self.negocio, usuario=self.dueno, cliente=cliente,items=[{"producto": self.producto, "cantidad": 3}], bodega=self.norte)
         self.assertEqual((factura.bodega, self.cantidad(self.norte)), (self.norte, 5))
         self.assertCuadra()
 

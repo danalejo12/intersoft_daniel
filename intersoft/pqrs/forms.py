@@ -23,11 +23,15 @@ class RadicarPQRSCompradorForm(forms.Form):
         required=False,
         empty_label="Selecciona un negocio (si no elegiste pedido)",
     )
-    asunto = forms.CharField(label="Asunto", max_length=160)
+    asunto = forms.CharField(
+        label="Asunto",
+        max_length=160,
+        widget=forms.TextInput(attrs={"minlength": "3", "maxlength": "160"}),
+    )
     descripcion = forms.CharField(
         label="Descripción",
         max_length=2000,
-        widget=forms.Textarea(attrs={"rows": 4, "maxlength": "2000"}),
+        widget=forms.Textarea(attrs={"rows": 4, "minlength": "5", "maxlength": "2000"}),
     )
     adjunto = forms.FileField(
         label="Adjunto (imagen o PDF, máx. 5 MB)",
@@ -74,11 +78,15 @@ class RadicarPQRSNegocioForm(forms.Form):
         choices=PQRS.Prioridad.choices,
         initial=PQRS.Prioridad.MEDIA,
     )
-    asunto = forms.CharField(label="Asunto", max_length=160)
+    asunto = forms.CharField(
+        label="Asunto",
+        max_length=160,
+        widget=forms.TextInput(attrs={"minlength": "3", "maxlength": "160"}),
+    )
     descripcion = forms.CharField(
         label="Descripción",
         max_length=2000,
-        widget=forms.Textarea(attrs={"rows": 4, "maxlength": "2000"}),
+        widget=forms.Textarea(attrs={"rows": 4, "minlength": "5", "maxlength": "2000"}),
     )
     adjunto = forms.FileField(
         label="Adjunto (imagen o PDF, máx. 5 MB)",
@@ -101,7 +109,14 @@ class MensajePQRSForm(forms.ModelForm):
         model = MensajePQRS
         fields = ["texto", "adjunto", "interno"]
         widgets = {
-            "texto": forms.Textarea(attrs={"rows": 3, "placeholder": "Escribe tu mensaje o respuesta..."}),
+            "texto": forms.Textarea(
+                attrs={
+                    "rows": 3,
+                    "minlength": "3",
+                    "maxlength": "5000",
+                    "placeholder": "Escribe tu mensaje o respuesta...",
+                }
+            ),
         }
 
     def __init__(self, *args, permitir_interno: bool = False, **kwargs):
@@ -127,6 +142,7 @@ class EncuestaSatisfaccionForm(forms.Form):
         label="Comentario opcional",
         max_length=255,
         required=False,
+        widget=forms.TextInput(attrs={"maxlength": "255"}),
     )
 
 

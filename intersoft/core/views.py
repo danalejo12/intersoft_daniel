@@ -19,7 +19,7 @@ from django.utils.formats import date_format
 from django.views import View
 from django.views.generic import CreateView, ListView, TemplateView, UpdateView
 
-from .forms import ClienteForm, DatosNegocioForm, PerfilUsuarioForm
+from .forms import ClienteForm, DatosNegocioForm, PerfilUsuarioForm, PreferenciaDisenoForm
 from .mixins import PermisoRequeridoMixin, TenantMixin
 from .models import Bodega, Cliente, Factura, Membresia, Producto
 from .primeros_pasos import pasos_del_negocio
@@ -426,6 +426,22 @@ class PerfilView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
             "core/base.html" if getattr(self.request, "empresa", None) else "core/tienda/base.html"
         )
         return contexto
+
+
+class PreferenciaDisenoView(LoginRequiredMixin, View):
+    """Guarda el diseño visual desde las opciones de la barra superior."""
+
+    http_method_names = ["post"]
+
+    def post(self, request):
+        """Valida la opción enviada, persiste en el usuario actual y vuelve al destino local."""
+        formulario = PreferenciaDisenoForm(request.POST, instance=request.user)
+        if formulario.is_valid():
+            formulario.save()
+            messages.success(request, "Se guardó tu diseño de interfaz.")
+        else:
+            messages.error(request, "Selecciona un diseño de interfaz válido.")
+        return HttpResponseRedirect(destino_seguro(request) or reverse("perfil"))
 
 
 class CerrarOtrasSesionesView(LoginRequiredMixin, View):

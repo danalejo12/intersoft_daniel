@@ -379,7 +379,7 @@
       window.print();
       return;
     }
-    // Calcula las deducciones de nómina estándar (8%: 4% salud + 4% pensión) sobre el salario base
+    // Calcula las deducciones de nómina estándar (8%: 4% salud + 4% pensión) sobre el IBC (base + adicionales)
     if (ev.target.closest("[data-calcular-deducciones]")) {
       const base = parseFloat(document.getElementById("id_base")?.value || "0") || 0;
       const adicionales = parseFloat(document.getElementById("id_adicionales")?.value || "0") || 0;
@@ -390,6 +390,64 @@
       }
     }
   });
+
+  // Garantiza acceso por teclado a regiones de tablas con desplazamiento horizontal (WCAG 2.1.1)
+  const hacerTablasEnfocables = () => {
+    document.querySelectorAll(".tabla-desplazable, .tabla-wrap").forEach((el) => {
+      if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "0");
+    });
+    document.querySelectorAll("table.tabla").forEach((tabla) => {
+      if (!tabla.closest(".tabla-desplazable, .tabla-wrap") && !tabla.hasAttribute("tabindex")) {
+        tabla.setAttribute("tabindex", "0");
+      }
+    });
+  };
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", hacerTablasEnfocables);
+  } else {
+    hacerTablasEnfocables();
+  }
+
+  // Sincroniza aria-invalid con :user-invalid sin anuncios prematuros al cargar (WCAG 4.1.2)
+  const marcados = new WeakSet();
+  const sincronizarAriaInvalido = (el) => {
+    if (!el || !el.matches?.("input, select, textarea")) return;
+    if (el.type === "hidden" || el.disabled) return;
+    const invalido = el.matches(":user-invalid");
+    if (invalido) {
+      el.setAttribute("aria-invalid", "true");
+      marcados.add(el);
+    } else if (marcados.has(el) || el.getAttribute("aria-invalid") !== "true") {
+      el.setAttribute("aria-invalid", "false");
+      marcados.delete(el);
+    }
+  };
+  const iniciarValidacionAccesible = () => {
+    document.querySelectorAll(".campo.con-error :is(input, select, textarea)").forEach((el) => {
+      if (el.type !== "hidden") el.setAttribute("aria-invalid", "true");
+    });
+    document.querySelectorAll("input, select, textarea").forEach((el) => sincronizarAriaInvalido(el));
+    const primerError = document.querySelector(".campo.con-error :is(input:not([type='hidden']), select, textarea)");
+    if (primerError && (!document.activeElement || document.activeElement === document.body)) {
+      primerError.focus({ preventScroll: false });
+    }
+  };
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", iniciarValidacionAccesible);
+  } else {
+    iniciarValidacionAccesible();
+  }
+  document.addEventListener("blur", (ev) => sincronizarAriaInvalido(ev.target), true);
+  document.addEventListener("input", (ev) => {
+    if (ev.target?.hasAttribute?.("aria-invalid")) sincronizarAriaInvalido(ev.target);
+  });
+  document.addEventListener("change", (ev) => sincronizarAriaInvalido(ev.target), true);
+  document.addEventListener("invalid", (ev) => sincronizarAriaInvalido(ev.target), true);
+  document.addEventListener("reset", (ev) => {
+    setTimeout(() => {
+      if (ev.target?.elements) [...ev.target.elements].forEach((el) => sincronizarAriaInvalido(el));
+    });
+  }, true);
 })();
 
 // Menús desplegables del panel (<details data-desplegable>, como la campana de notificaciones):

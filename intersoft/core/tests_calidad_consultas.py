@@ -12,9 +12,10 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
-from core.models import Cliente, Factura, Pedido, Producto, Usuario
+from core.models import Bodega, Cliente, Existencia, Factura, Pedido, Producto, Usuario
 from core.testing_pagos import conectar_pruebas
 from plataforma.models import RolPlataforma
+from soporte.models import Idea
 
 from .tests_compra import crear_negocio, crear_usuario
 
@@ -92,3 +93,82 @@ class ConsultasPorPaginaTests(TestCase):
             crear_negocio(f"Extra {i}", f"91{i}", crear_usuario(f"e{i}@x.co"))
         muchos = self.contar(self.client, reverse("plataforma_negocios"))
         self.assertLessEqual(muchos - pocos, TOLERANCIA, f"Negocios: {pocos} → {muchos} consultas (posible N+1)")
+
+    def test_mis_pedidos_sin_n_mas_1(self):
+        """El historial de pedidos del comprador mantiene consultas constantes al crecer la lista."""
+        comprador = Usuario.objects.create_user(
+            username="ped_n1@x.co",
+            email="ped_n1@x.co",
+            password="x",
+            first_name="Pedro",
+            last_name="Prueba",
+        )
+        self.client.force_login(comprador)
+
+        def crear_pedidos(desde, hasta):
+            for i in range(desde, hasta):
+                Pedido.objects.create(
+                    empresa=self.negocio,
+                    comprador=comprador,
+                    numero=100 + i,
+                    total=Decimal("1000"),
+                    estado=Pedido.Estado.PAGADO,
+                    expira_en=timezone.now() + timedelta(minutes=30),
+                    tipo_documento="CC",
+                    numero_documento="1",
+                    nombre="Pedro",
+                    email="ped_n1@x.co",
+                    telefono="300",
+                    departamento="Antioquia",
+                    ciudad="Medellín",
+                    direccion="Calle 1 # 2-3",
+                )
+
+        crear_pedidos(0, 3)
+        pocos = self.contar(self.client, reverse("mis_pedidos"))
+        crear_pedidos(3, 25)
+        muchos = self.contar(self.client, reverse("mis_pedidos"))
+        self.assertLessEqual(muchos - pocos, TOLERANCIA, f"Mis pedidos: {pocos} → {muchos} consultas (posible N+1)")
+
+    def test_soporte_ideas_sin_n_mas_1(self):
+        """El tablero de ideas mantiene consultas constantes aunque crezcan las propuestas."""
+        self.client.force_login(self.duena)
+        for i in range(3):
+            Idea.objects.create(
+                empresa=self.negocio,
+                autor=self.duena,
+                titulo=f"Idea inicial {i}",
+                descripcion="Descripción válida de mejora.",
+            )
+        pocos = self.contar(self.client, reverse("soporte_ideas"))
+        for i in range(3, 25):
+            Idea.objects.create(
+                empresa=self.negocio,
+                autor=self.duena,
+                titulo=f"Idea extra {i}",
+                descripcion="Descripción válida de mejora.",
+            )
+        muchos = self.contar(self.client, reverse("soporte_ideas"))
+        self.assertLessEqual(muchos - pocos, TOLERANCIA, f"Ideas: {pocos} → {muchos} consultas (posible N+1)")
+
+    def test_traslado_bodegas_sin_n_mas_1(self):
+        """La pantalla de traslado consulta las existencias por bodega en bloque y no por cada bodega."""
+        self.client.force_login(self.duena)
+        producto = Producto.objects.create(
+            empresa=self.negocio,
+            codigo="TR-N1",
+            nombre="Producto Traslado",
+            precio=Decimal("1000"),
+            stock=20,
+            publicado=False,
+        )
+        url = reverse("productos_trasladar", args=[producto.pk])
+        for i in range(2):
+            b = Bodega.objects.create(empresa=self.negocio, nombre=f"Bodega N1 {i}", activa=True)
+            Existencia.objects.create(empresa=self.negocio, bodega=b, producto=producto, cantidad=5)
+        pocos = self.contar(self.client, url)
+        for i in range(2, 12):
+            b = Bodega.objects.create(empresa=self.negocio, nombre=f"Bodega N1 {i}", activa=True)
+            Existencia.objects.create(empresa=self.negocio, bodega=b, producto=producto, cantidad=5)
+        muchos = self.contar(self.client, url)
+        self.assertLessEqual(muchos - pocos, TOLERANCIA, f"Traslado bodegas: {pocos} → {muchos} consultas (posible N+1)")

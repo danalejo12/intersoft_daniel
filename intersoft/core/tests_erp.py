@@ -897,6 +897,345 @@ class IntegracionesFase10Tests(TestCase):
         self.assertContains(resp_detalle, "Nota Crédito (CUDE):")
         self.assertContains(resp_detalle, factura.cude_nota_credito[:24])
 
+    def test_tesoreria_no_permite_eliminar_borrador_ni_corromper_cartera(self):
+        banco = CuentaTesoreria.objects.create(
+            empresa=self.empresa, nombre="Caja Central", tipo="caja", activa=True
+        )
+        cartera = CuentaCartera.objects.create(
+            empresa=self.empresa,
+            tipo="cobrar",
+            tercero="Cliente Prueba",
+            concepto="Saldo inicial",
+            vencimiento=timezone.localdate() + timedelta(days=5),
+            total=Decimal("100000.00"),
+        )
+        mov = erp_services.registrar_tesoreria(
+            empresa=self.empresa,
+            usuario=self.admin,
+            cuenta=banco,
+            monto=Decimal("40000.00"),
+            tipo="ingreso",
+            concepto="Abono parcial",
+            fecha=timezone.localdate(),
+            operacion=uuid.uuid4(),
+            cartera=cartera,
+        )
+
+        resp = self.client.post(
+            reverse("erp_detalle", args=["tesoreria", mov.pk]),
+            {"accion": "eliminar_borrador"},
+            follow=True,
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertTrue(MovimientoTesoreria.objects.filter(pk=mov.pk).exists())
+        cartera.refresh_from_db()
+        self.assertEqual(cartera.abonado, Decimal("40000.00"))
+        self.assertContains(resp, "Acción no válida")
+
+    def test_pago_nomina_en_tesoreria_contabiliza_contra_2505_salarios_por_pagar(self):
+        from .contabilidad_automatica import contabilizar_movimiento_tesoreria, contabilizar_nomina
+        from .models import LineaAsiento
+
+        emp = Empleado.objects.create(
+            empresa=self.empresa,
+            nombre="Lucía Nómina",
+            documento="10405060",
+            cargo="Analista",
+            salario_base=Decimal("1500000.00"),
+            activo=True,
+        )
+        hoy = timezone.localdate()
+        nom = LiquidacionNomina.objects.create(
+            empresa=self.empresa,
+            empleado=emp,
+            desde=hoy,
+            hasta=hoy,
+            base=Decimal("1500000.00"),
+            deducciones=Decimal("120000.00"),
+            neto=Decimal("1380000.00"),
+        )
+        nom = erp_services.aprobar_nomina(empresa=self.empresa, pk=nom.pk)
+        contabilizar_nomina(nomina=nom, usuario=self.admin)
+
+        banco = CuentaTesoreria.objects.create(
+            empresa=self.empresa, nombre="Banco Nómina", tipo="banco", activa=True
+        )
+        egreso = erp_services.registrar_tesoreria(
+            empresa=self.empresa,
+            usuario=self.admin,
+            cuenta=banco,
+            monto=nom.neto,
+            tipo="egreso",
+            concepto="Pago nómina quincena",
+            fecha=hoy,
+            operacion=uuid.uuid4(),
+            cartera=nom.cartera,
+        )
+        asiento_pago = contabilizar_movimiento_tesoreria(movimiento=egreso, usuario=self.admin)
+        codigos_debito = list(
+            LineaAsiento.objects.filter(asiento=asiento_pago, debito__gt=0).values_list("cuenta__codigo", flat=True)
+        )
+        self.assertEqual(codigos_debito, ["2505"])
+        self.assertFalse(LineaAsiento.objects.filter(asiento=asiento_pago, cuenta__codigo="2205").exists())
+
+    def test_reportes_erp_filtra_secciones_por_permiso_y_usa_costo_promedio_ponderado(self):
+        from .models import LineaCompra
+
+        prov = Proveedor.objects.create(
+            empresa=self.empresa, nombre="Distribuidora Alfa", documento="900111222-1"
+        )
+        hoy = timezone.localdate()
+        compra = Compra.objects.create(
+            empresa=self.empresa,
+            proveedor=prov,
+            referencia="FAC-COMP-1",
+            fecha=hoy,
+            vencimiento=hoy + timedelta(days=30),
+        )
+        # 1 unidad a $10.000 + 100 unidades a $5.000 => costo ponderado = $510.000 / 101 = $5.049,50
+        LineaCompra.objects.create(
+            empresa=self.empresa, compra=compra, producto=self.producto, cantidad=1, costo=Decimal("10000.00")
+        )
+        LineaCompra.objects.create(
+            empresa=self.empresa, compra=compra, producto=self.producto, cantidad=100, costo=Decimal("5000.00")
+        )
+        erp_services.recibir_compra(empresa=self.empresa, pk=compra.pk, usuario=self.admin)
+
+        prod_venta = Producto.objects.create(
+            empresa=self.empresa,
+            codigo="PON-1",
+            nombre="Producto Ponderado",
+            precio=Decimal("8000.00"),
+            iva_porcentaje=Decimal("0.00"),
+            stock=20,
+            stock_minimo=1,
+        )
+        compra2 = Compra.objects.create(
+            empresa=self.empresa,
+            proveedor=prov,
+            referencia="FAC-COMP-2",
+            fecha=hoy,
+            vencimiento=hoy + timedelta(days=30),
+        )
+        LineaCompra.objects.create(
+            empresa=self.empresa, compra=compra2, producto=prod_venta, cantidad=1, costo=Decimal("10000.00")
+        )
+        LineaCompra.objects.create(
+            empresa=self.empresa, compra=compra2, producto=prod_venta, cantidad=100, costo=Decimal("5000.00")
+        )
+        erp_services.recibir_compra(empresa=self.empresa, pk=compra2.pk, usuario=self.admin)
+        services.crear_factura(
+            empresa=self.empresa,
+            usuario=self.admin,
+            cliente=self.cliente,
+            items=[{"producto": prod_venta, "cantidad": 2}],
+        )
+
+        resp_admin = self.client.get(reverse("erp_reportes"))
+        self.assertEqual(resp_admin.status_code, 200)
+        filas = {f["codigo"]: f for f in resp_admin.context["rotacion_margenes"]}
+        self.assertEqual(filas["PON-1"]["ingresos"], Decimal("16000.00"))
+        self.assertEqual(filas["PON-1"]["costo_estimado"], Decimal("10099.00"))
+        self.assertEqual(filas["PON-1"]["margen"], Decimal("5901.00"))
+
+        # Rol con solo reportes.ver + cartera.ver NO debe ver ventas ni márgenes/costos
+        usuario_cartera = User.objects.create_user(
+            username="solo-cartera@test.co",
+            email="solo-cartera@test.co",
+            password="PasswordSegura123!",
+            first_name="Ana",
+            last_name="Cartera",
+        )
+        rol_cartera = Rol.objects.create(empresa=self.empresa, nombre="Solo Cartera", es_admin=False)
+        rol_cartera.permisos.add(
+            Permiso.objects.get(codigo="reportes.ver"),
+            Permiso.objects.get(codigo="cartera.ver"),
+        )
+        Membresia.objects.create(usuario=usuario_cartera, empresa=self.empresa, rol=rol_cartera, activa=True)
+
+        self.client.force_login(usuario_cartera)
+        resp_rest = self.client.get(reverse("erp_reportes"))
+        self.assertEqual(resp_rest.status_code, 200)
+        self.assertContains(resp_rest, "Saldos pendientes de cartera")
+        self.assertNotContains(resp_rest, "Ventas por bodega")
+        self.assertNotContains(resp_rest, "Márgenes y rotación")
+
+    def test_detalle_compra_no_genera_n_mas_uno_en_lineas(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+        from .models import LineaCompra
+
+        prov = Proveedor.objects.create(
+            empresa=self.empresa, nombre="Proveedor N1", documento="900222333-4"
+        )
+        hoy = timezone.localdate()
+        compra = Compra.objects.create(
+            empresa=self.empresa,
+            proveedor=prov,
+            referencia="FAC-N1",
+            fecha=hoy,
+            vencimiento=hoy + timedelta(days=15),
+        )
+        url = reverse("erp_detalle", args=["compras", compra.pk])
+
+        LineaCompra.objects.create(
+            empresa=self.empresa, compra=compra, producto=self.producto, cantidad=1, costo=Decimal("1000.00")
+        )
+        self.client.get(url)  # calentar consultas/sesión
+        with CaptureQueriesContext(connection) as ctx_1:
+            self.client.get(url)
+
+        for idx in range(5):
+            prod_extra = Producto.objects.create(
+                empresa=self.empresa,
+                codigo=f"N1-{idx}",
+                nombre=f"Prod {idx}",
+                precio=Decimal("2000.00"),
+                stock=10,
+                stock_minimo=1,
+            )
+            LineaCompra.objects.create(
+                empresa=self.empresa, compra=compra, producto=prod_extra, cantidad=1, costo=Decimal("1000.00")
+            )
+        with CaptureQueriesContext(connection) as ctx_6:
+            self.client.get(url)
+
+        self.assertEqual(len(ctx_6), len(ctx_1))
+
+    def test_validaciones_previas_cartera_iva_y_nomina_periodo_pasado(self):
+        from django.core.exceptions import ValidationError
+        from .models import LineaCompra
+
+        hoy = timezone.localdate()
+
+        # 1. CuentaCartera rechaza total <= 0 y vencimiento < fecha en full_clean y POST
+        cartera_cero = CuentaCartera(
+            empresa=self.empresa,
+            tipo="cobrar",
+            tercero="Cliente Cero",
+            concepto="Prueba cero",
+            fecha=hoy,
+            vencimiento=hoy,
+            total=Decimal("0.00"),
+        )
+        with self.assertRaises(ValidationError) as err_total:
+            cartera_cero.full_clean()
+        self.assertIn("total", err_total.exception.message_dict)
+
+        cartera_fecha = CuentaCartera(
+            empresa=self.empresa,
+            tipo="pagar",
+            tercero="Proveedor Fecha",
+            concepto="Prueba vencimiento",
+            fecha=hoy,
+            vencimiento=hoy - timedelta(days=2),
+            total=Decimal("50000.00"),
+        )
+        with self.assertRaises(ValidationError) as err_venc:
+            cartera_fecha.full_clean()
+        self.assertIn("vencimiento", err_venc.exception.message_dict)
+
+        resp_cartera = self.client.post(
+            reverse("erp_crear", args=["cartera"]),
+            {
+                "tipo": "cobrar",
+                "tercero": "Cliente Form",
+                "concepto": "Vencida",
+                "fecha": hoy.isoformat(),
+                "vencimiento": (hoy - timedelta(days=1)).isoformat(),
+                "total": "0",
+            },
+        )
+        self.assertEqual(resp_cartera.status_code, 200)
+        self.assertTrue(resp_cartera.context["form"].errors)
+
+        # 2. LineaCompra y Servicio rechazan iva_porcentaje fuera de 0..100 en full_clean y POST
+        prov = Proveedor.objects.create(
+            empresa=self.empresa, nombre="Proveedor IVA", documento="900333444-5"
+        )
+        compra = Compra.objects.create(
+            empresa=self.empresa,
+            proveedor=prov,
+            referencia="COMP-IVA",
+            fecha=hoy,
+            vencimiento=hoy + timedelta(days=10),
+        )
+        for iva_malo in (Decimal("-1.00"), Decimal("101.00")):
+            linea = LineaCompra(
+                empresa=self.empresa,
+                compra=compra,
+                producto=self.producto,
+                cantidad=1,
+                costo=Decimal("1000.00"),
+                iva_porcentaje=iva_malo,
+            )
+            with self.assertRaises(ValidationError) as err_lc:
+                linea.full_clean()
+            self.assertIn("iva_porcentaje", err_lc.exception.message_dict)
+
+            srv = Servicio(
+                empresa=self.empresa,
+                nombre="Servicio IVA",
+                precio=Decimal("10000.00"),
+                iva_porcentaje=iva_malo,
+                duracion_minutos=30,
+            )
+            with self.assertRaises(ValidationError) as err_srv:
+                srv.full_clean()
+            self.assertIn("iva_porcentaje", err_srv.exception.message_dict)
+
+        resp_srv = self.client.post(
+            reverse("erp_crear", args=["servicios"]),
+            {
+                "nombre": "Corte Express",
+                "precio": "25000",
+                "iva_porcentaje": "150",
+                "duracion_minutos": "30",
+                "activo": True,
+            },
+        )
+        self.assertEqual(resp_srv.status_code, 200)
+        self.assertIn("iva_porcentaje", resp_srv.context["form"].errors)
+
+        resp_linea = self.client.post(
+            reverse("erp_detalle", args=["compras", compra.pk]),
+            {
+                "accion": "agregar",
+                "producto": str(self.producto.pk),
+                "cantidad": "1",
+                "costo": "1000",
+                "iva_porcentaje": "-5",
+            },
+        )
+        self.assertEqual(resp_linea.status_code, 200)
+        self.assertIn("iva_porcentaje", resp_linea.context["form"].errors)
+
+        # 3. aprobar_nomina en período pasado crea CuentaCartera válida (fecha=desde, vencimiento=hasta)
+        emp = Empleado.objects.create(
+            empresa=self.empresa,
+            nombre="Pedro Pasado",
+            documento="10506070",
+            cargo="Operario",
+            salario_base=Decimal("1400000.00"),
+            activo=True,
+        )
+        desde_pasado = hoy - timedelta(days=15)
+        hasta_pasado = hoy - timedelta(days=1)
+        nom = LiquidacionNomina.objects.create(
+            empresa=self.empresa,
+            empleado=emp,
+            desde=desde_pasado,
+            hasta=hasta_pasado,
+            base=Decimal("1400000.00"),
+            deducciones=Decimal("100000.00"),
+            neto=Decimal("1300000.00"),
+        )
+        nom = erp_services.aprobar_nomina(empresa=self.empresa, pk=nom.pk)
+        self.assertTrue(nom.aprobada)
+        self.assertEqual(nom.cartera.fecha, desde_pasado)
+        self.assertEqual(nom.cartera.vencimiento, hasta_pasado)
+
+
 
 
 

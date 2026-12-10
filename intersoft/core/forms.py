@@ -552,12 +552,12 @@ class MovimientoForm(forms.Form):
 
 
 class PerfilUsuarioForm(forms.ModelForm):
-    """Formulario de usuario. Campos: foto, first_name, last_name, cargo, telefono, descripcion, quitar_foto."""
+    """Formulario de usuario. Campos: foto, datos personales, descripción, diseño visual y quitar_foto."""
     quitar_foto = forms.BooleanField(required=False, label="Quitar foto actual")
 
     class Meta:
         model = Usuario
-        fields = ["foto", "first_name", "last_name", "cargo", "telefono", "descripcion"]
+        fields = ["foto", "first_name", "last_name", "cargo", "telefono", "descripcion", "diseno"]
         labels = {
             "foto": "Foto de perfil",
             "first_name": "Nombres",
@@ -565,11 +565,13 @@ class PerfilUsuarioForm(forms.ModelForm):
             "cargo": "Cargo o especialidad",
             "telefono": "Teléfono de contacto",
             "descripcion": "Sobre mí / descripción",
+            "diseno": "Diseño visual",
         }
         widgets = {
             "foto": forms.FileInput(
                 attrs={"accept": "image/jpeg,image/png,image/webp", "class": "perfil-input-archivo"}
             ),
+            "diseno": forms.Select(attrs={"data-diseno-selector": ""}),
             "descripcion": forms.Textarea(
                 attrs={"rows": 4, "placeholder": "Cuéntanos brevemente sobre ti, tu rol o tu experiencia..."}
             ),
@@ -585,6 +587,7 @@ class PerfilUsuarioForm(forms.ModelForm):
         from django.core.validators import RegexValidator
 
         super().__init__(*args, **kwargs)
+        self.fields["diseno"].required = False
         self.fields["telefono"].validators.append(
             RegexValidator(
                 r"^\+?[0-9\s-]{7,20}$",
@@ -617,6 +620,10 @@ class PerfilUsuarioForm(forms.ModelForm):
         """Valida que el cargo o especialidad no contenga código ni símbolos inválidos."""
         return validar_nombre_negocio(self.cleaned_data.get("cargo"))
 
+    def clean_diseno(self):
+        """Conserva la preferencia actual si el formulario se envía sin el campo diseño."""
+        return self.cleaned_data.get("diseno") or getattr(self.instance, "diseno", None) or "iphone"
+
     def clean_foto(self):
         """Valida tamaño y firma de la foto de perfil y la sanitiza antes de guardarla."""
         from .archivos_seguros import sanitizar_imagen, validar_firma_archivo
@@ -637,6 +644,14 @@ class PerfilUsuarioForm(forms.ModelForm):
         if commit:
             usuario.save()
         return usuario
+
+
+class PreferenciaDisenoForm(forms.ModelForm):
+    """Actualiza únicamente el diseño visual elegido por el usuario."""
+
+    class Meta:
+        model = Usuario
+        fields = ["diseno"]
 
 class BodegaForm(forms.Form):
     """Formulario. Campos: nombre, direccion, es_principal, vende_en_linea."""

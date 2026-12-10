@@ -1,5 +1,5 @@
 {% load static %}<!doctype html>
-<html lang="es">
+<html lang="es" data-diseno="{% if user.is_authenticated %}{{ user.diseno|default:'iphone' }}{% else %}iphone{% endif %}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,10 +13,11 @@
   {# Menú lateral con nombres visibles por defecto; se recuerda si el usuario lo contrae #}
   <script src="{% static 'core/js/tema-init.js' %}"></script>
   <script src="{% static 'core/js/dock-init.js' %}?v=2"></script>
-  <link rel="stylesheet" href="{% static 'core/css/tokens.css' %}?v=1">
-  <link rel="stylesheet" href="{% static 'core/css/app.css' %}?v=37">
+  <link rel="stylesheet" href="{% static 'core/css/tokens.css' %}?v=1" data-diseno-figma-css{% if not user.is_authenticated or user.diseno != 'figma' %} disabled{% endif %}>
+  <link rel="stylesheet" href="{% static 'core/css/app.css' %}?v=38">
   <link rel="stylesheet" href="{% static 'core/css/soporte-widget.css' %}?v=5">
-  <link rel="stylesheet" href="{% static 'core/css/figma-panel.css' %}?v=16">
+  <link rel="stylesheet" href="{% static 'core/css/figma-panel.css' %}?v=18" data-diseno-figma-css{% if not user.is_authenticated or user.diseno != 'figma' %} disabled{% endif %}>
+  <link rel="stylesheet" href="{% static 'core/css/diseno.css' %}?v=5">
 </head>
 <body>
 <a class="saltar-contenido" href="#contenido-principal">Saltar al contenido</a>
@@ -158,6 +159,7 @@
       </form>
 
       <div class="cuenta">
+        {% include "core/includes/opciones_interfaz.html" %}
         <button type="button" class="tema" role="switch" aria-checked="true" aria-label="Modo noche" data-tema-boton>
           <span class="tema-pista" aria-hidden="true">
             <svg class="tema-sol" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.2M12 19.8V22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2 12h2.2M19.8 12H22M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>
@@ -256,6 +258,7 @@
 {% endif %}
 
 <script defer src="{% static 'core/js/app.js' %}?v=8"></script>
+<script defer src="{% static 'core/js/diseno.js' %}?v=4"></script>
 <script defer src="{% static 'core/js/tema.js' %}?v=1"></script>
 {% if user.is_authenticated and request.empresa %}
   {% include "core/includes/paleta_panel.html" %}

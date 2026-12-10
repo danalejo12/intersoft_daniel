@@ -248,8 +248,15 @@
 }
 
 .nps-item[data-grupo="pasivo"] .nps-radio:checked + .nps-opcion {
-  background: var(--ambar);
-  border-color: var(--ambar);
+  background: #b45309;
+  border-color: #b45309;
+  color: #ffffff;
+}
+
+:root:not([data-tema="claro"]) .nps-item[data-grupo="pasivo"] .nps-radio:checked + .nps-opcion {
+  background: #f59e0b;
+  border-color: #f59e0b;
+  color: #0f172a;
 }
 
 .nps-item[data-grupo="promotor"] .nps-radio:checked + .nps-opcion {
@@ -295,6 +302,9 @@
   .soporte-acciones .boton,
   .nps-pie-form .boton {
     width: 100%;
+  }
+  .nps-pie-form input[type="text"] {
+    min-width: 0;
   }
   .nps-escala {
     grid-template-columns: repeat(6, minmax(0, 1fr));

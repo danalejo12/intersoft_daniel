@@ -7,7 +7,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.core.validators import validate_email
 from django.db import transaction, IntegrityError
-from django.db.models import DecimalField, F, Q, Sum
+from django.db.models import Count, DecimalField, F, Q, Sum
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -23,6 +23,7 @@ from .contabilidad_automatica import (
     contabilizar_nomina,
 )
 from .erp_forms import formulario, MovimientoForm, CarteraFacturaForm
+from .impuestos import CENTAVOS
 from .mixins import TenantMixin
 from .notificaciones import _correo_cuenta_cartera, notificar_recordatorio_cartera
 from .services import StockInsuficiente
@@ -236,7 +237,16 @@ class DetalleERP(AccesoERP):
         lineas, cabeceras = [], []
         if "linea" in config:
             campos = config["campos_linea"]
-            qs = config["linea"].objects.filter(empresa=request.empresa, **{config["relacion"]: obj})
+            relaciones_linea = [
+                f.name
+                for f in config["linea"]._meta.fields
+                if f.is_relation and f.name not in ("empresa", config["relacion"])
+            ]
+            qs = (
+                config["linea"]
+                .objects.filter(empresa=request.empresa, **{config["relacion"]: obj})
+                .select_related(*relaciones_linea)
+            )
             lineas = [{"pk": linea.pk, "valores": [valor(linea, c) for c in campos]} for linea in qs]
             cabeceras = [etiqueta(config["linea"], c) for c in campos]
             if form is None and not cerrado and self.puede_gestionar():
@@ -339,7 +349,7 @@ class DetalleERP(AccesoERP):
                 raise PermissionDenied
             self.CONTABILIZABLES[modulo](obj, request.user)
             return None
-        if accion == "eliminar_borrador" and "cerrado" in self.config:
+        if accion == "eliminar_borrador" and "cerrado" in self.config and modulo != "tesoreria":
             return self._eliminar_borrador(request, modulo, obj)
         raise ValidationError("Acción no válida para este documento.")
 
@@ -420,6 +430,8 @@ class DetalleERP(AccesoERP):
 
     def _eliminar_borrador(self, request, modulo, obj):
         """Elimina un documento en borrador y sus líneas."""
+        if modulo == "tesoreria":
+            raise ValidationError("Los movimientos de tesorería no se pueden eliminar como borrador.")
         if getattr(obj, self.config["cerrado"]):
             raise ValidationError("El documento ya está confirmado y no se puede eliminar.")
         if "linea" in self.config:
@@ -490,79 +502,92 @@ def _datos_reportes(request):
             .order_by("cuenta__codigo")
         )
 
-    from django.db.models import Avg, Count
+    puede_ventas = request.membresia.tiene_permiso("ventas.ver")
+    puede_compras = request.membresia.tiene_permiso("compras.ver")
 
-    facturas_emitidas = m.Factura.objects.filter(
-        empresa=request.empresa, estado=m.Factura.Estado.EMITIDA
-    )
-    datos["ventas_por_bodega"] = list(
-        facturas_emitidas.values("bodega__nombre")
-        .annotate(facturas=Count("id"), subtotal=Sum("subtotal"), total=Sum("total"))
-        .order_by("-total")
-    )
-    datos["ventas_por_turno"] = list(
-        facturas_emitidas.filter(turno__isnull=False)
-        .values("turno_id", "turno__cajero__email", "turno__bodega__nombre", "turno__creado_en")
-        .annotate(facturas=Count("id"), total=Sum("total"))
-        .order_by("-turno__creado_en")[:20]
-    )
+    if puede_ventas:
+        facturas_emitidas = m.Factura.objects.filter(
+            empresa=request.empresa, estado=m.Factura.Estado.EMITIDA
+        )
+        datos["ventas_por_bodega"] = list(
+            facturas_emitidas.values("bodega__nombre")
+            .annotate(facturas=Count("id"), subtotal=Sum("subtotal"), total=Sum("total"))
+            .order_by("-total")
+        )
+        datos["ventas_por_turno"] = list(
+            facturas_emitidas.filter(turno__isnull=False)
+            .values("turno_id", "turno__cajero__email", "turno__bodega__nombre", "turno__creado_en")
+            .annotate(facturas=Count("id"), total=Sum("total"))
+            .order_by("-turno__creado_en")[:20]
+        )
 
-    # Estima rotación y margen cruzando unidades vendidas contra costo promedio de compras recibidas
-    costos_promedio = {
-        row["producto_id"]: row["costo_prom"] or Decimal("0")
-        for row in m.LineaCompra.objects.filter(
-            empresa=request.empresa, compra__recibida=True
+    if puede_ventas and puede_compras:
+        # Estima rotación y margen cruzando unidades vendidas contra costo promedio ponderado de compras recibidas
+        costos_promedio = {}
+        for row in (
+            m.LineaCompra.objects.filter(empresa=request.empresa, compra__recibida=True)
+            .values("producto_id")
+            .annotate(
+                unidades_compradas=Sum("cantidad"),
+                valor_total=Sum(
+                    F("costo") * F("cantidad"),
+                    output_field=DecimalField(max_digits=18, decimal_places=2),
+                ),
+            )
+        ):
+            unidades_compradas = row["unidades_compradas"] or 0
+            if unidades_compradas > 0 and row["valor_total"] is not None:
+                costos_promedio[row["producto_id"]] = (
+                    Decimal(row["valor_total"]) / Decimal(unidades_compradas)
+                ).quantize(CENTAVOS)
+
+        existencias_map = {
+            (row["bodega_id"], row["producto_id"]): row["cantidad"]
+            for row in m.Existencia.objects.filter(empresa=request.empresa).values(
+                "bodega_id", "producto_id", "cantidad"
+            )
+        }
+        detalles_agg = (
+            m.DetalleFactura.objects.filter(
+                empresa=request.empresa, factura__estado=m.Factura.Estado.EMITIDA
+            )
+            .values("factura__bodega_id", "factura__bodega__nombre", "producto_id", "producto__codigo", "producto__nombre", "producto__stock")
+            .annotate(
+                unidades=Sum("cantidad"),
+                ingresos=Sum(
+                    F("cantidad") * F("precio_unitario"),
+                    output_field=DecimalField(max_digits=14, decimal_places=2),
+                ),
+            )
+            .order_by("-unidades")[:30]
         )
-        .values("producto_id")
-        .annotate(costo_prom=Avg("costo"))
-    }
-    existencias_map = {
-        (row["bodega_id"], row["producto_id"]): row["cantidad"]
-        for row in m.Existencia.objects.filter(empresa=request.empresa).values(
-            "bodega_id", "producto_id", "cantidad"
-        )
-    }
-    detalles_agg = (
-        m.DetalleFactura.objects.filter(
-            empresa=request.empresa, factura__estado=m.Factura.Estado.EMITIDA
-        )
-        .values("factura__bodega_id", "factura__bodega__nombre", "producto_id", "producto__codigo", "producto__nombre", "producto__stock")
-        .annotate(
-            unidades=Sum("cantidad"),
-            ingresos=Sum(
-                F("cantidad") * F("precio_unitario"),
-                output_field=DecimalField(max_digits=14, decimal_places=2),
-            ),
-        )
-        .order_by("-unidades")[:30]
-    )
-    rotacion_margenes = []
-    for det in detalles_agg:
-        unidades = int(det["unidades"] or 0)
-        ingresos = det["ingresos"] or Decimal("0")
-        costo_unit = costos_promedio.get(det["producto_id"], Decimal("0"))
-        costo_est = costo_unit * unidades
-        margen = ingresos - costo_est
-        stock_bod = (
-            existencias_map.get((det["factura__bodega_id"], det["producto_id"]), 0)
-            if det["factura__bodega_id"]
-            else int(det["producto__stock"] or 0)
-        )
-        rotacion = round(unidades / stock_bod, 2) if stock_bod > 0 else float(unidades)
-        rotacion_margenes.append(
-            {
-                "codigo": det["producto__codigo"],
-                "producto": det["producto__nombre"],
-                "bodega": det["factura__bodega__nombre"] or "Sin bodega",
-                "unidades": unidades,
-                "ingresos": ingresos,
-                "costo_estimado": costo_est,
-                "margen": margen,
-                "stock_actual": stock_bod,
-                "rotacion": rotacion,
-            }
-        )
-    datos["rotacion_margenes"] = rotacion_margenes
+        rotacion_margenes = []
+        for det in detalles_agg:
+            unidades = int(det["unidades"] or 0)
+            ingresos = det["ingresos"] or Decimal("0")
+            costo_unit = costos_promedio.get(det["producto_id"], Decimal("0"))
+            costo_est = (costo_unit * unidades).quantize(CENTAVOS)
+            margen = ingresos - costo_est
+            stock_bod = (
+                existencias_map.get((det["factura__bodega_id"], det["producto_id"]), 0)
+                if det["factura__bodega_id"]
+                else int(det["producto__stock"] or 0)
+            )
+            rotacion = round(unidades / stock_bod, 2) if stock_bod > 0 else float(unidades)
+            rotacion_margenes.append(
+                {
+                    "codigo": det["producto__codigo"],
+                    "producto": det["producto__nombre"],
+                    "bodega": det["factura__bodega__nombre"] or "Sin bodega",
+                    "unidades": unidades,
+                    "ingresos": ingresos,
+                    "costo_estimado": costo_est,
+                    "margen": margen,
+                    "stock_actual": stock_bod,
+                    "rotacion": rotacion,
+                }
+            )
+        datos["rotacion_margenes"] = rotacion_margenes
     return datos
 
 

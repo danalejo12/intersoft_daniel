@@ -48,5 +48,8 @@ class SolicitudDatosForm(forms.ModelForm):
 class RespuestaSolicitudForm(forms.Form):
     """Respuesta del equipo al titular desde la consola de plataforma."""
 
-    respuesta = forms.CharField(label="Respuesta para el titular", widget=forms.Textarea(attrs={"rows": 5}),
-                                max_length=4000)
+    respuesta = forms.CharField(
+        label="Respuesta para el titular",
+        widget=forms.Textarea(attrs={"rows": 5, "minlength": "5", "maxlength": "4000"}),
+        max_length=4000,
+    )

@@ -1,6 +1,8 @@
 """Modo día / noche en el panel de negocios y en la consola de plataforma."""
 from django.contrib.staticfiles import finders
-from django.test import TestCase
+from django.db import connection
+from django.db.migrations.executor import MigrationExecutor
+from django.test import Client, TestCase, TransactionTestCase
 from django.urls import reverse
 
 from core.models import Usuario
@@ -10,6 +12,166 @@ from .tests_compra import crear_negocio, crear_usuario
 
 
 class TemaPanelYPlataformaTests(TestCase):
+    def test_usuario_puede_guardar_diseno_figma_sencillo(self):
+        usuario = Usuario.objects.create_user(
+            username="diseno@correo.co",
+            email="diseno@correo.co",
+            password="x",
+            first_name="Ana",
+            last_name="Prueba",
+        )
+        self.client.force_login(usuario)
+
+        respuesta = self.client.post(
+            reverse("perfil"),
+            {
+                "first_name": "Ana",
+                "last_name": "Prueba",
+                "cargo": "",
+                "telefono": "",
+                "descripcion": "",
+                "diseno": "figma",
+            },
+            follow=True,
+        )
+
+        self.assertEqual(respuesta.status_code, 200)
+        usuario.refresh_from_db()
+        self.assertEqual(usuario.diseno, "figma")
+        self.assertContains(respuesta, 'data-diseno="figma"')
+        self.assertContains(respuesta, "Figma · diseño sencillo")
+        self.assertContains(respuesta, 'option value="figma" selected')
+
+    def test_panel_muestra_estilo_iphone_predeterminado_y_menu_de_opciones(self):
+        dueno = crear_usuario("figma@correo.co")
+        crear_negocio("Dulce Hogar", "901", dueno)
+        self.client.force_login(dueno)
+
+        respuesta = self.client.get(reverse("dashboard"))
+        html = respuesta.content.decode()
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertIn('data-diseno="iphone"', html)
+        self.assertIn("core/css/app.css", html)
+        self.assertIn("core/css/diseno.css", html)
+        self.assertRegex(html, r'tokens\.css\?v=\d+" data-diseno-figma-css disabled')
+        self.assertRegex(html, r'figma-panel\.css\?v=\d+" data-diseno-figma-css disabled')
+        self.assertIn("Opciones de interfaz", html)
+        self.assertIn('aria-controls="opciones-interfaz-panel"', html)
+        self.assertIn('aria-expanded="false"', html)
+        self.assertIn("iPhone · frontend de main", html)
+        self.assertIn("Figma · diseño sencillo", html)
+
+    def test_preferencia_de_barra_se_guarda_solo_para_el_usuario_actual(self):
+        usuario = crear_usuario("diseno-barra@correo.co")
+        crear_negocio("Tienda Uno", "902", usuario)
+        otro_usuario = crear_usuario("otro-diseno@correo.co")
+        crear_negocio("Tienda Dos", "903", otro_usuario)
+        self.client.force_login(usuario)
+
+        respuesta = self.client.post(
+            reverse("preferencia_diseno"),
+            {"diseno": "figma", "next": reverse("dashboard")},
+        )
+
+        self.assertRedirects(respuesta, reverse("dashboard"))
+        usuario.refresh_from_db()
+        otro_usuario.refresh_from_db()
+        self.assertEqual(usuario.diseno, "figma")
+        self.assertEqual(otro_usuario.diseno, "iphone")
+
+        panel = self.client.get(reverse("dashboard"))
+        html_panel = panel.content.decode()
+        self.assertIn('data-diseno="figma"', html_panel)
+        self.assertRegex(html_panel, r'figma-panel\.css\?v=\d+" data-diseno-figma-css>')
+
+        perfil = self.client.get(reverse("perfil"))
+        self.assertContains(perfil, 'data-diseno="figma"')
+        self.assertContains(perfil, 'option value="figma" selected')
+
+        # Volver a iPhone desde el perfil se refleja inmediatamente en la barra superior
+        respuesta_perfil = self.client.post(
+            reverse("perfil"),
+            {
+                "first_name": usuario.first_name,
+                "last_name": usuario.last_name,
+                "cargo": "",
+                "telefono": "",
+                "descripcion": "",
+                "diseno": "iphone",
+            },
+            follow=True,
+        )
+        self.assertEqual(respuesta_perfil.status_code, 200)
+        usuario.refresh_from_db()
+        self.assertEqual(usuario.diseno, "iphone")
+        self.assertContains(respuesta_perfil, 'data-diseno="iphone"')
+        self.assertContains(respuesta_perfil, 'option value="iphone" selected')
+
+        # El otro usuario conserva su propia preferencia aislada
+        self.client.force_login(otro_usuario)
+        panel_otro = self.client.get(reverse("dashboard"))
+        self.assertRegex(panel_otro.content.decode(), r'figma-panel\.css\?v=\d+" data-diseno-figma-css disabled')
+
+    def test_preferencia_de_barra_exige_csrf_post_y_rechaza_valores_o_destinos_invalidos(self):
+        usuario = crear_usuario("diseno-invalido@correo.co")
+        cliente_csrf = Client(enforce_csrf_checks=True)
+        cliente_csrf.force_login(usuario)
+
+        sin_csrf = cliente_csrf.post(
+            reverse("preferencia_diseno"),
+            {"diseno": "figma", "next": reverse("perfil")},
+        )
+        self.assertEqual(sin_csrf.status_code, 403)
+        usuario.refresh_from_db()
+        self.assertEqual(usuario.diseno, "iphone")
+
+        self.client.force_login(usuario)
+        self.assertEqual(self.client.get(reverse("preferencia_diseno")).status_code, 405)
+
+        for destino_malo in ("https://example.org", "//evil.com/phish"):
+            respuesta = self.client.post(
+                reverse("preferencia_diseno"),
+                {"diseno": "clasico", "next": destino_malo},
+            )
+            self.assertRedirects(respuesta, reverse("perfil"))
+            usuario.refresh_from_db()
+            self.assertEqual(usuario.diseno, "iphone")
+
+    def test_perfil_sin_empresa_mantiene_el_selector_y_ambas_opciones(self):
+        usuario = crear_usuario("perfil-diseno@correo.co")
+        self.client.force_login(usuario)
+
+        respuesta = self.client.get(reverse("perfil"))
+
+        self.assertContains(respuesta, 'name="diseno"')
+        self.assertContains(respuesta, "Figma · diseño sencillo")
+        self.assertContains(respuesta, "iPhone · frontend de main")
+
+    def test_diseno_no_mezcla_tema_dia_noche_ni_aplana_css_manualmente(self):
+        dueno = crear_usuario("independencia@correo.co")
+        crear_negocio("Sol y Luna", "904", dueno)
+        self.client.force_login(dueno)
+
+        for diseno in ("iphone", "figma"):
+            self.client.post(
+                reverse("preferencia_diseno"),
+                {"diseno": diseno, "next": reverse("dashboard")},
+            )
+            respuesta = self.client.get(reverse("dashboard"))
+            self.assertTieneInterruptor(respuesta)
+            self.assertContains(respuesta, f'data-diseno="{diseno}"')
+
+        with open(finders.find("core/css/diseno.css"), encoding="utf-8") as archivo:
+            css_diseno = archivo.read()
+        self.assertNotIn("data-diseno", css_diseno)
+
+        with open(finders.find("core/js/diseno.js"), encoding="utf-8") as archivo:
+            js_diseno = archivo.read()
+        self.assertIn("data-diseno-figma-css", js_diseno)
+        self.assertNotIn("data-tema", js_diseno)
+        self.assertNotIn("intersoft-tema", js_diseno)
+
     def assertTieneInterruptor(self, respuesta):
         self.assertEqual(respuesta.status_code, 200)
         html = respuesta.content.decode()
@@ -33,7 +195,18 @@ class TemaPanelYPlataformaTests(TestCase):
         sesion = self.client.session
         sesion["plataforma_totp_verificado"] = str(dev.pk)
         sesion.save()
-        self.assertTieneInterruptor(self.client.get(reverse("plataforma_inicio")))
+        respuesta = self.client.get(reverse("plataforma_inicio"))
+        self.assertTieneInterruptor(respuesta)
+        self.assertContains(respuesta, "Opciones de interfaz")
+        self.assertRegex(respuesta.content.decode(), r'figma-panel\.css\?v=\d+" data-diseno-figma-css disabled')
+
+        self.client.post(
+            reverse("preferencia_diseno"),
+            {"diseno": "figma", "next": reverse("plataforma_inicio")},
+        )
+        respuesta_figma = self.client.get(reverse("plataforma_inicio"))
+        self.assertContains(respuesta_figma, 'data-diseno="figma"')
+        self.assertRegex(respuesta_figma.content.decode(), r'figma-panel\.css\?v=\d+" data-diseno-figma-css>')
 
     def test_la_hoja_de_estilos_define_la_paleta_de_dia(self):
         with open(finders.find("core/css/app.css"), encoding="utf-8") as archivo:
@@ -42,6 +215,55 @@ class TemaPanelYPlataformaTests(TestCase):
         self.assertIn("--capa: 15, 23, 42;", css)
         # Las capas translúcidas ya no son blanco fijo: siguen el tema
         self.assertGreater(css.count("rgba(var(--capa)"), 40)
+
+
+class MigracionPreferenciaDisenoTests(TransactionTestCase):
+    ANTES = [("core", "0042_preferencia_diseno_usuario")]
+    DESPUES = [("core", "0044_etiqueta_diseno_frontend_main")]
+
+    def restaurar_migraciones(self):
+        ejecutor = MigrationExecutor(connection)
+        ejecutor.migrate(ejecutor.loader.graph.leaf_nodes())
+
+    def test_conserva_el_diseno_visto_y_es_reversible(self):
+        self.addCleanup(self.restaurar_migraciones)
+        MigrationExecutor(connection).migrate(self.ANTES)
+        apps_anteriores = MigrationExecutor(connection).loader.project_state(self.ANTES).apps
+        UsuarioAnterior = apps_anteriores.get_model("core", "Usuario")
+        usuario_iphone = UsuarioAnterior.objects.create(
+            username="migra-iphone@correo.co",
+            email="migra-iphone@correo.co",
+            first_name="Ana",
+            last_name="Prueba",
+            password="!",
+            diseno="figma",
+        )
+        usuario_figma = UsuarioAnterior.objects.create(
+            username="migra-figma@correo.co",
+            email="migra-figma@correo.co",
+            first_name="Luis",
+            last_name="Prueba",
+            password="!",
+            diseno="clasico",
+        )
+
+        MigrationExecutor(connection).migrate(self.DESPUES)
+        apps_nuevas = MigrationExecutor(connection).loader.project_state(self.DESPUES).apps
+        UsuarioNuevo = apps_nuevas.get_model("core", "Usuario")
+        self.assertEqual(UsuarioNuevo.objects.get(pk=usuario_iphone.pk).diseno, "iphone")
+        self.assertEqual(UsuarioNuevo.objects.get(pk=usuario_figma.pk).diseno, "figma")
+
+        MigrationExecutor(connection).migrate(self.ANTES)
+        apps_revertidas = MigrationExecutor(connection).loader.project_state(self.ANTES).apps
+        UsuarioRevertido = apps_revertidas.get_model("core", "Usuario")
+        self.assertEqual(UsuarioRevertido.objects.get(pk=usuario_iphone.pk).diseno, "figma")
+        self.assertEqual(UsuarioRevertido.objects.get(pk=usuario_figma.pk).diseno, "clasico")
+
+        MigrationExecutor(connection).migrate(self.DESPUES)
+        apps_reaplicadas = MigrationExecutor(connection).loader.project_state(self.DESPUES).apps
+        UsuarioReaplicado = apps_reaplicadas.get_model("core", "Usuario")
+        self.assertEqual(UsuarioReaplicado.objects.get(pk=usuario_iphone.pk).diseno, "iphone")
+        self.assertEqual(UsuarioReaplicado.objects.get(pk=usuario_figma.pk).diseno, "figma")
 
 
 class PlantillasYCampanaTests(TestCase):

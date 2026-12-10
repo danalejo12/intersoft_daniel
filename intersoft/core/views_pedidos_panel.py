@@ -85,17 +85,28 @@ class PedidoPanelListView(AccesoPedidosPanelMixin, ListView):
         contexto = super().get_context_data(**kwargs)
         empresa = self.request.empresa
         todos = Pedido.objects.de_empresa(empresa)
-        pagados = todos.filter(estado=Pedido.Estado.PAGADO)
-        # Agrega totales de pedidos pagados para el tablero de liquidación del comercio
-        resumen = pagados.aggregate(
-            bruto=Sum("total"),
-            subtotal=Sum("subtotal"),
-            iva=Sum("iva"),
-            pasarela=Sum("cargo_pasarela"),
-            comision=Sum("comision_valor"),
-            neto=Sum("neto_vendedor"),
-            envio=Sum("costo_envio"),
-            cantidad=Count("id"),
+        filtro_pagado = Q(estado=Pedido.Estado.PAGADO)
+        # Consolida importes de pedidos pagados y conteos operativos en una sola consulta SQL
+        resumen = todos.aggregate(
+            bruto=Sum("total", filter=filtro_pagado),
+            subtotal=Sum("subtotal", filter=filtro_pagado),
+            iva=Sum("iva", filter=filtro_pagado),
+            pasarela=Sum("cargo_pasarela", filter=filtro_pagado),
+            comision=Sum("comision_valor", filter=filtro_pagado),
+            neto=Sum("neto_vendedor", filter=filtro_pagado),
+            envio=Sum("costo_envio", filter=filtro_pagado),
+            total=Count("id"),
+            cantidad=Count("id", filter=filtro_pagado),
+            pendientes_pago=Count("id", filter=Q(estado=Pedido.Estado.PENDIENTE)),
+            vencidos=Count("id", filter=Q(estado=Pedido.Estado.VENCIDO)),
+            pendientes_reembolso=Count("id", filter=Q(estado=Pedido.Estado.REQUIERE_REEMBOLSO)),
+            reembolsados_total=Count("id", filter=Q(estado=Pedido.Estado.REEMBOLSADO)),
+            pendientes_despacho=Count(
+                "id",
+                filter=filtro_pagado & Q(estado_envio__in=[Pedido.EstadoEnvio.PENDIENTE, Pedido.EstadoEnvio.PREPARANDO]),
+            ),
+            en_camino=Count("id", filter=filtro_pagado & Q(estado_envio=Pedido.EstadoEnvio.ENVIADO)),
+            entregados=Count("id", filter=filtro_pagado & Q(estado_envio=Pedido.EstadoEnvio.ENTREGADO)),
         )
         cantidad_pagados = resumen["cantidad"] or 0
         bruto = resumen["bruto"] or Decimal("0.00")
@@ -111,18 +122,16 @@ class PedidoPanelListView(AccesoPedidosPanelMixin, ListView):
             "ticket_promedio": (bruto / cantidad_pagados) if cantidad_pagados else Decimal("0.00"),
             "comision_actual": empresa.comision_porcentaje,
         }
-        contexto["pendientes_reembolso"] = todos.filter(estado=Pedido.Estado.REQUIERE_REEMBOLSO).count()
-        contexto["reembolsados_total"] = todos.filter(estado=Pedido.Estado.REEMBOLSADO).count()
-        contexto["pendientes_despacho"] = pagados.filter(
-            estado_envio__in=[Pedido.EstadoEnvio.PENDIENTE, Pedido.EstadoEnvio.PREPARANDO]
-        ).count()
+        contexto["pendientes_reembolso"] = resumen["pendientes_reembolso"] or 0
+        contexto["reembolsados_total"] = resumen["reembolsados_total"] or 0
+        contexto["pendientes_despacho"] = resumen["pendientes_despacho"] or 0
         contexto["conteos"] = {
-            "total": todos.count(),
-            "pendientes_pago": todos.filter(estado=Pedido.Estado.PENDIENTE).count(),
+            "total": resumen["total"] or 0,
+            "pendientes_pago": resumen["pendientes_pago"] or 0,
             "pagados": cantidad_pagados,
-            "en_camino": pagados.filter(estado_envio=Pedido.EstadoEnvio.ENVIADO).count(),
-            "entregados": pagados.filter(estado_envio=Pedido.EstadoEnvio.ENTREGADO).count(),
-            "vencidos": todos.filter(estado=Pedido.Estado.VENCIDO).count(),
+            "en_camino": resumen["en_camino"] or 0,
+            "entregados": resumen["entregados"] or 0,
+            "vencidos": resumen["vencidos"] or 0,
         }
         contexto["estado_filtro"] = self.estado_filtro
         contexto["envio_filtro"] = self.envio_filtro

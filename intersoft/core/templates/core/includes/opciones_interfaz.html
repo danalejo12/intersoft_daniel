@@ -1,0 +1,22 @@
+<details class="opciones-interfaz" data-desplegable>
+  <summary aria-label="Opciones de interfaz" title="Opciones de interfaz" aria-expanded="false" aria-controls="opciones-interfaz-panel">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="3"></circle>
+      <path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 0 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 0 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 0 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"></path>
+    </svg>
+    <span>Opciones de interfaz</span>
+  </summary>
+  <div class="opciones-interfaz-panel" id="opciones-interfaz-panel">
+    <form method="post" action="{% url 'preferencia_diseno' %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <label for="diseno-interfaz-barra">Diseño visual</label>
+      <select id="diseno-interfaz-barra" name="diseno" data-diseno-selector>
+        <option value="figma" {% if user.diseno == "figma" %}selected{% endif %}>Figma · diseño sencillo</option>
+        <option value="iphone" {% if user.diseno != "figma" %}selected{% endif %}>iPhone · frontend de main</option>
+      </select>
+      <button type="submit" class="boton secundario">Aplicar diseño</button>
+    </form>
+    <p class="opciones-interfaz-ayuda">El modo día/noche se configura por separado.</p>
+  </div>
+</details>

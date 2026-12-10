@@ -26,6 +26,12 @@ class Usuario(AbstractUser):
     telefono = campo("telefono", "teléfono", blank=True)
     cargo = campo("nombre_general", "cargo o especialidad", blank=True)
     descripcion = campo("texto", "descripción", blank=True, multilinea=True)
+    diseno = models.CharField(
+        "diseño visual",
+        max_length=10,
+        choices=[("figma", "Figma · diseño sencillo"), ("iphone", "iPhone · frontend de main")],
+        default="iphone",
+    )
 
     USERNAME_FIELD = "email"
     # Lo pide createsuperuser además de email y contraseña

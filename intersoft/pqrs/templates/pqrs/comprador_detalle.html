@@ -2,12 +2,12 @@
 {% block titulo %}{{ pqrs.radicado }} · Mis PQRS · Intersoft{% endblock %}
 
 {% block contenido %}
-  <div class="encabezado" style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:20px;">
+  <div class="encabezado" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:20px;">
     <div>
       <h1><code>{{ pqrs.radicado }}</code> · {{ pqrs.asunto }}</h1>
       <p class="nota">{{ pqrs.get_tipo_display }} · {{ pqrs.empresa.nombre|default:"Intersoft" }} · Estado: <strong>{{ pqrs.get_estado_display }}</strong></p>
     </div>
-    <div style="display:flex; gap:8px; align-items:center;">
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
       {% include "pqrs/_semaforo.html" with pqrs=pqrs %}
       <a class="boton secundario" href="{% url 'pqrs_mis_list' %}">Volver</a>
     </div>

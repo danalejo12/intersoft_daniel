@@ -7,7 +7,7 @@
       <h1><code>{{ pqrs.radicado }}</code> · {{ pqrs.asunto }}</h1>
       <p class="nota">{{ pqrs.get_flujo_display }} · {{ pqrs.get_tipo_display }} · Estado: <strong>{{ pqrs.get_estado_display }}</strong></p>
     </div>
-    <div style="display:flex; gap:8px; align-items:center;">
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
       {% include "pqrs/_semaforo.html" with pqrs=pqrs %}
       <a class="boton secundario" href="{% url 'panel_pqrs_lista' %}">Volver</a>
     </div>
@@ -19,10 +19,10 @@
     <small class="nota">Autor: {{ pqrs.autor.email }} · Límite: {{ pqrs.fecha_limite|date:"d/m/Y H:i" }}</small>
 
     {% if es_flujo_b %}
-      <form method="post" style="display:flex; gap:8px; align-items:center; margin-top: 14px;">
+      <form method="post" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top: 14px;">
         {% csrf_token %}
         <input type="hidden" name="accion" value="cambiar_estado">
-        <select name="estado">
+        <select name="estado" aria-label="Cambiar estado de la PQRS">
           <option value="en_tramite" {% if pqrs.estado == "en_tramite" %}selected{% endif %}>En trámite</option>
           <option value="respondida" {% if pqrs.estado == "respondida" %}selected{% endif %}>Respondida</option>
           <option value="cerrada" {% if pqrs.estado == "cerrada" %}selected{% endif %}>Cerrada</option>

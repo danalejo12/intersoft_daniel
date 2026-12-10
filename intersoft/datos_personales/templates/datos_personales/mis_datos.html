@@ -31,7 +31,7 @@
           <a href="{% url 'datos_autorizar' %}">Autorizar ahora</a>.</p>
       {% endif %}
       {% if autorizaciones %}
-        <div class="tabla-desplazable"><table class="datos-tabla">
+        <div class="tabla-desplazable" tabindex="0" role="region" aria-label="Historial de autorizaciones de datos"><table class="datos-tabla">
           <thead><tr><th>Fecha</th><th>Versión</th><th>Medio</th><th>Estado</th></tr></thead>
           <tbody>
             {% for a in autorizaciones %}
@@ -63,7 +63,7 @@
     <section class="legal-documento" aria-labelledby="t-mis">
       <h2 id="t-mis">4. Mis solicitudes</h2>
       {% if solicitudes %}
-        <div class="tabla-desplazable"><table class="datos-tabla">
+        <div class="tabla-desplazable" tabindex="0" role="region" aria-label="Mis solicitudes sobre datos personales"><table class="datos-tabla">
           <thead><tr><th>Radicado</th><th>Solicitud</th><th>Estado</th><th>Respuesta a más tardar</th><th>Respuesta</th></tr></thead>
           <tbody>
             {% for s in solicitudes %}

@@ -159,6 +159,7 @@ urlpatterns = [
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
     path("entrar/", views_tienda.despues_de_login, name="despues_login"),
     path("perfil/", views.PerfilView.as_view(), name="perfil"),
+    path("perfil/preferencias/diseno/", views.PreferenciaDisenoView.as_view(), name="preferencia_diseno"),
     path(
         "perfil/cerrar-otras-sesiones/",
         views.CerrarOtrasSesionesView.as_view(),

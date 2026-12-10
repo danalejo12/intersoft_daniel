@@ -19,7 +19,12 @@ class ReporteProblemaForm(forms.ModelForm):
         }
         widgets = {
             "descripcion": forms.Textarea(
-                attrs={"rows": 4, "placeholder": "Cuéntanos brevemente qué estabas haciendo y qué ocurrió..."}
+                attrs={
+                    "rows": 4,
+                    "minlength": "10",
+                    "maxlength": "5000",
+                    "placeholder": "Cuéntanos brevemente qué estabas haciendo y qué ocurrió...",
+                }
             ),
         }
 
@@ -48,7 +53,8 @@ class IdeaForm(forms.ModelForm):
             "descripcion": "¿Qué problema resuelve y cómo debería funcionar?",
         }
         widgets = {
-            "descripcion": forms.Textarea(attrs={"rows": 3}),
+            "titulo": forms.TextInput(attrs={"minlength": "5", "maxlength": "160"}),
+            "descripcion": forms.Textarea(attrs={"rows": 3, "minlength": "10", "maxlength": "3000"}),
         }
 
 
@@ -59,7 +65,7 @@ class ErrorEstadoForm(forms.ModelForm):
         model = ErrorRegistrado
         fields = ["estado", "notas_internas"]
         widgets = {
-            "notas_internas": forms.Textarea(attrs={"rows": 3}),
+            "notas_internas": forms.Textarea(attrs={"rows": 3, "maxlength": "5000"}),
         }
 
 

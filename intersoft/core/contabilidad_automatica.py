@@ -7,7 +7,7 @@ from django.utils import timezone
 
 from .erp_services import confirmar_asiento
 from .impuestos import CENTAVOS, calcular_iva
-from .models import AsientoContable, CuentaContable, LineaAsiento
+from .models import AsientoContable, CuentaContable, LineaAsiento, LiquidacionNomina
 
 CUENTAS_PUC_BASE = (
     ("1105", "Caja y bancos", "debito"),
@@ -193,7 +193,13 @@ def contabilizar_movimiento_tesoreria(*, movimiento, usuario=None):
             (contrapartida, Decimal("0"), monto),
         ]
     else:
-        contrapartida = cuentas["2205"] if movimiento.cartera_id else cuentas["5105"]
+        if movimiento.cartera_id:
+            es_nomina = LiquidacionNomina.objects.filter(
+                empresa=movimiento.empresa, cartera_id=movimiento.cartera_id
+            ).exists()
+            contrapartida = cuentas["2505"] if es_nomina else cuentas["2205"]
+        else:
+            contrapartida = cuentas["5105"]
         lineas = [
             (contrapartida, monto, Decimal("0")),
             (cuentas["1105"], Decimal("0"), monto),

@@ -88,8 +88,8 @@
   --linea: rgba(15, 23, 42, 0.09);
 
   --texto: #0f172a;
-  --suave: rgba(15, 23, 42, 0.74);
-  --tenue: rgba(15, 23, 42, 0.58);
+  --suave: rgba(15, 23, 42, 0.84);
+  --tenue: rgba(15, 23, 42, 0.72);
 
   /* Los acentos se oscurecen para leerse bien sobre blanco (contraste AA) */
   --azul: #2f5fe0;
@@ -276,10 +276,12 @@ svg { flex-shrink: 0; }
 /* ---------- Barra superior de la ventana ---------- */
 .barra {
   position: relative;
+  z-index: 25;
   display: flex;
   align-items: center;
-  gap: 24px;
-  padding: 20px 28px;
+  flex-wrap: wrap;
+  gap: 12px 14px;
+  padding: 16px 22px;
   background: var(--tinte);
   border-bottom: 1px solid var(--linea);
 }
@@ -298,8 +300,17 @@ svg { flex-shrink: 0; }
 .marca-icono img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .marca-icono svg { width: 20px; height: 20px; }
 
-.busqueda { position: relative; margin: 0; flex: 0 1 300px; }
+.busqueda { position: relative; margin: 0; flex: 1 1 190px; max-width: 260px; min-width: 140px; }
+.busqueda-icono {
+  position: absolute;
+  left: 15px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--tenue);
+  pointer-events: none;
+}
 .busqueda input { border-radius: 999px; }
+.busqueda input[type="search"] { background-image: none; padding-left: 40px; }
 
 .selector-negocio { margin: 0; display: inline-flex; align-items: center; gap: 8px; }
 .selector-negocio select {
@@ -312,7 +323,7 @@ svg { flex-shrink: 0; }
   cursor: pointer;
 }
 
-.cuenta { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.cuenta { margin-left: auto; display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: 100%; min-width: 0; }
 .cuenta-texto { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25; }
 .cuenta-texto strong { font-weight: 500; font-size: .9rem; }
 .cuenta-texto small { color: var(--tenue); font-size: .78rem; }
@@ -465,7 +476,7 @@ button.cargando::after, .boton.cargando::after {
 }
 .boton.pequeno, button.pequeno { padding: 7px 13px; font-size: .8rem; }
 
-.ir-marketplace { flex: none; min-height: 40px; white-space: nowrap; }
+.ir-marketplace { flex: none; min-height: 44px; white-space: nowrap; }
 .ir-marketplace svg { width: 18px; height: 18px; }
 
 /* Foto pequeña en la lista de productos; sin foto muestra la inicial */
@@ -787,11 +798,15 @@ body > main { min-height: 100vh; display: grid; place-items: center; padding: 24
   .dock-expandir, .dock-espacio { display: none; }
   .dock [data-label]::after { display: none; }
   .ventana { border-radius: 26px; min-height: auto; }
-  .barra { flex-wrap: wrap; gap: 12px; padding: 16px; }
-  .busqueda { order: 3; flex-basis: 100%; }
+  .barra { flex-wrap: wrap; gap: 10px 12px; padding: 14px; }
+  .busqueda { order: 3; flex-basis: 100%; max-width: none; }
+  .cuenta { flex-basis: 100%; justify-content: flex-end; gap: 8px; }
+  button, .boton { min-height: 44px; }
   main { padding: 20px 16px 32px; }
   .formulario { padding: 20px; }
   .tabla { display: block; overflow-x: auto; white-space: nowrap; }
+  .tabla-desplazable .tabla,
+  .tabla-wrap .tabla { display: table; width: 100%; overflow-x: visible; white-space: nowrap; }
   .acciones { flex-direction: column-reverse; align-items: stretch; }
 }
 
@@ -1765,8 +1780,8 @@ button.boton-hamburguesa[aria-expanded="true"] .icono-hamburguesa span:nth-child
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 999px;
   border: 1px solid var(--tarjeta-borde);
   background: rgba(var(--capa), .05);
@@ -1858,7 +1873,7 @@ button.boton-hamburguesa[aria-expanded="true"] .icono-hamburguesa span:nth-child
    Mismo diseño que el del marketplace. Anula el estilo global de <button>.
    ===================================================================== */
 .tema {
-  display: inline-flex; align-items: center; justify-content: center;
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
   min-width: 44px; min-height: 44px; padding: 0 4px;
   border: 0; border-radius: 999px; background: none; box-shadow: none; color: inherit; cursor: pointer;
 }
@@ -1906,6 +1921,10 @@ html.cambiando-tema *, html.cambiando-tema *::before, html.cambiando-tema *::aft
 :root[data-tema="claro"] input[type="datetime-local"], :root[data-tema="claro"] select,
 :root[data-tema="claro"] textarea { box-shadow: inset 0 1px 3px rgba(15, 23, 42, .08); }
 :root[data-tema="claro"] select option { background: #fff; color: #0f172a; }
+:root[data-tema="claro"] select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%230f172a' stroke-opacity='.75' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+:root[data-tema="claro"] .cuenta-perfil:hover { color: var(--texto); }
 
 :root[data-tema="claro"] .boton.peligro, :root[data-tema="claro"] button.peligro { color: #b42323; }
 :root[data-tema="claro"] .boton.peligro:hover, :root[data-tema="claro"] button.peligro:hover { color: #fff; background: #d23c3c; }
@@ -2089,9 +2108,11 @@ html.paleta-abierta { overflow: hidden; }
   font-size: .78rem;
 }
 .paleta-pie kbd { margin: 0 2px; }
-@media (max-width: 760px) {
+@media (max-width: 960px) {
   .busqueda-atajo { display: none; }
   .busqueda input { padding-right: 18px; }
+}
+@media (max-width: 760px) {
   .paleta-fondo { padding-top: 4vh; }
   .paleta-pie { display: none; }
 }
@@ -2218,9 +2239,27 @@ html.paleta-abierta { overflow: hidden; }
 .form-compacto .ayuda { font-size: .8rem; }
 .form-compacto-acciones { display: flex; align-items: end; min-height: 44px; }
 
-
 /* Protección contra desbordamientos por textos sin espacios y tablas de muchas columnas */
 .tarjeta, .nota, dd, p, h1, h2, h3, .tabla td { overflow-wrap: anywhere; }
 .tabla th, .tabla td.num, .tabla td:last-child { overflow-wrap: normal; }
 .tabla td:last-child { white-space: nowrap; }
 .tarjeta:has(> .tabla), main { min-width: 0; overflow-x: auto; }
+
+/* Pulido UI/UX: enlaces legibles en .nota, foco visible y validación visual tras interacción */
+.nota a { text-decoration: underline; text-underline-offset: 2px; }
+.tabla-desplazable:focus-visible,
+.tabla-wrap:focus-visible,
+table.tabla:focus-visible,
+.erp-chip:focus-visible,
+.erp-modulo-card:focus-visible {
+  outline: 2px solid var(--azul);
+  outline-offset: 2px;
+}
+:is(.formulario, .form-compacto) :is(input, select, textarea):user-invalid {
+  border-color: var(--rojo);
+  background-color: rgba(255, 107, 107, 0.08);
+  box-shadow: 0 0 0 3px rgba(255, 107, 107, 0.16);
+}
+:is(.formulario, .form-compacto) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="search"]), select, textarea):user-valid {
+  border-color: var(--verde);
+}

@@ -638,3 +638,59 @@
     btn.setAttribute("aria-busy", "true");
   });
 })();
+
+/**
+ * Sincroniza aria-invalid con :user-invalid sin disparar errores prematuros antes de interactuar.
+ */
+(function () {
+  var marcados = new WeakSet();
+
+  /**
+   * Actualiza aria-invalid en un control según :user-invalid respetando errores del servidor.
+   * @param {Element} el - Control de formulario a evaluar.
+   */
+  function sincronizar(el) {
+    if (!el || !el.matches || !el.matches("input, select, textarea")) return;
+    if (el.type === "hidden" || el.disabled) return;
+    if (el.matches(":user-invalid")) {
+      el.setAttribute("aria-invalid", "true");
+      marcados.add(el);
+    } else if (marcados.has(el) || el.getAttribute("aria-invalid") !== "true") {
+      el.setAttribute("aria-invalid", "false");
+      marcados.delete(el);
+    }
+  }
+
+  /**
+   * Inicializa aria-invalid="false" por defecto y enfoca el primer campo con error del servidor.
+   */
+  function iniciar() {
+    document.querySelectorAll(".campo.con-error input, .campo.con-error select, .campo.con-error textarea").forEach(function (el) {
+      if (el.type !== "hidden") el.setAttribute("aria-invalid", "true");
+    });
+    document.querySelectorAll("input, select, textarea").forEach(sincronizar);
+    var primero = document.querySelector(".campo.con-error input:not([type='hidden']), .campo.con-error select, .campo.con-error textarea");
+    if (primero && (!document.activeElement || document.activeElement === document.body)) {
+      primero.focus({ preventScroll: false });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", iniciar);
+  } else {
+    iniciar();
+  }
+  document.addEventListener("blur", function (ev) { sincronizar(ev.target); }, true);
+  document.addEventListener("input", function (ev) {
+    if (ev.target && ev.target.hasAttribute && ev.target.hasAttribute("aria-invalid")) sincronizar(ev.target);
+  });
+  document.addEventListener("change", function (ev) { sincronizar(ev.target); }, true);
+  document.addEventListener("invalid", function (ev) { sincronizar(ev.target); }, true);
+  document.addEventListener("reset", function (ev) {
+    window.setTimeout(function () {
+      if (ev.target && ev.target.elements) {
+        Array.prototype.forEach.call(ev.target.elements, sincronizar);
+      }
+    });
+  }, true);
+})();

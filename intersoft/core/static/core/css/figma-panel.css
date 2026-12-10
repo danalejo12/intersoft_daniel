@@ -413,6 +413,14 @@ textarea {
   border-radius: 8px;
 }
 
+select,
+:root[data-tema="claro"] select {
+  -webkit-appearance: menulist;
+  appearance: auto;
+  background-image: none;
+  padding-right: 12px;
+}
+
 input:focus,
 select:focus,
 textarea:focus {
@@ -593,11 +601,42 @@ label {
   }
 
   .barra {
-    padding: 10px 16px;
+    padding: 10px 14px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .cuenta {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .dock-grupo {
+    display: none;
+  }
+
+  .boton,
+  button.boton,
+  .ir-marketplace,
+  .notificaciones-btn {
+    min-height: 44px;
+  }
+
+  .notificaciones-btn {
+    min-width: 44px;
   }
 
   main#contenido-principal {
     padding: 18px 16px 86px;
+  }
+}
+
+@media (max-width: 960px) {
+  .busqueda-atajo {
+    display: none;
   }
 }
 
@@ -1115,6 +1154,8 @@ h1, h2 {
 }
 
 .busqueda-icono {
+  position: static;
+  transform: none;
   color: var(--tenue);
   flex-shrink: 0;
 }
@@ -1405,6 +1446,8 @@ select option {
 }
 
 .busqueda-atajo {
+  position: static;
+  transform: none;
   flex-shrink: 0;
   padding: 2px 7px;
   border-radius: 6px;
@@ -2155,4 +2198,19 @@ button.boton.peligro svg {
 .pos-cliente input[type="search"],
 .pos-buscador input[type="search"] {
   padding-right: 36px;
+}
+
+@media (max-width: 900px) {
+  .boton,
+  button.boton,
+  .boton.secundario,
+  button.boton.secundario,
+  .ir-marketplace,
+  .notificaciones-btn {
+    min-height: 44px;
+  }
+
+  .notificaciones-btn {
+    min-width: 44px;
+  }
 }

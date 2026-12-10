@@ -4,7 +4,7 @@ from decimal import Decimal
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import redirect_to_login
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.http import HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -357,11 +357,20 @@ class MisPedidosView(LoginRequiredMixin, ListView):
         base = Pedido.objects.filter(comprador=self.request.user)
         contexto["estado_filtro"] = self.estado_filtro
         contexto["q"] = self.q
+        resumen = base.aggregate(
+            total=Count("id"),
+            pendientes=Count("id", filter=Q(estado=Pedido.Estado.PENDIENTE)),
+            pagados=Count("id", filter=Q(estado=Pedido.Estado.PAGADO)),
+            entregados=Count(
+                "id",
+                filter=Q(estado=Pedido.Estado.PAGADO, estado_envio=Pedido.EstadoEnvio.ENTREGADO),
+            ),
+        )
         contexto["resumen_pedidos"] = {
-            "total": base.count(),
-            "pendientes": base.filter(estado=Pedido.Estado.PENDIENTE).count(),
-            "pagados": base.filter(estado=Pedido.Estado.PAGADO).count(),
-            "entregados": base.filter(estado=Pedido.Estado.PAGADO, estado_envio=Pedido.EstadoEnvio.ENTREGADO).count(),
+            "total": resumen["total"] or 0,
+            "pendientes": resumen["pendientes"] or 0,
+            "pagados": resumen["pagados"] or 0,
+            "entregados": resumen["entregados"] or 0,
         }
         return contexto
 
